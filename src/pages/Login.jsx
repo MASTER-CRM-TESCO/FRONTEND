@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { login } from '../lib/auth.js'
+import { setSalesRole, SALES_ROLES } from '../lib/role.js'
 
 const FEATURES = [
-  ['layers', 'Six portals, one workspace', 'Sales, Design, Execution, HRMS, ERM and Procurement unified under a single login.'],
-  ['shield', 'Role-based access', 'Coordinators, Managers and Heads each see exactly what they need — nothing more.'],
-  ['trend', 'Live pipeline & reporting', '₹28.6 Cr in pipeline tracked across every stage, in real time.'],
+  'Lead Tracking', 'Appointment Management',
+  'Quotation Workflow', 'Payment Collection',
+  'Project Handover', 'Role-Based Access',
 ]
 
 export default function Login() {
   const nav = useNavigate()
   const loc = useLocation()
-  const [u, setU] = useState('vimal')
+  const [role, setRole] = useState('Sales Coordinator')
+  const [u, setU] = useState('tescosalescrm@gmail.com')
   const [p, setP] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -21,73 +23,88 @@ export default function Login() {
   function submit(e) {
     e.preventDefault()
     setBusy(true)
+    setSalesRole(role)
     setTimeout(() => { login(); nav(dest, { replace: true }) }, 450)
   }
 
   return (
-    <div className="auth2">
-      {/* brand panel */}
-      <aside className="auth2-brand">
-        <div className="auth2-brand-top">
-          <div className="auth2-mark"><img src="/favicon.png" alt="Tesco Structures" width="28" height="28" /></div>
-        </div>
+    <div className="nx">
+      <div className="nx-wrap">
+        {/* brand / showcase panel */}
+        <section className="nx-brand">
+          <div className="nx-brand-top">
+            <span className="nx-logo"><img src="/favicon.png" alt="" width="24" height="24" /></span>
+            <span className="nx-logo-name">Tesco <b>Master CRM</b></span>
+          </div>
 
-        <div className="auth2-hero">
-          <h2>The command center for<br />every Tesco department.</h2>
-          <p>One secure platform connecting sales, design, execution, people and procurement — from first lead to final handover.</p>
+          <h1 className="nx-head">Run Every Department<br />From One CRM.</h1>
+          <p className="nx-lede">Track leads, appointments, quotations, payments, people and project handovers across six portals — from a single secure platform.</p>
 
-          <ul className="auth2-feats">
-            {FEATURES.map(([ic, t, d]) => (
-              <li key={t}>
-                <span className="auth2-feat-ic"><Icon name={ic} size={18} color="#fff" /></span>
-                <div><b>{t}</b><span>{d}</span></div>
-              </li>
+          {/* dashboard preview */}
+          <div className="nx-preview">
+            <div className="nx-pv-bar"><span /><span /><span /><em>Master CRM · Dashboard</em></div>
+            <div className="nx-pv-body">
+              <div className="nx-pv-stats">
+                <div className="nx-pv-stat"><b>105</b><span>Total Leads</span></div>
+                <div className="nx-pv-stat"><b>₹28.6 Cr</b><span>Pipeline</span></div>
+                <div className="nx-pv-stat"><b>38%</b><span>Win rate</span></div>
+              </div>
+              <svg className="nx-pv-chart" viewBox="0 0 320 90" preserveAspectRatio="none">
+                <polyline points="0,70 45,55 90,60 135,38 180,44 225,22 270,30 320,12" fill="none" stroke="#8b85ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points="0,80 45,72 90,74 135,60 180,64 225,50 270,55 320,42" fill="none" stroke="#43b02a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity=".8" />
+              </svg>
+              <div className="nx-pv-bars">{[46, 68, 54, 80, 62, 90].map((h, i) => <i key={i} style={{ height: h + '%' }} />)}</div>
+            </div>
+          </div>
+
+          <ul className="nx-feats">
+            {FEATURES.map(f => (
+              <li key={f}><Icon name="checkcircle" size={18} color="#4f46e5" /> {f}</li>
             ))}
           </ul>
-        </div>
+        </section>
 
-        <div className="auth2-brand-foot">
-          <div className="auth2-stat"><b>6</b><span>Modules</span></div>
-          <div className="auth2-stat"><b>₹28.6 Cr</b><span>Pipeline</span></div>
-          <div className="auth2-stat"><b>38%</b><span>Win rate</span></div>
-        </div>
-      </aside>
+        {/* login card */}
+        <section className="nx-card">
+          <form onSubmit={submit}>
+            <h2 className="nx-welcome">Welcome Back <span>👋</span></h2>
+            <p className="nx-card-sub">Login to continue to your Master CRM workspace.</p>
 
-      {/* form panel */}
-      <main className="auth2-main">
-        <form className="auth2-card" onSubmit={submit}>
-          <div className="auth2-lockup">
-            <span className="auth2-lockup-tile"><img src="/favicon.png" alt="" width="26" height="26" /></span>
-            <span className="auth2-lockup-name">Tesco <b>Structures</b><em>Master CRM</em></span>
-          </div>
-          <h1>Welcome back</h1>
-          <p className="auth2-sub">Sign in to your Tesco Master CRM workspace</p>
+            <label className="auth-l">Role</label>
+            <div className="auth-inp nx-role">
+              <select value={role} onChange={e => setRole(e.target.value)}>
+                {SALES_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <Icon name="shield" size={17} />
+            </div>
 
-          <label className="auth-l">Username or Email</label>
-          <div className="auth-inp"><Icon name="id" size={17} /><input value={u} onChange={e => setU(e.target.value)} placeholder="name@tescostructures.in" autoComplete="username" /></div>
+            <label className="auth-l">Email / Employee ID</label>
+            <div className="auth-inp"><input value={u} onChange={e => setU(e.target.value)} placeholder="name@tescostructures.in" autoComplete="username" /><Icon name="org" size={17} /></div>
 
-          <label className="auth-l">Password</label>
-          <div className="auth-inp">
-            <Icon name="lock" size={17} />
-            <input type={show ? 'text' : 'password'} value={p} onChange={e => setP(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
-            <button type="button" className="auth2-eye" onClick={() => setShow(s => !s)} tabIndex={-1} aria-label="Toggle password"><Icon name={show ? 'eye' : 'eye'} size={16} /></button>
-          </div>
+            <label className="auth-l">Password</label>
+            <div className="auth-inp">
+              <input type={show ? 'text' : 'password'} value={p} onChange={e => setP(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
+              <button type="button" className="auth2-eye" onClick={() => setShow(s => !s)} tabIndex={-1} aria-label="Toggle password"><Icon name="eye" size={16} /></button>
+            </div>
 
-          <div className="auth-row">
-            <label className="auth-check"><input type="checkbox" defaultChecked /> Remember me</label>
-            <span className="link">Forgot password?</span>
-          </div>
+            <div className="auth-row">
+              <label className="auth-check"><input type="checkbox" defaultChecked /> Remember Me</label>
+              <span className="link">Forgot Password?</span>
+            </div>
 
-          <button className={'btn pri auth-btn' + (busy ? ' is-busy' : '')} type="submit" disabled={busy}>
-            {busy ? 'Signing in…' : <>Sign in <Icon name="chev" size={16} color="#fff" /></>}
-          </button>
+            <button className={'btn pri auth-btn' + (busy ? ' is-busy' : '')} type="submit" disabled={busy}>
+              {busy ? 'Signing in…' : 'Login to Dashboard'}
+            </button>
 
-          <div className="auth2-divider"><span>Secure enterprise access</span></div>
-          <div className="auth2-foot">
-            <Icon name="shield" size={14} /> Protected by Tesco Structures LLP · 256-bit encrypted
-          </div>
-        </form>
-      </main>
+            <div className="nx-privacy"><span className="link">Privacy Policy</span></div>
+          </form>
+        </section>
+      </div>
+
+      <footer className="nx-foot">
+        <span>© 2026 Tesco Master CRM · Tesco Structures LLP. All rights reserved.</span>
+        <nav><span className="link">Privacy Policy</span><span className="link">Terms of Service</span><span className="link">Security</span></nav>
+      </footer>
     </div>
   )
 }
