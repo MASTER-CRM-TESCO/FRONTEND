@@ -29,8 +29,7 @@ export default function Login() {
       {/* brand panel */}
       <aside className="auth2-brand">
         <div className="auth2-brand-top">
-          <div className="auth2-mark"><img src="/favicon.png" alt="Tesco" width="26" height="26" /></div>
-          <span className="auth2-wordmark">Tesco <b>Structures</b></span>
+          <div className="auth2-mark"><img src="/favicon.png" alt="Tesco Structures" width="28" height="28" /></div>
         </div>
 
         <div className="auth2-hero">
@@ -57,7 +56,10 @@ export default function Login() {
       {/* form panel */}
       <main className="auth2-main">
         <form className="auth2-card" onSubmit={submit}>
-          <div className="auth2-card-logo"><img src="/favicon.png" alt="Tesco" width="30" height="30" /></div>
+          <div className="auth2-lockup">
+            <span className="auth2-lockup-tile"><img src="/favicon.png" alt="" width="26" height="26" /></span>
+            <span className="auth2-lockup-name">Tesco <b>Structures</b><em>Master CRM</em></span>
+          </div>
           <h1>Welcome back</h1>
           <p className="auth2-sub">Sign in to your Tesco Master CRM workspace</p>
 
