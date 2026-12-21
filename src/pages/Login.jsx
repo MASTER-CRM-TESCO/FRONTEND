@@ -5,9 +5,9 @@ import { login } from '../lib/auth.js'
 import { setSalesRole, SALES_ROLES } from '../lib/role.js'
 
 const FEATURES = [
-  'Lead Tracking', 'Appointment Management',
-  'Quotation Workflow', 'Payment Collection',
-  'Project Handover', 'Role-Based Access',
+  'Sales & Lead Pipeline', 'Design & Drafting',
+  'Site Execution', 'Procurement & Vendors',
+  'HR & Payroll', 'Enterprise Reports (ERM)',
 ]
 
 export default function Login() {
@@ -38,16 +38,16 @@ export default function Login() {
           </div>
 
           <h1 className="nx-head">Run Every Department<br />From One CRM.</h1>
-          <p className="nx-lede">Track leads, appointments, quotations, payments, people and project handovers across six portals — from a single secure platform.</p>
+          <p className="nx-lede">Sales, Design, Execution, Procurement, HR and ERM — six portals unified into a single secure platform, from first lead to final handover.</p>
 
           {/* dashboard preview */}
           <div className="nx-preview">
             <div className="nx-pv-bar"><span /><span /><span /><em>Master CRM · Dashboard</em></div>
             <div className="nx-pv-body">
               <div className="nx-pv-stats">
-                <div className="nx-pv-stat"><b>105</b><span>Total Leads</span></div>
+                <div className="nx-pv-stat"><b>6</b><span>Modules</span></div>
                 <div className="nx-pv-stat"><b>₹28.6 Cr</b><span>Pipeline</span></div>
-                <div className="nx-pv-stat"><b>38%</b><span>Win rate</span></div>
+                <div className="nx-pv-stat"><b>42</b><span>Projects</span></div>
               </div>
               <svg className="nx-pv-chart" viewBox="0 0 320 90" preserveAspectRatio="none">
                 <polyline points="0,70 45,55 90,60 135,38 180,44 225,22 270,30 320,12" fill="none" stroke="#8b85ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
