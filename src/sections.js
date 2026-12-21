@@ -159,11 +159,11 @@ export const SECTIONS = {
     filters: ['Approval Status'], newLabel: 'Upload Quotation',
     cols: ['Lead ID', 'Customer Name', 'Approval Status', 'Quotations Status', 'Upload Quotation', 'Action'],
     rows: [
-      ['LD-1771', { av: 'Hosur Marriage Hall', sub: 'PEB Building' }, T('Pending', 'amber'), T('Prepared', 'green'), { link: 'Hosur_Marriag…' }, { link: 'View · Download · Delete' }],
-      ['LD-1770', { av: 'Siraj', sub: 'PEB Building' }, T('Pending', 'amber'), T('Prepared', 'green'), { link: 'Architect_Siraj…' }, { link: 'View · Download · Delete' }],
-      ['LD-1763', { av: 'Jagdesh', sub: 'Tensile' }, T('Pending', 'amber'), T('Prepared', 'green'), { link: 'Jagdesh_Erode…' }, { link: 'View · Download · Delete' }],
-      ['LD-1760', { av: 'Nikhil kumar', sub: 'PEB Building' }, T('Pending', 'amber'), T('Prepared', 'green'), { link: 'Nikhil_Kumar_R…' }, { link: 'View · Download · Delete' }],
-      ['LD-1611', { av: 'Rasha Karambaya', sub: 'PEB Building' }, T('Approved', 'green'), T('Prepared', 'green'), { link: 'DOC-20261124…' }, { link: 'View · Download · Delete' }],
+      ['LD-1771', { av: 'Hosur Marriage Hall', sub: 'PEB Building' }, T('Pending', 'amber'), T('Prepared', 'green'), { file: 'Hosur_Marriage_Hall_Quote.pdf' }, { acts: ['view', 'download', 'delete'] }],
+      ['LD-1770', { av: 'Siraj', sub: 'PEB Building' }, T('Pending', 'amber'), T('In Preparation', 'amber'), { file: 'Architect_Siraj_Quote.pdf' }, { acts: ['view', 'download', 'delete'] }],
+      ['LD-1763', { av: 'Jagdesh', sub: 'Tensile' }, T('Pending', 'amber'), T('In Preparation', 'amber'), { upload: 1 }, { acts: ['view', 'download', 'delete'] }],
+      ['LD-1760', { av: 'Nikhil kumar', sub: 'PEB Building' }, T('Pending', 'amber'), T('Prepared', 'green'), { file: 'Nikhil_Kumar_Quotation.pdf' }, { acts: ['view', 'download', 'delete'] }],
+      ['LD-1611', { av: 'Rasha Karambaya', sub: 'PEB Building' }, T('Approved', 'green'), T('Prepared', 'green'), { file: 'DOC-20261124_Rasha.pdf' }, { acts: ['view', 'download', 'delete'] }],
     ],
   },
   'sales/order-confirmation': {
@@ -180,13 +180,13 @@ export const SECTIONS = {
     tiles: [
       ['Total Collected', '₹1.28 Lakhs', 'Total Collected', 'green', 'checkcircle'],
       ['Upcoming Dues', '₹0', 'Upcoming Dues', 'blue', 'clock'],
-      ['Pending Payments', '₹0', 'Pending Payments', 'amber', 'alert'],
+      ['Pending Payments', '₹3.39 Lakhs', 'Pending Payments', 'amber', 'alert'],
       ['Overdue Payments', '₹0', 'Overdue Payments', 'red', 'xcircle'],
     ],
     newLabel: 'Record Payment',
     cols: ['Lead id', 'Customer', 'Order value', 'Amount collect', 'Pending payments', 'Upcoming dues', 'Overdue payments', 'Invoice value', 'Method', 'Due date', 'Actions'],
     rows: [
-      [{ two: 'LD-1775', sub: 'INV-1024' }, A('SMI industries'), '₹4,67,223', '₹1,27,726', '₹0', '₹0', '₹0', '₹4,67,223', 'Bank Transfer', '15-12-2026', { link: 'View · Edit · Download · Delete' }],
+      [{ two: 'LD-1775', sub: 'INV-1024' }, A('SMI industries'), '₹4,67,223', '₹1,27,726', '₹3,39,497', '₹0', '₹0', '₹4,67,223', 'Bank Transfer', '15-12-2026', { acts: ['view', 'edit', 'download', 'delete'] }],
     ],
   },
 

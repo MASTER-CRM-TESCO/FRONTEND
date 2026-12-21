@@ -32,7 +32,7 @@ const G = {
   stage: [['Qualified', 'blue'], ['Proposal', 'violet'], ['Negotiation', 'amber'], ['Won', 'green'], ['Lost', 'red']],
   lead: [['NEW LEAD', 'teal'], ['HOT', 'red'], ['WARM', 'amber'], ['COLD', 'blue'], ['QUOTATION SEND', 'violet'], ['ORDER CONFIRMED', 'green'], ['JUNK', 'gray'], ['LOST', 'red']],
   yesno: [['Yes', 'green'], ['No', 'gray']],
-  quote: [['Pending', 'amber'], ['Prepared', 'green'], ['Sent', 'blue'], ['Approved', 'green'], ['Rejected', 'red']],
+  quote: [['In Preparation', 'amber'], ['Prepared', 'green'], ['Sent', 'blue'], ['Revision', 'red']],
   asset: [['Assigned', 'green'], ['Returned', 'gray'], ['In Repair', 'amber'], ['Damaged', 'red']],
   handover: [['Submitted', 'blue'], ['Accepted', 'green'], ['Pending', 'amber'], ['Received', 'green']],
   feedback: [['Pending', 'amber'], ['In Review', 'blue'], ['Revision', 'red'], ['Approved', 'green']],
@@ -73,6 +73,47 @@ function TagSelect({ value, options, onChange }) {
       onChange={e => { e.stopPropagation(); onChange(e.target.value) }}>
       {options.map(([l]) => <option key={l} value={l}>{l}</option>)}
     </select>
+  )
+}
+
+/* ---- inline date cells (editable) ---- */
+const DATE_COLS = new Set(['due date', 'next due', 'payment date', 'invoice date'])
+function toISO(s) {
+  if (!s || typeof s !== 'string') return ''
+  let m = /^(\d{2})[-/.](\d{2})[-/.](\d{4})$/.exec(s); if (m) return `${m[3]}-${m[2]}-${m[1]}`
+  m = /^(\d{4})[-/.](\d{2})[-/.](\d{2})$/.exec(s); if (m) return `${m[1]}-${m[2]}-${m[3]}`
+  return ''
+}
+function fromISO(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso || '') }
+function DateCell({ value, onChange }) {
+  const stop = e => e.stopPropagation()
+  return (
+    <span className="date-cell" onClick={stop}>
+      <Icon name="cal" size={13} />
+      <input type="date" className="date-cell-inp" value={toISO(value)} onClick={stop} onMouseDown={stop}
+        onChange={e => { e.stopPropagation(); onChange(fromISO(e.target.value)) }} />
+    </span>
+  )
+}
+
+/* ---- inline file / upload cell ---- */
+function FileCell({ cell, onUpload }) {
+  const stop = e => e.stopPropagation()
+  if (cell.upload) return <button className="btn sm" onClick={e => { stop(e); onUpload() }}><Icon name="upload" size={13} /> Upload</button>
+  return <span className="file-cell" onClick={stop} title={cell.file}><Icon name="doc" size={14} /><span className="file-cell-nm">{cell.file}</span></span>
+}
+
+/* ---- inline action icon buttons ---- */
+const ACT_ICON = { view: 'eye', edit: 'pencil', download: 'download', delete: 'trash' }
+const ACT_TITLE = { view: 'View', edit: 'Edit', download: 'Download', delete: 'Delete' }
+function ActionIcons({ acts, onAct }) {
+  return (
+    <span className="act-icons" onClick={e => e.stopPropagation()}>
+      {acts.map(a => (
+        <button key={a} className={'act-ic' + (a === 'delete' ? ' danger' : '')} title={ACT_TITLE[a]}
+          onClick={e => { e.stopPropagation(); onAct(a) }}><Icon name={ACT_ICON[a]} size={15} /></button>
+      ))}
+    </span>
   )
 }
 
@@ -154,6 +195,9 @@ function plain(v) {
   if (v.two) return v.two + (v.sub ? ' ' + v.sub : '')
   if (v.tag) return v.tag
   if (v.bar != null) return v.bar + '%'
+  if (v.file) return v.file
+  if (v.upload) return 'No file uploaded'
+  if (v.acts) return v.acts.map(a => ACT_TITLE[a]).join(' · ')
   if (v.link) return v.link
   return String(v)
 }
@@ -254,6 +298,13 @@ function ListPage({ def, moduleId, section }) {
     const k = (opts.find(o => o[0] === label) || [])[1] || 'gray'
     setRows(rs => rs.map(r => r === origRow ? r.map((c, ci) => ci === j ? { tag: label, k } : c) : r))
   }
+  function patchCell(origRow, j, value) { setRows(rs => rs.map(r => r === origRow ? r.map((c, ci) => ci === j ? value : c) : r)) }
+  function rowAction(a, origRow) {
+    if (a === 'view') setSel(origRow)
+    else if (a === 'edit') { if (editTarget) nav(`/${moduleId}/${target}`); else toast('Edit record', 'info') }
+    else if (a === 'download') toast('Download started — file will download')
+    else if (a === 'delete') { removeRow(origRow); toast('Deleted', 'info') }
+  }
   function removeRow(origRow) { setRows(rs => rs.filter(r => r !== origRow)); }
   function approve() {
     const r = sel; const si = r.findIndex(c => c?.tag)
@@ -320,10 +371,15 @@ function ListPage({ def, moduleId, section }) {
               <tbody>
                 {shown.map((r, i) => (
                   <tr key={i} className="row-click" onClick={() => setSel(r)}>{r.map((c, j) => {
-                    const opts = c && c.tag != null && optsForCell(`${moduleId}/${section}`, def.cols[j])
-                    return <td key={j}>{opts
-                      ? <TagSelect value={c.tag} options={opts} onChange={nv => setCell(r, j, nv, opts)} />
-                      : <Cell v={c} />}</td>
+                    const col = def.cols[j]
+                    const opts = c && c.tag != null && optsForCell(`${moduleId}/${section}`, col)
+                    let inner
+                    if (opts) inner = <TagSelect value={c.tag} options={opts} onChange={nv => setCell(r, j, nv, opts)} />
+                    else if (c && c.acts) inner = <ActionIcons acts={c.acts} onAct={a => rowAction(a, r)} />
+                    else if (c && (c.file || c.upload)) inner = <FileCell cell={c} onUpload={() => patchCell(r, j, { file: 'Uploaded_Quotation.pdf' })} />
+                    else if (typeof c === 'string' && DATE_COLS.has((col || '').toLowerCase()) && toISO(c)) inner = <DateCell value={c} onChange={v => patchCell(r, j, v)} />
+                    else inner = <Cell v={c} />
+                    return <td key={j}>{inner}</td>
                   })}</tr>
                 ))}
               </tbody>
@@ -608,12 +664,12 @@ export default function Section() {
   const mod = MODULES[moduleId]
   const key = `${moduleId}/${section}`
 
-  if (moduleId === 'sales' && section === 'team-logins') return <AccountsPage />
-  if (SECTIONS[key]) return <ListPage def={SECTIONS[key]} moduleId={moduleId} section={section} />
-  if (FORMS[key]) return <FormPage def={FORMS[key]} moduleId={moduleId} />
-  if (section === 'reports' || section === 'team-report') return <ReportsPage mod={mod} />
-  if (section === 'settings') return <SettingsPage mod={mod} />
-  if (section === 'profile') return <SettingsPage mod={mod} profile />
+  if (moduleId === 'sales' && section === 'team-logins') return <AccountsPage key={key} />
+  if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
+  if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
+  if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
+  if (section === 'settings') return <SettingsPage key={key} mod={mod} />
+  if (section === 'profile') return <SettingsPage key={key} mod={mod} profile />
 
   // graceful fallback for sections without a dedicated definition yet
   const label = mod?.nav.find(n => slug(n) === section) || 'Section'
