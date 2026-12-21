@@ -90,7 +90,8 @@ function DateCell({ value, onChange }) {
   return (
     <span className="date-cell" onClick={stop}>
       <Icon name="cal" size={13} />
-      <input type="date" className="date-cell-inp" value={toISO(value)} onClick={stop} onMouseDown={stop}
+      <input type="date" className="date-cell-inp" value={toISO(value)} onMouseDown={stop}
+        onClick={e => { stop(e); e.currentTarget.showPicker?.() }}
         onChange={e => { e.stopPropagation(); onChange(fromISO(e.target.value)) }} />
     </span>
   )
@@ -355,7 +356,7 @@ function ListPage({ def, moduleId, section }) {
             ? <label className="sd-date mini date-pick" key={i}>
                 <span className="sd-date-l">{f}</span>
                 <span className="sd-date-v"><Icon name="cal" size={13} />
-                  <input type="date" className="sd-date-inp" value={fvals[f] || ''} onChange={e => { setFvals(s => ({ ...s, [f]: e.target.value })); setPage(0) }} />
+                  <input type="date" className="sd-date-inp" value={fvals[f] || ''} onClick={e => e.currentTarget.showPicker?.()} onChange={e => { setFvals(s => ({ ...s, [f]: e.target.value })); setPage(0) }} />
                 </span>
               </label>
             : <Dropdown key={i} options={optsFor(f)} value={fvals[f] ?? f} onChange={v => { setFvals(s => ({ ...s, [f]: v })); setPage(0) }} />

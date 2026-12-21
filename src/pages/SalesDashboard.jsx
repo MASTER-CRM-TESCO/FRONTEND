@@ -57,13 +57,13 @@ function DateRange() {
       <label className="sd-date date-pick">
         <span className="sd-date-l">From</span>
         <span className="sd-date-v"><Icon name="cal" size={14} />
-          <input type="date" className="sd-date-inp lg" value={from} max={to} onChange={e => setFrom(e.target.value)} />
+          <input type="date" className="sd-date-inp lg" value={from} max={to} onClick={e => e.currentTarget.showPicker?.()} onChange={e => setFrom(e.target.value)} />
         </span>
       </label>
       <label className="sd-date date-pick">
         <span className="sd-date-l">To</span>
         <span className="sd-date-v"><Icon name="cal" size={14} />
-          <input type="date" className="sd-date-inp lg" value={to} min={from} onChange={e => setTo(e.target.value)} />
+          <input type="date" className="sd-date-inp lg" value={to} min={from} onClick={e => e.currentTarget.showPicker?.()} onChange={e => setTo(e.target.value)} />
         </span>
       </label>
     </>

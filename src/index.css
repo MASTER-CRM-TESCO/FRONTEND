@@ -158,7 +158,7 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .date-cell{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--card);cursor:pointer}
 .date-cell:hover{border-color:var(--acc)}
 .date-cell-inp{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--ink);outline:none;cursor:pointer;width:116px}
-.date-cell-inp::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.55}
+.date-cell-inp::-webkit-calendar-picker-indicator{display:none}
 .t-green{color:#15803d;background:#e7f6ea}.t-blue{color:#1d4ed8;background:#e8edfd}
 .t-amber{color:#b45309;background:#fdf0d9}.t-red{color:#b91c1c;background:#fdeaea}
 .t-violet{color:#6d28d9;background:#f1e9fe}.t-gray{color:#475569;background:#eef2f7}.t-teal{color:#0f766e;background:#def7f3}
@@ -507,12 +507,13 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .form-card{box-shadow:var(--shadow)}
 
 /* compact From/To date chip inside list toolbars */
-.sd-date.mini{padding:5px 12px;min-width:110px}
+.sd-date.mini{height:40px;min-width:124px;padding:0 12px;gap:1px;justify-content:center}
+.sd-date.mini .sd-date-l{font-size:9px}
 .sd-date.mini .sd-date-v{font-size:13px}
 .sd-date.date-pick{cursor:pointer}
 .sd-date-inp{border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:0;outline:none;cursor:pointer;width:112px}
 .sd-date-inp.lg{font-size:14px;width:130px}
-.sd-date-inp::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.55}
+.sd-date-inp::-webkit-calendar-picker-indicator{display:none}
 .sd-date.date-pick:hover{border-color:var(--acc)}
 
 /* two-line table cells (name + sub) */
