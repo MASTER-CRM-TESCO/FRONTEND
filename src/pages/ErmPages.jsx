@@ -2,8 +2,9 @@ import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import '../styles/erm.css'
 
-const G = '#16a34a'
+const G = '#4caa17'
 const inp = { border: '1px solid var(--line)', borderRadius: 12, height: 48, padding: '0 14px', background: 'var(--card)', width: '100%', color: 'var(--ink)', fontSize: 14 }
 const Lbl = ({ children }) => <label style={{ display: 'block', fontWeight: 700, marginBottom: 8 }}>{children}</label>
 const now = () => new Date().toLocaleTimeString('en-GB', { hour12: true }).toUpperCase()
@@ -12,7 +13,7 @@ const now = () => new Date().toLocaleTimeString('en-GB', { hour12: true }).toUpp
 export function ErmDashboard() {
   return (
     <>
-      <div style={{ background: 'linear-gradient(120deg,#1a7a1f,#16a34a 60%,#22c55e)', borderRadius: 18, padding: '30px 34px 70px', color: '#fff', position: 'relative' }}>
+      <div style={{ background: 'linear-gradient(135deg,#4caa17 0%,#1e5f00 100%)', borderRadius: 18, padding: '30px 34px 70px', color: '#fff', position: 'relative' }}>
         <h1 style={{ fontSize: 30, fontWeight: 800 }}>Hey Monica 👋</h1>
         <p style={{ opacity: .9, marginTop: 6, fontSize: 15 }}>Good Afternoon! Here's your day at a glance 💪</p>
       </div>
@@ -20,7 +21,7 @@ export function ErmDashboard() {
         <div style={{ textAlign: 'center', marginBottom: 16 }}><span className="tag" style={{ background: '#e7f6ea', color: '#15803d', fontSize: 12, letterSpacing: .5 }}>GENERAL SHIFT</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div style={{ fontSize: 30, fontWeight: 800 }}>{now()}</div>
-          <button className="btn pri" onClick={() => toast('Checked out')} style={{ background: '#2563eb', height: 44, padding: '0 26px' }}>Check Out</button>
+          <button className="btn pri" onClick={() => toast('Checked out')} style={{ background: '#1565C0', height: 44, padding: '0 26px' }}>Check Out</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, textAlign: 'center' }}>
           {[['09:50 AM', 'Check In', G], ['—', 'Check Out', '#2563eb'], ['03:24', "Working HR's", '#7c3aed']].map(([v, l, c], i) => (
@@ -418,7 +419,7 @@ export function ErmProfile() {
   ]
   return (
     <>
-      <div style={{ background: 'linear-gradient(120deg,#1a7a1f,#16a34a 55%,#22c55e)', borderRadius: 18, padding: '34px 38px', color: '#fff', display: 'flex', alignItems: 'center', gap: 26, marginBottom: 26 }}>
+      <div style={{ background: 'linear-gradient(135deg,#4caa17 0%,#1e5f00 100%)', borderRadius: 18, padding: '34px 38px', color: '#fff', display: 'flex', alignItems: 'center', gap: 26, marginBottom: 26 }}>
         <div style={{ position: 'relative' }}>
           <span style={{ width: 120, height: 120, borderRadius: 28, background: '#fff', color: G, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 52 }}>M</span>
           <span style={{ position: 'absolute', bottom: 4, right: 4, width: 26, height: 26, borderRadius: '50%', background: G, border: '3px solid #fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={13} color="#fff" /></span>
@@ -466,7 +467,7 @@ export function ErmProfile() {
 export function ErmComplaint() {
   const [pri, setPri] = useState('Medium')
   const [desc, setDesc] = useState('')
-  const PRI = [['Low', '#16a34a'], ['Medium', '#eab308'], ['High', '#f97316'], ['Critical', '#ef4444']]
+  const PRI = [['Low', '#4caa17'], ['Medium', '#eab308'], ['High', '#f97316'], ['Critical', '#ef4444']]
   return (
     <div className="panel" style={{ maxWidth: 820, margin: '0 auto' }}><div className="panel-body" style={{ padding: 30 }}>
       <h1 style={{ fontSize: 30, fontWeight: 800 }}>We're listening.</h1>

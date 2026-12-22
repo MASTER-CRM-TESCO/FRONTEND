@@ -180,7 +180,7 @@ export default function ModuleDashboard() {
   if (moduleId === 'sales') return <SalesDashboard />
   if (moduleId === 'design') return <DesignDashboard />
   if (moduleId === 'execution') return <ExecutionDashboard />
-  if (moduleId === 'erm') return <ErmDashboard />
+  if (moduleId === 'erm') return <div className="erm-scope"><ErmDashboard /></div>
   if (moduleId === 'hrms') return <HrmsDashboard />
   if (moduleId === 'procurement') return <ProcurementDashboard />
   return (

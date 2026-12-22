@@ -696,14 +696,14 @@ export default function Section() {
   if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
   if (moduleId === 'execution' && section === 'my-account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
-  if (moduleId === 'erm' && section === 'attendance') return <ErmAttendance key={key} />
-  if (moduleId === 'erm' && section === 'leave-management') return <ErmLeave key={key} />
-  if (moduleId === 'erm' && section === 'allowance') return <ErmAllowance key={key} />
-  if (moduleId === 'erm' && section === 'payslip') return <ErmPayslip key={key} />
-  if (moduleId === 'erm' && section === 'notifications') return <ErmNotifications key={key} />
-  if (moduleId === 'erm' && section === 'raise-complaint') return <ErmComplaint key={key} />
-  if (moduleId === 'erm' && section === 'manager-access') return <ErmManagerAccess key={key} />
-  if (moduleId === 'erm' && section === 'profile') return <ErmProfile key={key} />
+  if (moduleId === 'erm' && section === 'attendance') return <div className="erm-scope" key={key}><ErmAttendance /></div>
+  if (moduleId === 'erm' && section === 'leave-management') return <div className="erm-scope" key={key}><ErmLeave /></div>
+  if (moduleId === 'erm' && section === 'allowance') return <div className="erm-scope" key={key}><ErmAllowance /></div>
+  if (moduleId === 'erm' && section === 'payslip') return <div className="erm-scope" key={key}><ErmPayslip /></div>
+  if (moduleId === 'erm' && section === 'notifications') return <div className="erm-scope" key={key}><ErmNotifications /></div>
+  if (moduleId === 'erm' && section === 'raise-complaint') return <div className="erm-scope" key={key}><ErmComplaint /></div>
+  if (moduleId === 'erm' && section === 'manager-access') return <div className="erm-scope" key={key}><ErmManagerAccess /></div>
+  if (moduleId === 'erm' && section === 'profile') return <div className="erm-scope" key={key}><ErmProfile /></div>
   if (moduleId === 'hrms' && section === 'employees') return <HrmsEmployees key={key} />
   if (moduleId === 'hrms' && section === 'department') return <HrmsDepartment key={key} />
   if (moduleId === 'hrms' && section === 'designation') return <HrmsDesignation key={key} />

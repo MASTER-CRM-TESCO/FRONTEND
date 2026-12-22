@@ -71,7 +71,7 @@ export const MODULES = {
     ],
   },
   erm: {
-    name: 'ERP / ERM', short: 'ERM', icon: 'layers', accent: '#e11d48', soft: 'rgba(225,29,72,.12)',
+    name: 'ERP / ERM', short: 'ERM', icon: 'layers', accent: '#4caa17', soft: 'rgba(76,170,23,.12)',
     desc: 'Employee self-service — attendance, leave, allowance, payslip and manager access.',
     stats: [['54', 'Users'], ['82%', 'Util.'], ['5', 'Pending']], badge: '54',
     nav: ['Dashboard', 'Attendance', 'Leave Management', 'Allowance', 'Payslip', 'Notifications', 'Raise Complaint', 'Manager Access', 'Profile'],

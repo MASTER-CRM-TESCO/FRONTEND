@@ -1,0 +1,12 @@
+/* ERM design — faithful to the ERM Web portal: Montserrat font,
+   #4CAA17 green. Scoped under .erm-scope so no other module changes. */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;450;500;600;700;800&display=swap');
+
+.erm-scope, .erm-scope * {
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.erm-scope {
+  --erm-green: #4caa17;
+  --erm-dark-green: #1e5f00;
+  --erm-light-green: #dff5d3;
+}
