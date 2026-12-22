@@ -19,6 +19,7 @@ import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
 import { ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
 import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
+import { ProcVendors, ProcFabricators, ProcProjects, ProcPurchaseOrders, ProcMaterialRequests, ProcSalesHandovers, ProcDeliveryChallan, ProcPaymentProgress } from './ProcurementPages.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -719,6 +720,14 @@ export default function Section() {
   if (moduleId === 'hrms' && section === 'new-employee') return <HrmsNewEmployee key={key} />
   if (moduleId === 'hrms' && section === 'live-tracking') return <HrmsLiveTracking key={key} />
   if (moduleId === 'hrms' && section === 'daily-routes') return <HrmsDailyRoutes key={key} />
+  if (moduleId === 'procurement' && section === 'vendors') return <ProcVendors key={key} />
+  if (moduleId === 'procurement' && section === 'fabricators') return <ProcFabricators key={key} />
+  if (moduleId === 'procurement' && section === 'projects') return <ProcProjects key={key} />
+  if (moduleId === 'procurement' && section === 'purchase-orders') return <ProcPurchaseOrders key={key} />
+  if (moduleId === 'procurement' && section === 'material-requests') return <ProcMaterialRequests key={key} />
+  if (moduleId === 'procurement' && section === 'sales-handovers') return <ProcSalesHandovers key={key} />
+  if (moduleId === 'procurement' && section === 'delivery-challan') return <ProcDeliveryChallan key={key} />
+  if (moduleId === 'procurement' && section === 'payment-progress') return <ProcPaymentProgress key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />

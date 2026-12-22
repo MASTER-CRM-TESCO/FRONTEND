@@ -1,0 +1,128 @@
+/* ============================================================
+   Procurement design system — faithful re-skin of the Purchase
+   Manager WEB portal. Indigo #4f46e5 accent, navy structure,
+   Poppins/Inter. Scoped under .proc-scope so no other module changes.
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+.proc-scope {
+  --p-bg: #f8fafc; --p-surface: #ffffff; --p-sunk: #f1f5f9; --p-line: #e2e8f0; --p-line-soft: #eef2f8;
+  --p-fg: #1e293b; --p-muted: #64748b;
+  --p-accent: #4f46e5; --p-accent-2: #6366f1; --p-accent-soft: #eef2ff; --p-accent-ink: #4338ca;
+  --p-action: #4f46e5; --p-action-2: #4338ca;
+  --p-ok: #16a34a; --p-ok-bg: #dcfce7; --p-warn: #d97706; --p-warn-bg: #fef3c7; --p-bad: #dc2626; --p-bad-bg: #fee2e2;
+  --p-fd: "Poppins","Archivo",sans-serif;
+  --p-fb: "Inter","Segoe UI",sans-serif;
+  --p-fm: "Inter",ui-monospace,Menlo,monospace;
+  --p-radius: 12px; --p-radius-sm: 9px;
+  --p-shadow-sm: 0 1px 2px rgba(15,33,71,.04), 0 3px 10px -5px rgba(15,33,71,.09);
+  --p-shadow: 0 10px 30px -12px rgba(15,33,71,.26);
+
+  font-family: var(--p-fb); color: var(--p-fg);
+  display: flex; flex-direction: column; gap: 22px; max-width: 1340px;
+}
+.proc-scope * { box-sizing: border-box; }
+
+/* ---- toolbar / header ---- */
+.proc-scope .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.proc-scope .toolbar h2 { font: 700 20px var(--p-fd); margin: 0; letter-spacing: .005em; display: flex; align-items: center; gap: 8px; }
+.proc-scope .toolbar .right { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+.proc-scope .p-sub { font-size: 12.5px; color: var(--p-muted); margin-top: 3px; }
+
+/* ---- inputs / buttons ---- */
+.proc-scope input, .proc-scope select, .proc-scope textarea { font: inherit; color: var(--p-fg); background: var(--p-surface); border: 1px solid var(--p-line); border-radius: var(--p-radius-sm); padding: 10px 12px; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.proc-scope input:focus-visible, .proc-scope select:focus-visible, .proc-scope textarea:focus-visible { outline: none; border-color: var(--p-accent); box-shadow: 0 0 0 3px var(--p-accent-soft); }
+.proc-scope .search { width: 248px; max-width: 100%; }
+.proc-scope .btn { font: 600 14px var(--p-fb); border-radius: var(--p-radius-sm); padding: 10px 16px; cursor: pointer; border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-fg); transition: .15s; display: inline-flex; align-items: center; gap: 7px; }
+.proc-scope .btn:hover { border-color: color-mix(in srgb, var(--p-accent) 50%, var(--p-line)); }
+.proc-scope .btn.primary { background: linear-gradient(180deg, var(--p-action-2), var(--p-action)); border-color: var(--p-action); color: #fff; box-shadow: 0 10px 22px -11px rgba(19,35,59,.95); }
+.proc-scope .btn.primary:hover { filter: brightness(1.08); }
+.proc-scope .btn.danger { color: var(--p-bad); border-color: color-mix(in srgb, var(--p-bad) 40%, var(--p-line)); background: transparent; }
+.proc-scope .btn.sm { padding: 7px 11px; font-size: 13px; }
+.proc-scope .link { background: none; border: 0; color: var(--p-accent-ink); font: 600 13px var(--p-fb); cursor: pointer; padding: 3px 4px; }
+.proc-scope .link:hover { text-decoration: underline; }
+
+/* ---- KPIs ---- */
+.proc-scope .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 16px; }
+.proc-scope .kpi { background: var(--p-surface); border: 1px solid var(--p-line); border-radius: var(--p-radius); padding: 18px 20px; box-shadow: var(--p-shadow-sm); position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 104px; transition: box-shadow .16s, transform .16s; }
+.proc-scope .kpi:hover { box-shadow: var(--p-shadow); transform: translateY(-1px); }
+.proc-scope .kpi .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--p-muted); font-weight: 700; padding-right: 42px; }
+.proc-scope .kpi .v { font: 600 27px/1.05 var(--p-fm); margin-top: auto; padding-top: 12px; font-variant-numeric: tabular-nums; letter-spacing: -.015em; color: var(--p-fg); }
+.proc-scope .kpi .v.bad { color: var(--p-bad); }
+.proc-scope .kpi-ic { position: absolute; top: 15px; right: 15px; width: 34px; height: 34px; border-radius: 10px; background: var(--p-accent-soft); color: var(--p-accent-ink); display: flex; align-items: center; justify-content: center; }
+.proc-scope .kpis .kpi:nth-child(4n+1) { background: color-mix(in srgb, var(--p-accent-soft) 50%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-accent) 16%, var(--p-line)); }
+.proc-scope .kpis .kpi:nth-child(4n+2) { background: color-mix(in srgb, var(--p-warn-bg) 55%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-warn) 16%, var(--p-line)); }
+.proc-scope .kpis .kpi:nth-child(4n+2) .kpi-ic { background: var(--p-warn-bg); color: var(--p-warn); }
+.proc-scope .kpis .kpi:nth-child(4n+3) { background: color-mix(in srgb, var(--p-ok-bg) 58%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-ok) 16%, var(--p-line)); }
+.proc-scope .kpis .kpi:nth-child(4n+3) .kpi-ic { background: var(--p-ok-bg); color: var(--p-ok); }
+.proc-scope .kpis .kpi:nth-child(4n+4) .kpi-ic { background: var(--p-sunk); color: var(--p-muted); }
+
+/* ---- dashboard grouped cards ---- */
+.proc-scope .dsec { margin-bottom: 4px; }
+.proc-scope .dsec-h { display: flex; align-items: center; gap: 10px; font: 800 16px var(--p-fd); color: var(--p-fg); margin: 0 0 13px; }
+.proc-scope .dsec-bar { width: 4px; height: 18px; border-radius: 3px; background: linear-gradient(var(--p-accent), var(--p-accent-2)); }
+.proc-scope .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 16px; }
+.proc-scope .dcard { border: 1px solid var(--p-line); border-radius: 16px; padding: 17px 18px 15px; cursor: pointer; transition: transform .14s, box-shadow .14s; display: flex; flex-direction: column; min-height: 120px; background: var(--p-surface); overflow: hidden; }
+.proc-scope .dcard:hover { transform: translateY(-2px); box-shadow: var(--p-shadow); }
+.proc-scope .dc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.proc-scope .dc-l { font: 700 11px var(--p-fb); text-transform: uppercase; letter-spacing: .07em; color: var(--p-muted); padding-top: 3px; }
+.proc-scope .dc-ic { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.proc-scope .dc-v { font: 700 24px/1.12 var(--p-fd); margin-top: 12px; letter-spacing: -.02em; color: var(--p-fg); overflow: hidden; text-overflow: ellipsis; }
+.proc-scope .dc-sub { font-size: 12px; color: var(--p-muted); margin-top: auto; padding-top: 10px; }
+.proc-scope .c-accent { background: color-mix(in srgb, var(--p-accent-soft) 55%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-accent) 18%, var(--p-line)); }
+.proc-scope .c-accent .dc-ic { background: var(--p-accent-soft); color: var(--p-accent-ink); }
+.proc-scope .c-ok { background: color-mix(in srgb, var(--p-ok-bg) 62%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-ok) 18%, var(--p-line)); }
+.proc-scope .c-ok .dc-ic { background: var(--p-ok-bg); color: var(--p-ok); }
+.proc-scope .c-warn { background: color-mix(in srgb, var(--p-warn-bg) 62%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-warn) 18%, var(--p-line)); }
+.proc-scope .c-warn .dc-ic { background: var(--p-warn-bg); color: var(--p-warn); }
+.proc-scope .c-bad { background: color-mix(in srgb, var(--p-bad-bg) 62%, var(--p-surface)); border-color: color-mix(in srgb, var(--p-bad) 18%, var(--p-line)); }
+.proc-scope .c-bad .dc-ic { background: var(--p-bad-bg); color: var(--p-bad); }
+.proc-scope .c-mute .dc-ic { background: var(--p-sunk); color: var(--p-muted); }
+
+/* ---- tables ---- */
+.proc-scope .tbl { overflow-x: auto; background: var(--p-surface); border: 1px solid var(--p-line); border-radius: var(--p-radius); box-shadow: var(--p-shadow-sm); }
+.proc-scope table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.proc-scope th { background: var(--p-sunk); text-align: left; font: 700 10.5px var(--p-fb); text-transform: uppercase; letter-spacing: .07em; color: var(--p-muted); padding: 13px 14px; white-space: nowrap; border-bottom: 1px solid var(--p-line); }
+.proc-scope td { padding: 12px 14px; border-top: 1px solid var(--p-line-soft); white-space: nowrap; vertical-align: middle; }
+.proc-scope tbody tr { transition: background .12s; }
+.proc-scope tbody tr.row-click { cursor: pointer; }
+.proc-scope tbody tr:hover { background: color-mix(in srgb, var(--p-accent-soft) 32%, transparent); }
+.proc-scope td.num, .proc-scope th.num { text-align: right; font-family: var(--p-fm); font-variant-numeric: tabular-nums; }
+.proc-scope tfoot td { font-weight: 700; background: var(--p-sunk); border-top: 2px solid var(--p-line); }
+.proc-scope .id { font-family: var(--p-fm); font-weight: 500; letter-spacing: -.01em; }
+.proc-scope .sub { color: var(--p-muted); font-size: 12px; }
+.proc-scope .overdue { color: var(--p-bad); font-weight: 600; }
+
+/* ---- pills ---- */
+.proc-scope .pill { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--p-fb); padding: 3px 10px; border-radius: 999px; letter-spacing: .01em; }
+.proc-scope .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+.proc-scope .p-ok { background: var(--p-ok-bg); color: var(--p-ok); }
+.proc-scope .p-warn { background: var(--p-warn-bg); color: var(--p-warn); }
+.proc-scope .p-bad { background: var(--p-bad-bg); color: var(--p-bad); }
+.proc-scope .p-mute { background: var(--p-sunk); color: var(--p-muted); }
+
+/* ---- progress bar ---- */
+.proc-scope .bar { width: 120px; height: 7px; background: var(--p-sunk); border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 9px; border: 1px solid var(--p-line-soft); }
+.proc-scope .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--p-action), var(--p-accent-2)); border-radius: 4px; }
+.proc-scope .bar.pay i { background: linear-gradient(90deg, var(--p-ok), #34a56a); }
+
+/* ---- payment progress tabs ---- */
+.proc-scope .ptabs { display: flex; gap: 8px; border-bottom: 1px solid var(--p-line); }
+.proc-scope .ptab { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; border-bottom: 2px solid transparent; padding: 11px 6px; margin-bottom: -1px; font: 600 14px var(--p-fb); color: var(--p-muted); cursor: pointer; }
+.proc-scope .ptab.active { color: var(--p-accent-ink); border-bottom-color: var(--p-accent); }
+
+/* ---- icon action buttons ---- */
+.proc-scope .iacts { display: inline-flex; gap: 4px; }
+.proc-scope .iact { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.proc-scope .iact:hover { border-color: var(--p-accent); color: var(--p-accent-ink); }
+.proc-scope .iact.danger:hover { border-color: var(--p-bad); color: var(--p-bad); }
+
+/* ---- empty state ---- */
+.proc-scope .state { padding: 48px 16px; text-align: center; color: var(--p-muted); }
+
+/* ---- responsive ---- */
+@media (max-width: 560px) {
+  .proc-scope .dgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .proc-scope .search { width: 100%; }
+  .proc-scope .toolbar h2 { font-size: 18px; }
+}

@@ -88,10 +88,10 @@ export const MODULES = {
     ],
   },
   procurement: {
-    name: 'Procurement', short: 'Procure', icon: 'cart', accent: '#ea7317', soft: 'rgba(234,115,23,.14)',
+    name: 'Procurement', short: 'Procure', icon: 'cart', accent: '#4f46e5', soft: 'rgba(79,70,229,.12)',
     desc: 'Vendors, fabricators, purchase orders, material requests and payments.',
     stats: [['416', 'POs'], ['50', 'Vendors'], ['₹5.09L', 'Due']], badge: '416',
-    nav: ['Dashboard', 'Vendors', 'Fabricators', 'Projects', 'Purchase Orders', 'Material Requests', 'Sales Handovers', 'Delivery Challan', 'Payment Progress', 'Team & Logins'],
+    nav: ['Dashboard', 'Vendors', 'Fabricators', 'Projects', 'Purchase Orders', 'Material Requests', 'Sales Handovers', 'Delivery Challan', 'Payment Progress'],
     metrics: [
       { grad: 'orange', icon: 'receipt', val: '416', label: 'Total POs', sub: '₹1.93 Cr value' },
       { grad: 'blue', icon: 'box', val: '18', label: 'Material Requests', sub: 'from Execution' },
