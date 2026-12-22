@@ -17,6 +17,7 @@ import ExecutionTeamDashboard from './ExecutionTeamDashboard.jsx'
 import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
 import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
+import { ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -693,6 +694,14 @@ export default function Section() {
   if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
   if (moduleId === 'execution' && section === 'my-account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
+  if (moduleId === 'erm' && section === 'attendance') return <ErmAttendance key={key} />
+  if (moduleId === 'erm' && section === 'leave-management') return <ErmLeave key={key} />
+  if (moduleId === 'erm' && section === 'allowance') return <ErmAllowance key={key} />
+  if (moduleId === 'erm' && section === 'payslip') return <ErmPayslip key={key} />
+  if (moduleId === 'erm' && section === 'notifications') return <ErmNotifications key={key} />
+  if (moduleId === 'erm' && section === 'raise-complaint') return <ErmComplaint key={key} />
+  if (moduleId === 'erm' && section === 'manager-access') return <ErmManagerAccess key={key} />
+  if (moduleId === 'erm' && section === 'profile') return <ErmProfile key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />

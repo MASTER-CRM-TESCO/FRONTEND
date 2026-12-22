@@ -74,7 +74,7 @@ export const MODULES = {
     name: 'ERP / ERM', short: 'ERM', icon: 'layers', accent: '#e11d48', soft: 'rgba(225,29,72,.12)',
     desc: 'Employee self-service — attendance, leave, allowance, payslip and manager access.',
     stats: [['54', 'Users'], ['82%', 'Util.'], ['5', 'Pending']], badge: '54',
-    nav: ['Dashboard', 'Attendance', 'Leave', 'Allowance', 'Payslip', 'Notifications', 'Raise Complaint', 'Manager Access', 'Team & Logins', 'Profile'],
+    nav: ['Dashboard', 'Attendance', 'Leave Management', 'Allowance', 'Payslip', 'Notifications', 'Raise Complaint', 'Manager Access', 'Profile'],
     metrics: [
       { grad: 'orange', icon: 'layers', val: '54', label: 'Resources', sub: 'allocated' },
       { grad: 'blue', icon: 'check', val: '19', label: 'Present (month)', sub: 'this cycle' },
@@ -114,7 +114,7 @@ export const navIcons = {
   'Assigned Tasks':'ruler','Head Feedback':'shield','File Manager':'folder',
   'Design Team':'people','Pending Approvals':'check','Documents':'doc','Team Accounts':'people',
   'Projects':'build','My Account':'id',
-  'My Sites':'grid','Submit Update':'plus','My Updates':'doc','Alerts':'bell',
+  'My Sites':'grid','Submit Update':'plus','My Updates':'doc','Alerts':'bell','Leave Management':'sun',
   'Projects / Sites':'build','Daily Updates':'activity','Material Requests':'box','Work Schedule':'cal',
   'Handovers':'hand','Daily Reports':'doc','Team & Logins':'people','Design Requests':'ruler',
   'Employees':'id','Payroll':'wallet','Allowance':'receipt','Attendance':'clock','Reports':'chart',
