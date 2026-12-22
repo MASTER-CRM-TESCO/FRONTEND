@@ -17,6 +17,25 @@ function Acts({ items = ['eye', 'pencil', 'trash'] }) {
   return <span className="iacts">{items.map(a => <button key={a} className={`iact ${a === 'trash' ? 'danger' : ''}`} onClick={() => toast(a === 'trash' ? 'Deleted' : a === 'pencil' ? 'Edit' : 'View')}><Icon name={a} size={14} /></button>)}</span>
 }
 function Search({ ph }) { const [q, setQ] = useState(''); return <input className="search" value={q} onChange={e => setQ(e.target.value)} placeholder={ph} /> }
+function Field({ label, full, children }) { return <label className={`fld ${full ? 'full' : ''}`}>{label}{children}</label> }
+function Drawer({ title, hint, onClose, submitLabel = 'Save changes', children }) {
+  return (
+    <div className="p-scrim" onMouseDown={e => { if (e.target.classList.contains('p-scrim')) onClose() }}>
+      <div className="p-drawer" role="dialog" aria-modal="true">
+        <h3>{title}</h3>
+        {hint && <p className="p-hint">{hint}</p>}
+        <div className="p-grid">{children}</div>
+        <div className="p-actions">
+          <div />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <button className="btn primary" onClick={() => { toast('Saved successfully'); onClose() }}>{submitLabel}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 /* ===================== DASHBOARD ===================== */
 const SECTIONS = [
@@ -79,15 +98,31 @@ const VENDORS = [
   ['VEN-004', 'Hindalco Industries', 'Suresh N', '9840045678', 'suresh@hindalco.in', '24AABCH3456N1Z1', 'Aluminium Sections', '₹15,00,000', '30 days', 'Inactive'],
   ['VEN-005', 'Pidilite Industries', 'Kavya R', '9840056789', 'kavya@pidilite.in', '27AABCP7890P1Z6', 'Adhesives · Sealants', '₹5,00,000', '30 days', 'Ongoing'],
 ]
+const VEN_STATUS = ['Ongoing', 'Inactive', 'Closed']
+const VEN_TERMS = ['Advance', '15 days', '30 days', '45 days', '60 days']
 export function ProcVendors() {
+  const [add, setAdd] = useState(false)
   return (
     <Scope>
+      {add && <Drawer title="Add Vendor" hint="Fields marked * are required. Outstanding and available credit are calculated from purchase orders." submitLabel="Add Vendor" onClose={() => setAdd(false)}>
+        <Field label="Vendor ID *"><input placeholder="e.g. VEN-051" /></Field>
+        <Field label="Status"><select>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Vendor Name *" full><input placeholder="Company name" /></Field>
+        <Field label="Contact Person"><input /></Field>
+        <Field label="Mobile Number"><input inputMode="tel" placeholder="10-digit mobile" /></Field>
+        <Field label="Email" full><input type="email" /></Field>
+        <Field label="Address" full><input /></Field>
+        <Field label="GST Number"><input maxLength={15} style={{ textTransform: 'uppercase' }} placeholder="15-character GSTIN" /></Field>
+        <Field label="Material / Service"><input placeholder="Enter material / service" /></Field>
+        <Field label="Credit Limit (₹)"><input type="number" min="0" step="1000" /></Field>
+        <Field label="Payment Terms"><select>{VEN_TERMS.map(t => <option key={t}>{t}</option>)}</select></Field>
+      </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="vendor" size={16} /></span><div className="l">Total Vendors</div><div className="v">50</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="checkcircle" size={16} /></span><div className="l">Active Vendors</div><div className="v">42</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="money" size={16} /></span><div className="l">Total Purchase Value</div><div className="v">₹1.93 Cr</div></div>
       </div>
-      <Toolbar title="Vendor Registration"><Search ph="Search vendors…" /><button className="btn primary" onClick={() => toast('Add Vendor')}>+ Add Vendor</button></Toolbar>
+      <Toolbar title="Vendor Registration"><Search ph="Search vendors…" /><button className="btn primary" onClick={() => setAdd(true)}>+ Add Vendor</button></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>Vendor ID</th><th>Vendor Name</th><th>Contact</th><th>Mobile</th><th>Email</th><th>GST Number</th><th>Material / Service</th><th className="num">Credit Limit</th><th>Terms</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -112,13 +147,23 @@ const FABS = [
   ['FAB-004', 'Kumaran Fabrication', 'Senthil M', '9842044556', 'Grating · Handrails', 'Inactive'],
 ]
 export function ProcFabricators() {
+  const [add, setAdd] = useState(false)
   return (
     <Scope>
+      {add && <Drawer title="Add Fabricator" hint="Fields marked * are required." submitLabel="Add Fabricator" onClose={() => setAdd(false)}>
+        <Field label="Fabricator ID *"><input placeholder="e.g. FAB-013" /></Field>
+        <Field label="Status"><select>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Fabricator Name *" full><input placeholder="Company name" /></Field>
+        <Field label="Contact Person"><input /></Field>
+        <Field label="Mobile Number"><input inputMode="tel" placeholder="10-digit mobile" /></Field>
+        <Field label="Address" full><input /></Field>
+        <Field label="Service"><input placeholder="Enter service" /></Field>
+      </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="wrench" size={16} /></span><div className="l">Total Fabricators</div><div className="v">12</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="money" size={16} /></span><div className="l">Total Purchase Value</div><div className="v">₹62.4 L</div></div>
       </div>
-      <Toolbar title="Fabricator Registration"><Search ph="Search fabricators…" /><button className="btn primary" onClick={() => toast('Add Fabricator')}>+ Add Fabricator</button></Toolbar>
+      <Toolbar title="Fabricator Registration"><Search ph="Search fabricators…" /><button className="btn primary" onClick={() => setAdd(true)}>+ Add Fabricator</button></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>Fabricator ID</th><th>Fabricator Name</th><th>Contact</th><th>Mobile</th><th>Service</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -142,15 +187,35 @@ const PROJECTS = [
   ['Greenfield Canopy', 'PRJ-104', 'Greenfield Co', 11000000, '16-09-2026', 'Completed'],
   ['AVR Warehouse', 'PRJ-105', 'AVR Logistics', 24000000, '28-09-2026', 'Ongoing'],
 ]
+const PRJ_STATUS = ['Ongoing', 'On Hold', 'Completed', 'Cancelled']
+const PRJ_TYPE = ['PEB', 'Tensile', 'G+4', 'Facade', 'Warehouse', 'Other']
 export function ProcProjects() {
+  const [add, setAdd] = useState(false)
   return (
     <Scope>
+      {add && <Drawer title="Add project" hint="Fields marked * are required." submitLabel="Add project" onClose={() => setAdd(false)}>
+        <Field label="Project Name *" full><input placeholder="Link key for purchase orders" /></Field>
+        <Field label="Project Code"><input placeholder="e.g. PRJ-106" /></Field>
+        <Field label="Status"><select>{PRJ_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Project Creation Date"><input type="date" /></Field>
+        <Field label="Client Name"><input /></Field>
+        <Field label="Project Location" full><input /></Field>
+        <Field label="Mobile Number"><input inputMode="tel" /></Field>
+        <Field label="Email ID / WhatsApp"><input /></Field>
+        <Field label="Billing Name"><input /></Field>
+        <Field label="GST Number"><input maxLength={15} style={{ textTransform: 'uppercase' }} /></Field>
+        <Field label="Site Address" full><input /></Field>
+        <Field label="Billing Address" full><input /></Field>
+        <Field label="Salesperson Name"><input /></Field>
+        <Field label="Allocated Budget (₹)"><input type="number" min="0" /></Field>
+        <Field label="Type of Project"><select>{PRJ_TYPE.map(t => <option key={t}>{t}</option>)}</select></Field>
+      </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="build" size={16} /></span><div className="l">Total Projects</div><div className="v">38</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="money" size={16} /></span><div className="l">Total Budget</div><div className="v">₹12.4 Cr</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="receipt" size={16} /></span><div className="l">Total Order Value</div><div className="v">₹10.96 Cr</div></div>
       </div>
-      <Toolbar title="Projects"><Search ph="Search projects…" /><button className="btn primary" onClick={() => toast('Add project')}>+ Add project</button></Toolbar>
+      <Toolbar title="Projects"><Search ph="Search projects…" /><button className="btn primary" onClick={() => setAdd(true)}>+ Add project</button></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>Project</th><th>Code</th><th>Client</th><th className="num">Budget</th><th>Created</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -175,13 +240,25 @@ const POS = [
 ]
 export function ProcPurchaseOrders() {
   const total = POS.reduce((a, p) => a + p[7], 0)
+  const [add, setAdd] = useState(false)
   return (
     <Scope>
+      {add && <Drawer title="New Purchase Order" hint="Fields marked * are required." submitLabel="Create PO" onClose={() => setAdd(false)}>
+        <Field label="PO Number *"><input placeholder="e.g. PO-2043" /></Field>
+        <Field label="PO Date *"><input type="date" /></Field>
+        <Field label="Vendor *" full><input placeholder="Search vendor by name or code…" /></Field>
+        <Field label="Project Name(s) *" full><input placeholder="Add a project…" /></Field>
+        <Field label="Material Description *" full><textarea rows={3} placeholder="What is being ordered" /></Field>
+        <Field label="PO Value (₹)"><input type="number" min="0" step="any" placeholder="Total order value" /></Field>
+        <Field label="Delivery Date"><input type="date" /></Field>
+        <Field label="Delivery Address" full><input /></Field>
+        <Field label="Invoice (PDF or Photo, optional)" full><input type="file" /></Field>
+      </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="receipt" size={16} /></span><div className="l">Total POs</div><div className="v">416</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="money" size={16} /></span><div className="l">Total PO Value</div><div className="v">₹1.93 Cr</div></div>
       </div>
-      <Toolbar title="Purchase Order & Material Tracking"><Search ph="Search PO, vendor, project, material…" /><button className="btn primary" onClick={() => toast('New PO')}>+ New PO ▾</button></Toolbar>
+      <Toolbar title="Purchase Order & Material Tracking"><Search ph="Search PO, vendor, project, material…" /><button className="btn primary" onClick={() => setAdd(true)}>+ New PO ▾</button></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>PO Number</th><th>PO Date</th><th>Created</th><th>Vendor</th><th>Project</th><th className="num">Items</th><th className="num">PO Value</th><th className="num">Received</th><th className="num">Pending</th><th>Exp. Delivery</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -268,7 +345,9 @@ const CHALLANS = [
   ['DC-536', '12-12-2026', 'Tata BlueScope', 'OMR Tech Park', 'PO-2039', 'Color Coated Sheets', '600 sqm', 3160000, 'Received'],
   ['DC-534', '08-12-2026', 'Hindalco Industries', 'AVR Warehouse', 'PO-2038', 'Aluminium Sections', '2 T', 1100000, 'Pending'],
 ]
+const DC_STATUS = ['Received', 'Partial', 'Pending']
 export function ProcDeliveryChallan() {
+  const [add, setAdd] = useState(false)
   const rec = CHALLANS.filter(c => c[8] === 'Received').length
   const par = CHALLANS.filter(c => c[8] === 'Partial').length
   const pen = CHALLANS.filter(c => c[8] === 'Pending').length
@@ -280,7 +359,25 @@ export function ProcDeliveryChallan() {
         <div className="kpi"><span className="kpi-ic"><Icon name="box" size={16} /></span><div className="l">Partial</div><div className="v">{par}</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="clock" size={16} /></span><div className="l">Pending</div><div className="v">{pen}</div></div>
       </div>
-      <Toolbar title="Delivery Challans"><Search ph="Search DC, vendor, project, PO…" /><button className="btn primary" onClick={() => toast('New challan')}>+ New challan</button></Toolbar>
+      {add && <Drawer title="New challan" hint="Fields marked * are required." submitLabel="Save challan" onClose={() => setAdd(false)}>
+        <Field label="DC Date *"><input type="date" /></Field>
+        <Field label="Delivery Status"><select>{DC_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Vendor"><input placeholder="Search vendor…" /></Field>
+        <Field label="Project"><input placeholder="Type or pick a project" /></Field>
+        <Field label="Related PO"><input placeholder="e.g. PO-2041" /></Field>
+        <Field label="Supplier Ref (Quotation No.)"><input placeholder="e.g. Quotation No. 334" /></Field>
+        <Field label="Value (₹)"><input type="number" min="0" step="any" placeholder="Total value of goods" /></Field>
+        <Field label="Vehicle No."><input /></Field>
+        <Field label="Purpose of Movement"><input /></Field>
+        <Field label="Driver Name"><input /></Field>
+        <Field label="Driver Mobile"><input inputMode="tel" /></Field>
+        <Field label="Consignee / Site Name"><input /></Field>
+        <Field label="Consignee Mobile"><input inputMode="tel" /></Field>
+        <Field label="Site / Delivery Address" full><input /></Field>
+        <Field label="Challan Document (optional PDF / image)" full><input type="file" /></Field>
+        <Field label="Notes" full><textarea rows={2} /></Field>
+      </Drawer>}
+      <Toolbar title="Delivery Challans"><Search ph="Search DC, vendor, project, PO…" /><button className="btn primary" onClick={() => setAdd(true)}>+ New challan</button></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>DC Number</th><th>DC Date</th><th>Vendor</th><th>Project</th><th>PO</th><th>Material</th><th className="num">Quantity</th><th className="num">Value</th><th>Status</th><th>Challan PDF</th><th></th></tr></thead>
         <tbody>
