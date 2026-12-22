@@ -9,6 +9,16 @@ export const SALES_MENUS = {
 export function getSalesRole() { try { return localStorage.getItem(K) || 'Sales Coordinator' } catch { return 'Sales Coordinator' } }
 export function setSalesRole(r) { try { localStorage.setItem(K, r) } catch {} }
 
+// Design role-based menu visibility (Head / Team)
+const DK = 'crm-design-role'
+export const DESIGN_ROLES = ['Design Head', 'Design Team']
+export const DESIGN_MENUS = {
+  'Design Head': ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
+  'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications'],
+}
+export function getDesignRole() { try { return localStorage.getItem(DK) || 'Design Head' } catch { return 'Design Head' } }
+export function setDesignRole(r) { try { localStorage.setItem(DK, r) } catch {} }
+
 // Sales Head "view as" switching
 export const COORDINATORS = ['All Coordinators', 'Indhumathi', 'Megana B']
 export const MANAGERS = ['All Managers', 'Praveenraja P', 'Saravanan', 'Ilam parithi']

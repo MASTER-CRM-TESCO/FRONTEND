@@ -23,7 +23,7 @@ export const MODULES = {
     name: 'Design CRM', short: 'Design', icon: 'compass', accent: '#7c3aed', soft: 'rgba(124,58,237,.12)',
     desc: 'Design requirements, drawings, revisions, approvals and file submittals.',
     stats: [['14', 'Active'], ['6', 'Review'], ['48', 'Approved']], badge: '14',
-    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
+    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications', 'Team Accounts'],
     metrics: [
       { grad: 'orange', icon: 'ruler', val: '7', label: 'Assigned Design', sub: 'needs drafting' },
       { grad: 'blue', icon: 'clock', val: '5', label: 'In Progress', sub: 'on the board' },
@@ -112,6 +112,7 @@ export const navIcons = {
   'Dashboard':'grid','Lead Management':'lead','Sales Pipeline':'trend','Appointments':'cal','Quotations':'quote',
   'Order Confirmation':'folder','Payment Collection':'wallet','Notifications':'bell','Settings':'gear',
   'Assigned Tasks':'ruler','Head Feedback':'shield','File Manager':'folder',
+  'Design Team':'people','Pending Approvals':'check','Documents':'doc','Team Accounts':'people',
   'Projects / Sites':'build','Daily Updates':'activity','Material Requests':'box','Work Schedule':'cal',
   'Handovers':'hand','Daily Reports':'doc','Team & Logins':'people','Design Requests':'ruler',
   'Employees':'id','Payroll':'wallet','Allowance':'receipt','Attendance':'clock','Reports':'chart',

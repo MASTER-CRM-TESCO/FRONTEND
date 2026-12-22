@@ -409,6 +409,31 @@ export const SECTIONS = {
       [{ two: 'New design request from Sales', sub: 'Tensile canopy — Sidharth' }, 'REQ-2026-021', '28 Nov, 10:12 am', T('Read', 'gray')],
     ],
   },
+  'design/head-feedback': {
+    kind: 'list', title: 'Head Feedback', sub: 'Drawings and estimation sheets signed off by the Design Head',
+    tabs: [['Revision', '0'], ['Approved Designs', '5']],
+    cols: ['Project Name / ID', 'Deliverable', 'Approved File', 'Designer', 'Status', 'Action'],
+    rows: [
+      [{ two: 'REQ-2026-014', sub: 'TENSILE ROOFING' }, 'TENSILE', { link: 'sherbin yesudhas (TENSILE).skp' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View Specs' }],
+      [{ two: 'REQ-2026-012', sub: 'GI_TUFF' }, 'GI_ROOFING', { link: 'HARI(GI) THIRUPORUR 3D.skp' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View Specs' }],
+      [{ two: 'REQ-2026-011', sub: 'PUFF ROOFING' }, 'PUFF ROOF', { link: 'RAM PUFF 3D.pdf' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View Specs' }],
+      [{ two: 'REQ-2026-009', sub: 'TENSILE CANOPY' }, '—', { link: 'BSH_R2.skp' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View Specs' }],
+      [{ two: 'REQ-2026-007', sub: 'TENSILE CANOPY' }, 'GA Revision', { link: 'BSH TENSILE 3D(R2).pdf' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View Specs' }],
+    ],
+    empty: 'All clear! No pending revision requests from Design Head.',
+  },
+  'design/file-manager': {
+    kind: 'list', title: 'File Manager & Submittal History', sub: 'All uploaded CAD drawings, PDF packages and 3D submittals',
+    cols: ['File Name', 'Project', 'Type / Size', 'Version', 'Submitted By', 'Date', 'Download'],
+    rows: [
+      ['SIDHARTH (TENSILE) 3D.pdf', 'TENSILE', 'PDF · 67.61 MB', 'v1.0', A('Yasar Arafath A'), '2026-11-17 09:54', { link: 'CAD Download' }],
+      ['SRIKANTH PONAMARAVATI.pdf', 'TENSILE', 'PDF · 12.83 MB', 'v1.0', A('Parthiban A'), '2026-11-17 04:59', { link: 'CAD Download' }],
+      ['sherbin yesudhas (TENSILE).skp', 'TENSILE ROOFING', '3D · 8.80 MB', 'v1.0', A('Yasar Arafath A'), '2026-11-16 09:45', { link: 'CAD Download' }],
+      ['HARI TENNIS COURT.pdf', 'TENSILE ROOFING', 'PDF · 18.32 MB', 'v1.0', A('Parthiban A'), '2026-11-16 04:37', { link: 'CAD Download' }],
+      ['HARI(GI) THIRUPORUR 3D.skp', 'GI_TUFF', '3D · 10.2 MB', 'v1.0', A('Yasar Arafath A'), '2026-11-14 08:56', { link: 'CAD Download' }],
+      ['Dwrakesh area detail.png', 'Asset Tree', 'PDF · 1.3 MB', 'v1.0', A('Parthiban A'), '2026-11-14 05:01', { link: 'CAD Download' }],
+    ],
+  },
   'design/team-accounts': {
     kind: 'list', title: 'Team Accounts', sub: 'Create and manage design portal access',
     tiles: [['Team Members', '5'], ['Active', '5'], ['Open Tasks', '12'], ['Logins Today', '4']],

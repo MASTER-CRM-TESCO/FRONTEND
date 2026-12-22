@@ -1,5 +1,7 @@
 import Icon from '../lib/icons.jsx'
 import { Panel, Table, Avatar, Tag, Feed } from '../lib/ui.jsx'
+import { getDesignRole } from '../lib/role.js'
+import DesignTeamDashboard from './DesignTeamDashboard.jsx'
 
 /* [label, value, sub (colored), note (muted), icon, tint] */
 const CARDS = [
@@ -26,6 +28,7 @@ function Stat({ d }) {
 }
 
 export default function DesignDashboard() {
+  if (getDesignRole() === 'Design Team') return <DesignTeamDashboard />
   return (
     <>
       <div className="page-head">

@@ -5,7 +5,7 @@ import { MODULES, ORDER, navIcons, slug } from '../data.js'
 import { logout } from '../lib/auth.js'
 import { Toaster } from '../lib/toast.jsx'
 import { Dropdown } from '../lib/ui.jsx'
-import { SALES_ROLES, SALES_MENUS, getSalesRole, setSalesRole } from '../lib/role.js'
+import { SALES_ROLES, SALES_MENUS, getSalesRole, setSalesRole, DESIGN_ROLES, DESIGN_MENUS, getDesignRole, setDesignRole } from '../lib/role.js'
 
 export default function Layout() {
   const nav = useNavigate()
@@ -15,10 +15,13 @@ export default function Layout() {
   const [sideOpen, setSideOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [salesRole, setRole] = useState(getSalesRole())
+  const [designRole, setDRole] = useState(getDesignRole())
   const mod = moduleId && MODULES[moduleId]
   const navItems = (moduleId === 'sales')
     ? mod.nav.filter(n => SALES_MENUS[salesRole].includes(n))
-    : (mod ? mod.nav : [])
+    : (moduleId === 'design')
+      ? mod.nav.filter(n => DESIGN_MENUS[designRole].includes(n))
+      : (mod ? mod.nav : [])
 
   function doLogout() { logout(); nav('/login', { replace: true }) }
 
@@ -62,6 +65,13 @@ export default function Layout() {
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={SALES_ROLES} value={salesRole}
                     onChange={r => { setSalesRole(r); setRole(r); nav('/sales') }} />
+                </div>
+              )}
+              {moduleId === 'design' && (
+                <div className="role-switch">
+                  <span className="role-lbl">Role</span>
+                  <Dropdown className="role-sel" options={DESIGN_ROLES} value={designRole}
+                    onChange={r => { setDesignRole(r); setDRole(r); nav('/design') }} />
                 </div>
               )}
             </div>

@@ -9,6 +9,7 @@ import { BarChart, LineChart, Donut, HBars, Legend } from '../lib/charts.jsx'
 import DesignNotifications from './DesignNotifications.jsx'
 import DesignAccounts from './DesignAccounts.jsx'
 import DesignTeam from './DesignTeam.jsx'
+import DesignAssignedTasks from './DesignAssignedTasks.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -674,6 +675,7 @@ export default function Section() {
   if (moduleId === 'design' && section === 'notifications') return <DesignNotifications key={key} />
   if (moduleId === 'design' && section === 'team-accounts') return <DesignAccounts key={key} />
   if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />
+  if (moduleId === 'design' && section === 'assigned-tasks') return <DesignAssignedTasks key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
