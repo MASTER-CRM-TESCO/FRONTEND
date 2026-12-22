@@ -18,7 +18,7 @@ import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
 import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
 import { ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
-import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance } from './HrmsPages.jsx'
+import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -707,6 +707,18 @@ export default function Section() {
   if (moduleId === 'hrms' && section === 'department') return <HrmsDepartment key={key} />
   if (moduleId === 'hrms' && section === 'designation') return <HrmsDesignation key={key} />
   if (moduleId === 'hrms' && section === 'allowance') return <HrmsAllowance key={key} />
+  if (moduleId === 'hrms' && section === 'payroll') return <HrmsPayroll key={key} />
+  if (moduleId === 'hrms' && section === 'attendance') return <HrmsAttendance key={key} />
+  if (moduleId === 'hrms' && section === 'leave-permission') return <HrmsLeave key={key} />
+  if (moduleId === 'hrms' && section === 'approvals') return <HrmsApprovals key={key} />
+  if (moduleId === 'hrms' && section === 'assets') return <HrmsAssets key={key} />
+  if (moduleId === 'hrms' && section === 'announcements') return <HrmsAnnouncements key={key} />
+  if (moduleId === 'hrms' && section === 'complaint-register') return <HrmsComplaint key={key} />
+  if (moduleId === 'hrms' && section === 'reports') return <HrmsReports key={key} />
+  if (moduleId === 'hrms' && section === 'settings') return <HrmsSettings key={key} />
+  if (moduleId === 'hrms' && section === 'new-employee') return <HrmsNewEmployee key={key} />
+  if (moduleId === 'hrms' && section === 'live-tracking') return <HrmsLiveTracking key={key} />
+  if (moduleId === 'hrms' && section === 'daily-routes') return <HrmsDailyRoutes key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
