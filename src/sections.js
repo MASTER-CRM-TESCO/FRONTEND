@@ -354,34 +354,72 @@ export const SECTIONS = {
     ],
   },
 
-  /* ---------------- DESIGN ---------------- */
-  // Columns and forms mirror the live Design CRM (DesignTeamDashboard / TeamAccounts).
-  'design/assigned-tasks': {
-    kind: 'list', title: 'Assigned Tasks', sub: 'Design requirements assigned by the Design Head',
-    filters: ['Date range'],
-    cols: ['REQ ID / Project', 'Service / Scope', 'Priority', 'Due Date', 'Status', 'Actions'],
+  /* ---------------- DESIGN (mirrors the live Design CRM — Design Head) ---------------- */
+  'design/design-requests': {
+    kind: 'list', title: 'Design Requests', sub: 'Drawing requirements raised by sales and project teams',
+    tabs: [['All', ''], ['Sales Team', ''], ['Project Team', '']],
+    tiles: [['New Requests', '2'], ['Pending Assign', '3'], ['In Progress', '6'], ['Waiting Review', '0'], ['Revision', '3'], ['Completed', '9']],
+    filters: ['All statuses', 'All members', 'From'],
+    newLabel: 'New Request',
+    cols: ['Request ID', 'Project / Client', 'Lead ID', 'Project Type', 'Design Type', 'Status'],
     rows: [
-      ['REQ-2026-023 · Comfort Modulars', 'PEB + Mezzanine', T('Urgent', 'red'), '11-Dec', T('In Progress', 'blue'), { link: 'Submit' }],
-      ['REQ-2026-021 · Sunrise', 'G+4 Elevation 3D', T('High', 'amber'), '24-Dec', T('Waiting Review', 'amber'), { link: 'Submit' }],
+      ['REQ-2026-024', { two: 'Balakumar Polycarbonate Canopy 56×8 ft', sub: 'Mr. Balakumar · Tirupati' }, 'LD-PR2711-14', 'Other', '2D + 3D', T('Revision', 'red')],
+      ['REQ-2026-023', { two: 'Comfort Modulars PEB Factory + Mezzanine', sub: 'M/s Comfort Modulars · Mr. Dwarakesh' }, 'LD-PR0611-14', 'PEB', 'Structural', T('In Progress', 'blue')],
+      ['REQ-2026-022', { two: 'Comfort Modulars PEB Factory', sub: 'M/s Comfort Modulars & Interiors' }, 'N/A', 'PEB', 'Structural', T('Waiting Review', 'amber')],
+      ['REQ-2026-021', { two: 'Tensile Canopy', sub: 'Sidharth' }, 'SA-14-3', 'Other', '3D', T('In Progress', 'blue')],
+      ['REQ-2026-020', { two: 'Tensile Canopy', sub: 'Sidharth' }, 'SA-14-2', 'Other', '3D', T('Completed', 'green')],
+      ['REQ-2026-019', { two: 'Tensile Canopy', sub: 'Sidharth' }, 'SA-14-1', 'Other', '2D + 3D', T('Pending Assign', 'amber')],
     ],
   },
-  'design/head-feedback': {
-    kind: 'list', title: 'Head Feedback', sub: 'Revision requests and approved design records',
-    tabs: [['Revision', '0'], ['Approved Design Records', '5']],
-    cols: ['Project Name / ID', 'Deliverable', 'Approved File', 'Designer', 'Status', 'Action'],
+  'design/design-team': {
+    kind: 'list', title: 'Design Team', sub: 'Designers, workloads and delivery metrics',
+    tiles: [['Pending Assignment', '3', 'Allocating', 'amber', 'userx'], ['Active Projects', '6', 'In production', 'blue', 'clock'], ['Pending Review', '0', 'Drawing submittals', 'violet', 'alert'], ['Completed', '9', 'Approved drawings', 'green', 'checkcircle']],
+    newLabel: 'Add Designer',
+    cols: ['Designer', 'Role', 'Current Tasks', 'Pending Review', 'Revisions', 'Completed', 'Action'],
     rows: [
-      ['Tensile Canopy · REQ-020', '3D Exterior Render', { link: 'canopy_v2.skp' }, A('Yasar Arafath A'), T('Revision', 'red'), { link: 'View' }],
-      ['Tensile Roofing · REQ-014', '2D Drawing / GA Layout', { link: 'roofing_v1.dwg' }, A('Yasar Arafath A'), T('Approved', 'green'), { link: 'View' }],
+      [A('Sathya'), 'PEB Detailer', '0 Active', '0', '0', '0', { link: 'View' }],
+      [A('Karthick M'), 'Structural Engineer', '0 Active', '0', '0', '0', { link: 'View' }],
+      [A('Parthiban A'), 'Structural Design Engineer', '4 Active', '0', '0', '4', { link: 'View' }],
+      [A('Yasar Arafath'), 'Design Engineer', '3 Active', '0', '0', '5', { link: 'View' }],
     ],
   },
-  'design/file-manager': {
-    kind: 'list', title: 'File Manager & Submittal History', sub: 'CAD drawings, PDF packages and 3D submittals',
-    newLabel: 'Upload Submittal',
-    cols: ['File Name', 'Project', 'Type / Size', 'Version', 'Submitted By', 'Date', 'Download'],
+  'design/pending-approvals': {
+    kind: 'list', title: 'Review Queue', sub: 'Designs submitted by the team, waiting for your review · 0 pending',
+    cols: ['Project / ID', 'Deliverable', 'Designer', 'Submitted', 'Status', 'Action'],
+    rows: [],
+    empty: 'No designs waiting for approval.',
+  },
+  'design/documents': {
+    kind: 'list', title: 'Documents', sub: 'Project documents repository — drawings, specs and references',
+    tabs: [['All', ''], ['2D Requirements', ''], ['3D Briefs', ''], ['BOQ Files', ''], ['Site References', '']],
+    newLabel: 'Upload Document',
+    cols: ['Document', 'Project', 'Uploaded By', 'Version', 'Upload Date', 'Actions'],
     rows: [
-      ['SIDHARTH 3D.pdf', 'TENSILE', 'PDF · 67.6 MB', 'v1.0', A('Yasar Arafath A'), '17 Nov', { link: 'Download' }],
-      ['sherbin (TENSILE).skp', 'TENSILE ROOFING', '3D · 8.8 MB', 'v1.0', A('Yasar Arafath A'), '16 Nov', { link: 'Download' }],
-      ['HARI THIRUPORUR 3D.skp', 'GI_TUFF', '3D · 10.2 MB', 'v1.0', A('Yasar Arafath A'), '14 Nov', { link: 'Download' }],
+      [{ file: 'Comfort_Modulars_2D_GA.pdf' }, 'Comfort Modulars PEB', A('Karthick M'), 'v1', '09 Dec 2026', { acts: ['view', 'download', 'delete'] }],
+      [{ file: 'Tensile_Canopy_3D_Brief.pdf' }, 'Tensile Canopy · BSH', A('Yasar Arafath'), 'v2', '06 Dec 2026', { acts: ['view', 'download', 'delete'] }],
+      [{ file: 'Warehouse_BOQ.xlsx' }, 'Warehouse · Krishnan Moorthy', A('Parthiban A'), 'v1', '02 Dec 2026', { acts: ['view', 'download', 'delete'] }],
+    ],
+  },
+  'design/notifications': {
+    kind: 'list', title: 'Notifications', sub: 'Design department alerts and updates',
+    cols: ['Notification', 'Reference', 'Time', 'Status'],
+    rows: [
+      [{ two: 'Request assigned to Yasar Arafath A', sub: 'New structural drawing task' }, 'REQ-2026-023', '09 Dec, 11:40 am', T('Unread', 'blue')],
+      [{ two: 'Revision requested on 3D render', sub: 'Client feedback received' }, 'REQ-2026-020', '06 Dec, 04:15 pm', T('Read', 'gray')],
+      [{ two: 'New design request from Sales', sub: 'Tensile canopy — Sidharth' }, 'REQ-2026-021', '28 Nov, 10:12 am', T('Read', 'gray')],
+    ],
+  },
+  'design/team-accounts': {
+    kind: 'list', title: 'Team Accounts', sub: 'Create and manage design portal access',
+    tiles: [['Team Members', '5'], ['Active', '5'], ['Open Tasks', '12'], ['Logins Today', '4']],
+    newLabel: 'Create Account',
+    cols: ['Employee', 'Employee ID', 'Login', 'Role', 'Status', 'Actions'],
+    rows: [
+      [A('Karthick M'), 'TES038', 'karthick', 'Design Head', T('Active', 'green'), { acts: ['view', 'edit', 'delete'] }],
+      [A('Yasar Arafath A'), 'TES051', 'yasar', 'Design Engineer', T('Active', 'green'), { acts: ['view', 'edit', 'delete'] }],
+      [A('Sathya'), 'TES069', 'sathya', 'PEB Detailer', T('Active', 'green'), { acts: ['view', 'edit', 'delete'] }],
+      [A('Parthiban A'), 'TES014', 'parthiban', 'Structural Design Engineer', T('Active', 'green'), { acts: ['view', 'edit', 'delete'] }],
+      [A('Akash A'), 'TES022', 'akash', 'Draughtsman', T('Active', 'green'), { acts: ['view', 'edit', 'delete'] }],
     ],
   },
 
@@ -714,6 +752,43 @@ export const FORMS = {
       ['Revision Tag', 'text', '', 1], ['Select Design File', 'text', '', 1], ['Engineer Remarks', 'textarea', '', 2],
     ] }],
   },
+  'design/new-request': {
+    title: 'New Design Request', sub: 'Raise a drawing requirement to the design team',
+    groups: [
+      { title: 'Request details', icon: 'inbox', fields: [
+        ['Request From', 'select', 'Sales Team,Project Team,Internal', 2],
+        ['Customer Name', 'text', '', 1, 1], ['Project Name', 'text', '', 1, 1],
+        ['Project Type', 'select', 'PEB,Tensile,Warehouse,Cold Storage,Industrial,Other', 1],
+        ['Design Type', 'select', '2D + 3D,2D,3D,Structural,BIM', 1],
+        ['Service / Scope', 'text', '', 1], ['Priority', 'select', 'Low,Medium,High,Urgent', 1],
+        ['Requested By', 'text', '', 1], ['Lead ID', 'text', '', 1],
+        ['Due Date', 'date', '', 1], ['Location', 'text', '', 1],
+        ['Budget (₹)', 'text', '', 1], ['Timeline', 'text', '', 1],
+      ] },
+      { title: 'Attachments / Documents', icon: 'folder', fields: [
+        ['Attachments', 'file', '', 2], ['Notes', 'textarea', '', 2],
+      ] },
+    ],
+    submitLabel: 'Create Request',
+  },
+  'design/add-designer': {
+    title: 'Add Team Member', sub: 'Add a designer to the design team',
+    groups: [{ title: 'Designer details', icon: 'people', fields: [
+      ['Full Name', 'text', '', 2, 1],
+      ['Role / Title', 'text', '', 2],
+      ['Experience', 'text', '', 1], ['Availability', 'select', 'Full-time,Part-time,Contract', 1],
+    ] }],
+    submitLabel: 'Add Designer',
+  },
+  'design/upload-document': {
+    title: 'Upload Document', sub: 'Add a drawing, spec or reference to the repository',
+    groups: [{ title: 'Document', icon: 'doc', fields: [
+      ['File', 'file', '', 2, 1],
+      ['Category', 'select', '2D Requirements,3D Briefs,BOQ Files,Site References', 1],
+      ['Version', 'text', '', 1], ['Project', 'text', '', 2],
+    ] }],
+    submitLabel: 'Upload',
+  },
   'design/create-account': {
     title: 'Create Team Account', sub: 'Grant design portal access',
     groups: [{ title: 'Account', icon: 'id', fields: [
@@ -787,7 +862,8 @@ export const NEW_FORM = {
   'execution/design-requests': 'design-request',
   'procurement/vendors': 'add-vendor', 'procurement/projects': 'add-project',
   'procurement/purchase-orders': 'new-po', 'procurement/delivery-challan': 'new-challan',
-  'design/file-manager': 'submit-design', 'design/team-logins': 'create-account',
+  'design/design-requests': 'new-request', 'design/design-team': 'add-designer',
+  'design/documents': 'upload-document', 'design/team-accounts': 'create-account',
   'sales/team-logins': 'create-login',
   'execution/team-logins': 'create-login', 'procurement/team-logins': 'create-login',
   'erm/team-logins': 'create-login', 'hrms/team-logins': 'create-login',

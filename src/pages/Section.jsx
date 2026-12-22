@@ -6,6 +6,9 @@ import { Avatar, Tag, Bar, Dropdown } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { SECTIONS, FORMS, NEW_FORM } from '../sections.js'
 import { BarChart, LineChart, Donut, HBars, Legend } from '../lib/charts.jsx'
+import DesignNotifications from './DesignNotifications.jsx'
+import DesignAccounts from './DesignAccounts.jsx'
+import DesignTeam from './DesignTeam.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -39,6 +42,7 @@ const G = {
   material: [['Pending Approval', 'amber'], ['Approved', 'green'], ['Rejected', 'red'], ['Ordered', 'blue'], ['Received', 'green']],
   task: [['Not Started', 'gray'], ['In Progress', 'blue'], ['Waiting Review', 'amber'], ['Completed', 'green'], ['On Hold', 'gray']],
   designreq: [['Submitted', 'amber'], ['In Progress', 'blue'], ['On Hold', 'gray'], ['Completed', 'green']],
+  dstatus: [['Pending Assign', 'amber'], ['In Progress', 'blue'], ['Waiting Review', 'amber'], ['Revision', 'red'], ['Completed', 'green']],
   dc: [['Pending', 'amber'], ['In Transit', 'blue'], ['Received', 'green']],
   schedule: [['Not Started', 'gray'], ['Work In Progress', 'blue'], ['Delayed', 'red'], ['Completed', 'green']],
   condition: [['Good', 'green'], ['Fair', 'amber'], ['Damaged', 'red']],
@@ -55,6 +59,7 @@ const SEL_MAP = {
   'execution/projects-sites::status': G.project, 'execution/material-requests::status': G.material,
   'execution/handovers::status': G.handover, 'execution/work-schedule::status': G.schedule,
   'execution/design-requests::status': G.designreq, 'design/assigned-tasks::status': G.task,
+  'design/design-requests::status': G.dstatus, 'design/team-accounts::status': G.login,
   'design/head-feedback::status': G.feedback, 'erm/manager-access::status': G.login,
   'sales/team-logins::status': G.login, 'design/team-logins::status': G.login,
   'procurement/team-logins::status': G.login, 'erm/team-logins::status': G.login, 'execution/team-logins::status': G.login,
@@ -666,6 +671,9 @@ export default function Section() {
   const key = `${moduleId}/${section}`
 
   if (moduleId === 'sales' && section === 'team-logins') return <AccountsPage key={key} />
+  if (moduleId === 'design' && section === 'notifications') return <DesignNotifications key={key} />
+  if (moduleId === 'design' && section === 'team-accounts') return <DesignAccounts key={key} />
+  if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />

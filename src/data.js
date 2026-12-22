@@ -23,7 +23,7 @@ export const MODULES = {
     name: 'Design CRM', short: 'Design', icon: 'compass', accent: '#7c3aed', soft: 'rgba(124,58,237,.12)',
     desc: 'Design requirements, drawings, revisions, approvals and file submittals.',
     stats: [['14', 'Active'], ['6', 'Review'], ['48', 'Approved']], badge: '14',
-    nav: ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Team & Logins', 'Notifications'],
+    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
     metrics: [
       { grad: 'orange', icon: 'ruler', val: '7', label: 'Assigned Design', sub: 'needs drafting' },
       { grad: 'blue', icon: 'clock', val: '5', label: 'In Progress', sub: 'on the board' },
