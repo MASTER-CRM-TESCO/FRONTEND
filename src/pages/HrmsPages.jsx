@@ -266,10 +266,6 @@ export function HrmsPayroll() {
   const inr = n => '₹' + Number(n).toLocaleString('en-IN')
   const rows = PAYROLL.map(r => ({ name: r[0], id: r[1], dept: r[2], sal: r[3], pay: r[4], status: r[5] }))
   const [q, setQ, shown] = useSearch(rows, ['name', 'id', 'dept'])
-  const total = rows.reduce((s, r) => s + r.pay, 0)
-  const paid = rows.filter(r => r.status === 'Paid').reduce((s, r) => s + r.pay, 0)
-  const pend = rows.filter(r => r.status !== 'Paid').reduce((s, r) => s + r.pay, 0)
-  const TILE = [['Total Payroll', total, '#0f172a', '#f8fafc'], ['Net Paid', paid, '#15803d', '#f0fdf4'], ['Pending', pend, '#d97706', '#fffbeb'], ['Employees', rows.length, '#1d4ed8', '#eff6ff']]
   const PK = { Paid: 'green', Processing: 'blue', Pending: 'amber' }
   return (
     <div className="hrms-scope">
@@ -277,17 +273,10 @@ export function HrmsPayroll() {
         <button className="hbtn" onClick={() => toast('Export payroll')}><Icon name="download" size={14} /> Export</button>
         <button className="hbtn pri" onClick={() => toast('Run Payroll')}><Icon name="wallet" size={15} color="#fff" /> Run Payroll</button>
       </HHead>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        {TILE.map(([l, v, c, bg], i) => (
-          <div key={l} style={{ flex: '1 1 160px', background: bg, border: '1px solid var(--h-line)', borderRadius: 12, padding: '14px 18px' }}>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--h-mut)', textTransform: 'uppercase', letterSpacing: .4 }}>{l}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: c, marginTop: 6 }}>{i === 3 ? v : inr(v)}</div>
-          </div>
-        ))}
-      </div>
       <div className="card" style={{ padding: 0 }}>
         <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--h-line)' }}>
           <div className="card-title">Pending Payslip Requests <span className="h-badge amber" style={{ marginLeft: 6 }}>{PAYSLIP_REQ.length}</span></div>
+          <div className="card-subtitle">Filed by employees on ERM Mobile / ERM Web for December 2026.</div>
         </div>
         <div className="h-table-wrap">
           <table className="h-table">
@@ -313,7 +302,7 @@ export function HrmsPayroll() {
                 <td><Emp name={r.name} sub={`${r.id} · ${r.dept}`} /></td>
                 <td>December 2026</td>
                 <td style={{ fontWeight: 600 }}>{inr(r.sal)}</td>
-                <td style={{ fontWeight: 700 }}>{inr(r.pay)}</td>
+                <td style={{ fontWeight: 700, color: '#166534' }}>{inr(r.pay)}</td>
                 <td><Pill text={r.status} kind={PK[r.status]} /></td>
                 <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => toast('View payslip')}>Payslip</button><button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button></div></td>
               </tr>
@@ -321,6 +310,32 @@ export function HrmsPayroll() {
           </tbody>
         </table>
       </div><Pager n={shown.length} /></div>
+    </div>
+  )
+}
+
+/* ===== shared mini-calendar (Dec 2026) ===== */
+function HCalendar({ selected, onSelect }) {
+  const y = 2026, m = 11
+  const first = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate()
+  const grid = []
+  for (let i = 0; i < first; i++) grid.push(null)
+  for (let d = 1; d <= dim; d++) grid.push(d)
+  const navBtn = { width: 28, height: 28, borderRadius: 8, border: '1px solid var(--h-mid)', background: '#fff', color: 'var(--h-ink)', cursor: 'pointer', fontWeight: 800 }
+  return (
+    <div className="card" style={{ padding: 20, alignSelf: 'start' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button style={navBtn}>‹</button>
+          <h3 style={{ fontSize: 15, fontWeight: 800, margin: 0 }}>December 2026</h3>
+          <button style={navBtn}>›</button>
+        </div>
+        <span style={{ fontSize: 11, color: 'var(--h-light)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: .5 }}>Calendar View</span>
+      </div>
+      <div className="mini-calendar"><div className="cal-grid" style={{ gap: 6 }}>
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d} className="cal-dow">{d}</div>)}
+        {grid.map((d, i) => <div key={i} className={`cal-day ${!d ? 'empty' : ''} ${d === selected ? 'today' : ''}`} onClick={() => d && onSelect(d)}>{d || ''}</div>)}
+      </div></div>
     </div>
   )
 }
@@ -338,9 +353,10 @@ const ATT_LOGS = [
 export function HrmsAttendance() {
   const rows = ATT_LOGS.map(r => ({ name: r[0], id: r[1], role: r[2], dept: r[3], in: r[4], out: r[5], hrs: r[6], status: r[7] }))
   const [filter, setFilter] = useState('all')
+  const [day, setDay] = useState(22)
   const [q, setQ] = useState('')
   const stats = { Present: rows.filter(r => r.status === 'Present').length, Absent: rows.filter(r => r.status === 'Absent').length, Permission: rows.filter(r => r.status === 'Permission').length, Late: rows.filter(r => r.status === 'Late').length }
-  const CARDS = [['Present', stats.Present, '#16a34a', '#f0fdf4', 'checkcircle'], ['Absent', stats.Absent, '#ef4444', '#fef2f2', 'xcircle'], ['Permission', stats.Permission, '#8b5cf6', '#f5f3ff', 'clock'], ['Late', stats.Late, '#eab308', '#fffbeb', 'clock']]
+  const CARDS = [['Present', stats.Present, '#16a34a', 'checkcircle'], ['Absent', stats.Absent, '#ef4444', 'xcircle'], ['Permission', stats.Permission, '#8b5cf6', 'clock'], ['Late', stats.Late, '#eab308', 'clock']]
   const AK = { Present: 'green', Absent: 'red', Permission: 'violet', Late: 'amber' }
   let shown = rows
   if (filter !== 'all') shown = rows.filter(r => r.status === filter)
@@ -348,38 +364,44 @@ export function HrmsAttendance() {
   return (
     <div className="hrms-scope">
       <HHead title="Attendance Management" sub="Monitor daily logs, select calendar dates, and manage leave/permission requests.">
-        <select className="h-select"><option>December 2026</option></select>
-        <button className="hbtn"><Icon name="download" size={14} /> Export</button>
+        <button className="hbtn"><Icon name="download" size={14} /> Download PDF</button>
+        <button className="hbtn"><Icon name="download" size={14} /> Download Excel</button>
       </HHead>
       <div className="stats-row" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-        {CARDS.map(([l, v, c, bg, ic]) => (
-          <div key={l} className={`stat-card clk ${filter === l ? '' : ''}`} onClick={() => setFilter(filter === l ? 'all' : l)}
-            style={{ outline: filter === l ? `2px solid ${c}` : 'none' }}>
-            <div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: bg }}><Icon name={ic} size={20} color={c} /></div><div className="stat-trend-badge up" style={{ background: bg, color: c }}>Dec 22</div></div>
+        {CARDS.map(([l, v, c, ic]) => (
+          <div key={l} className="stat-card clk" onClick={() => setFilter(filter === l ? 'all' : l)} style={{ outline: filter === l ? `2px solid ${c}` : 'none' }}>
+            <div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: c + '18' }}><Icon name={ic} size={18} color={c} /></div><div className="stat-trend-badge up" style={{ background: c + '18', color: c }}>Dec 22</div></div>
             <div><div className="stat-value">{v}</div><div className="stat-label">{l}</div></div>
           </div>
         ))}
       </div>
-      <div className="h-toolbar"><div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, ID, role or dept…" /></div>
-        {filter !== 'all' && <button className="hbtn sm" onClick={() => setFilter('all')}><Icon name="x" size={13} /> Clear</button>}</div>
-      <div className="h-table-card"><div className="h-table-wrap">
-        <table className="h-table">
-          <thead><tr><th>Emp ID</th><th>Name</th><th>Role</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Work Hours</th><th>Status</th></tr></thead>
-          <tbody>
-            {shown.map((r, i) => (
-              <tr key={i}>
-                <td style={{ fontWeight: 700 }}>{r.id}</td>
-                <td><Emp name={r.name} /></td>
-                <td>{r.role}</td><td>{r.dept}</td>
-                <td style={{ color: r.in === '—' ? 'var(--h-light)' : '#15803d', fontWeight: 600 }}>{r.in}</td>
-                <td style={{ color: r.out === '—' ? 'var(--h-light)' : '#15803d', fontWeight: 600 }}>{r.out}</td>
-                <td style={{ fontWeight: 600 }}>{r.hrs}</td>
-                <td><Pill text={r.status} kind={AK[r.status]} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div></div>
+      <div style={{ display: 'grid', gridTemplateColumns: '320px minmax(0,1fr)', gap: 20, alignItems: 'start' }} className="h-att">
+        <HCalendar selected={day} onSelect={setDay} />
+        <div className="h-table-card">
+          <div className="h-toolbar" style={{ padding: '12px 14px', margin: 0, borderBottom: '1px solid var(--h-line)' }}>
+            <div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, ID, role or dept…" /></div>
+            {filter !== 'all' && <button className="hbtn sm" onClick={() => setFilter('all')}><Icon name="x" size={13} /> Clear</button>}
+          </div>
+          <div className="h-table-wrap">
+            <table className="h-table">
+              <thead><tr><th>Emp ID</th><th>Name</th><th>Role</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Work Hours</th><th>Status</th></tr></thead>
+              <tbody>
+                {shown.map((r, i) => (
+                  <tr key={i}>
+                    <td style={{ fontWeight: 700 }}>{r.id}</td>
+                    <td><Emp name={r.name} /></td>
+                    <td>{r.role}</td><td>{r.dept}</td>
+                    <td style={{ color: r.in === '—' ? 'var(--h-light)' : '#15803d', fontWeight: 600 }}>{r.in}</td>
+                    <td style={{ color: r.out === '—' ? 'var(--h-light)' : '#15803d', fontWeight: 600 }}>{r.out}</td>
+                    <td style={{ fontWeight: 600 }}>{r.hrs}</td>
+                    <td><Pill text={r.status} kind={AK[r.status]} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -387,40 +409,56 @@ export function HrmsAttendance() {
 /* ===== LEAVE & PERMISSION DIRECTORY ===== */
 const LEAVE_DIR = {
   leave: [
-    ['Jemini Kannan S', 'TES050', 'Site Engineer', 'Casual Leave', '12-12-2026', '1 day', 'Personal work'],
-    ['Suganya S', 'TES032', 'Web Developer', 'Sick Leave', '04-12 → 05-12', '2 days', 'Fever'],
+    ['Jemini Kannan S', 'Site Engineer', 'Execution', 'Casual Leave', '1 day', '12-12-2026', 'Personal work', 'Approved', 'On Leave'],
+    ['Suganya S', 'Web Developer', 'Software Development', 'Sick Leave', '2 days', '04-12 → 05-12', 'Fever, need rest', 'Approved', 'On Leave'],
+    ['Balasundharam', 'Supervisor', 'Execution', 'Earned Leave', '3 days', '20-12 → 22-12', 'Family function', 'Pending', 'Requested'],
   ],
   permission: [
-    ['Ranganayagi S', 'TES023', 'Detailer', 'Personal', '08-12-2026', '10:00–12:00', 'Bank work'],
-    ['Monica R', 'TES047', 'Web Developer', 'Medical', '22-12-2026', '03:00–05:00', 'Doctor visit'],
+    ['Ranganayagi S', 'Detailer', 'Design', 'Permission', '2 hrs', '08-12-2026', 'Bank work (10–12)', 'Approved', 'On Permission'],
+    ['Monica R', 'Web Developer', 'Software Development', 'Permission', '2 hrs', '22-12-2026', 'Doctor visit (3–5)', 'Pending', 'Requested'],
   ],
 }
 export function HrmsLeave() {
   const [tab, setTab] = useState('leave')
+  const [day, setDay] = useState(22)
   const rows = LEAVE_DIR[tab]
-  const cols = tab === 'leave' ? ['Employee', 'Type', 'Date', 'Duration', 'Reason'] : ['Employee', 'Type', 'Date', 'Time', 'Reason']
   return (
     <div className="hrms-scope">
       <HHead title="Leave & Permission Directory" sub="View employees currently on leave or out on permission, and manage requests." />
-      <div className="h-tabs">
-        <button className={`h-tab ${tab === 'leave' ? 'on' : ''}`} onClick={() => setTab('leave')}>On Leave<span className="h-tab-n">{LEAVE_DIR.leave.length}</span></button>
-        <button className={`h-tab ${tab === 'permission' ? 'on' : ''}`} onClick={() => setTab('permission')}>On Permission<span className="h-tab-n">{LEAVE_DIR.permission.length}</span></button>
+      <div className="stats-row" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', maxWidth: 560 }}>
+        {[['leave', 'On Leave', LEAVE_DIR.leave.length, '#f59e0b', 'sun'], ['permission', 'On Permission', LEAVE_DIR.permission.length, '#8b5cf6', 'clock']].map(([k, l, n, c, ic]) => (
+          <div key={k} className="stat-card clk" onClick={() => setTab(k)} style={{ outline: tab === k ? `2px solid ${c}` : 'none' }}>
+            <div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: c + '18' }}><Icon name={ic} size={18} color={c} /></div></div>
+            <div><div className="stat-value">{n}</div><div className="stat-label">{l}</div></div>
+          </div>
+        ))}
       </div>
-      <div className="h-table-card"><div className="h-table-wrap">
-        <table className="h-table">
-          <thead><tr>{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                <td><Emp name={r[0]} sub={`${r[1]} · ${r[2]}`} /></td>
-                <td><Pill text={r[3]} kind={tab === 'leave' ? 'amber' : 'violet'} /></td>
-                <td>{r[4]}</td><td style={{ fontWeight: 600 }}>{r[5]}</td>
-                <td style={{ color: 'var(--h-mut)' }}>{r[6]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div></div>
+      <div style={{ display: 'grid', gridTemplateColumns: '320px minmax(0,1fr)', gap: 20, alignItems: 'start' }} className="h-att">
+        <HCalendar selected={day} onSelect={setDay} />
+        <div className="h-table-card">
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--h-line)' }}>
+            <div className="card-title">{tab === 'leave' ? 'Employees on Leave' : 'Employees on Permission'}: December 22, 2026</div>
+          </div>
+          <div className="h-table-wrap">
+            <table className="h-table">
+              <thead><tr><th>Employee</th><th>Type</th><th>Duration</th><th>Date Range</th><th>Reason</th><th>Manager</th><th>Status</th></tr></thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    <td><Emp name={r[0]} sub={`${r[1]} • ${r[2]}`} /></td>
+                    <td><Pill text={r[3]} kind={tab === 'leave' ? 'amber' : 'violet'} /></td>
+                    <td style={{ fontWeight: 600 }}>{r[4]}</td>
+                    <td>{r[5]}</td>
+                    <td style={{ color: 'var(--h-mut)' }}>{r[6]}</td>
+                    <td><Pill text={r[7]} kind={STATUS_KIND[r[7]] || 'gray'} /></td>
+                    <td><Pill text={r[8]} kind={r[8] === 'Requested' ? 'amber' : tab === 'leave' ? 'amber' : 'violet'} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -618,46 +656,58 @@ export function HrmsComplaint() {
 
 /* ===== REPORTS CENTER ===== */
 const REPORT_TYPES = [
-  ['employee', 'Employee Master', 'Full directory with contact, dept, salary', 'id'],
-  ['attendance', 'Attendance Report', 'Daily check-in / check-out logs by date', 'clock'],
-  ['payroll', 'Payroll Report', 'Salary, PF, TDS and net pay breakdown', 'wallet'],
-  ['leave', 'Leave & Permission', 'Approved and pending leave summary', 'sun'],
+  ['employee', 'Employee Master', 'Full workforce headcount, department distribution and status overview.', 'id', '#4299e1'],
+  ['attendance', 'Attendance Report', 'Late arrivals, leaves, permissions and daily attendance patterns.', 'clock', '#43a047'],
 ]
 export function HrmsReports() {
   const [rid, setRid] = useState('attendance')
+  const active = REPORT_TYPES.find(r => r[0] === rid)
   const SUMMARY = [['Total Present', 101, '#16a34a', '#f0fdf4', 'checkcircle'], ['Late Arrivals', 6, '#eab308', '#fffbeb', 'clock'], ['Permission', 3, '#8b5cf6', '#f5f3ff', 'clock'], ['Absent Days', 27, '#ef4444', '#fef2f2', 'xcircle'], ['Total Employees', 128, '#3b82f6', '#eff6ff', 'users']]
   return (
     <div className="hrms-scope">
       <HHead title="Reports Center" sub="Generate full calendar date-based HR reports.">
-        <input type="date" className="h-select" defaultValue="2026-12-01" />
-        <input type="date" className="h-select" defaultValue="2026-12-22" />
         <button className="hbtn pri" onClick={() => toast('Generating PDF…')}><Icon name="download" size={14} color="#fff" /> Export PDF</button>
       </HHead>
-      <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--h-light)', textTransform: 'uppercase', letterSpacing: .8 }}>Report Type</div>
-      <div className="h-cols-2" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-        {REPORT_TYPES.map(([id, l, d, ic]) => (
-          <button key={id} onClick={() => setRid(id)} style={{ textAlign: 'left', border: `1px solid ${rid === id ? 'var(--h-primary)' : 'var(--h-mid)'}`, background: rid === id ? 'var(--h-primary-light)' : '#fff', borderRadius: 12, padding: 16, cursor: 'pointer' }}>
-            <Icon name={ic} size={20} color={rid === id ? 'var(--h-primary-dark)' : 'var(--h-mut)'} />
-            <div style={{ fontWeight: 700, marginTop: 8 }}>{l}</div>
-            <div className="h-emp-sub" style={{ marginTop: 3 }}>{d}</div>
-          </button>
-        ))}
-      </div>
-      <div className="stats-row">
-        {SUMMARY.map(([l, v, c, bg, ic]) => (
-          <div key={l} className="stat-card"><div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: bg }}><Icon name={ic} size={20} color={c} /></div></div><div><div className="stat-value">{v}</div><div className="stat-label">{l}</div></div></div>
-        ))}
-      </div>
-      <div className="h-table-card">
-        <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--h-line)' }}><div className="card-title">{REPORT_TYPES.find(r => r[0] === rid)[1]} · Dec 2026</div></div>
-        <div className="h-table-wrap"><table className="h-table">
-          <thead><tr><th>Emp ID</th><th>Name</th><th>Department</th><th>Present</th><th>Late</th><th>Absent</th><th>Work Hrs</th></tr></thead>
-          <tbody>
-            {[['TES026', 'Pragatheeswaran M', 'Software Development', 20, 1, 1, '181:20'], ['TES032', 'Suganya S', 'Software Development', 21, 0, 1, '189:05'], ['TES044', 'Sudarshanram KK', 'UI UX Design', 19, 3, 0, '170:40'], ['TES050', 'Jemini Kannan S', 'Execution', 18, 2, 2, '162:15']].map((r, i) => (
-              <tr key={i}><td style={{ fontWeight: 700 }}>{r[0]}</td><td><Emp name={r[1]} /></td><td>{r[2]}</td><td style={{ color: '#15803d', fontWeight: 600 }}>{r[3]}</td><td style={{ color: '#b45309' }}>{r[4]}</td><td style={{ color: '#dc2626' }}>{r[5]}</td><td style={{ fontWeight: 600 }}>{r[6]}</td></tr>
+      <div style={{ display: 'grid', gridTemplateColumns: '240px minmax(0,1fr)', gap: 24, alignItems: 'start' }} className="h-reports">
+        <div className="card" style={{ padding: 8, alignSelf: 'start' }}>
+          <div style={{ padding: '12px 14px 8px', borderBottom: '1px solid var(--h-line)', marginBottom: 6 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--h-light)', textTransform: 'uppercase', letterSpacing: .8 }}>Report Type</div>
+          </div>
+          {REPORT_TYPES.map(([id, l, d, ic, c]) => {
+            const on = rid === id
+            return (
+              <div key={id} onClick={() => setRid(id)} style={{ display: 'flex', gap: 10, padding: 11, borderRadius: 10, cursor: 'pointer', background: on ? 'var(--h-primary-light)' : 'transparent', marginBottom: 2 }}>
+                <span style={{ width: 32, height: 32, borderRadius: 9, flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: on ? c + '20' : '#f1f5f9' }}><Icon name={ic} size={16} color={on ? c : '#64748b'} /></span>
+                <div><div style={{ fontSize: 13, fontWeight: on ? 700 : 600, color: on ? c : 'var(--h-ink)' }}>{l}</div><div style={{ fontSize: 10, color: 'var(--h-light)', marginTop: 1 }}>Date Range report</div></div>
+              </div>
+            )
+          })}
+          <div style={{ padding: '14px 10px 6px', borderTop: '1px solid var(--h-line)', marginTop: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--h-light)', textTransform: 'uppercase', letterSpacing: .8, marginBottom: 10 }}>Date Range</div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--h-light)', marginBottom: 4 }}>From Date</label>
+            <input type="date" className="h-input" defaultValue="2026-12-01" style={{ marginBottom: 12 }} />
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--h-light)', marginBottom: 4 }}>To Date</label>
+            <input type="date" className="h-input" defaultValue="2026-12-22" />
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="stats-row">
+            {SUMMARY.map(([l, v, c, bg, ic]) => (
+              <div key={l} className="stat-card"><div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: bg }}><Icon name={ic} size={20} color={c} /></div></div><div><div className="stat-value">{v}</div><div className="stat-label">{l}</div></div></div>
             ))}
-          </tbody>
-        </table></div>
+          </div>
+          <div className="h-table-card">
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--h-line)' }}><div className="card-title">Detailed {active[1]} Data · Dec 2026</div></div>
+            <div className="h-table-wrap"><table className="h-table">
+              <thead><tr><th>Emp ID</th><th>Name</th><th>Department</th><th>Present</th><th>Late</th><th>Absent</th><th>Work Hrs</th></tr></thead>
+              <tbody>
+                {[['TES026', 'Pragatheeswaran M', 'Software Development', 20, 1, 1, '181:20'], ['TES032', 'Suganya S', 'Software Development', 21, 0, 1, '189:05'], ['TES044', 'Sudarshanram KK', 'UI UX Design', 19, 3, 0, '170:40'], ['TES050', 'Jemini Kannan S', 'Execution', 18, 2, 2, '162:15']].map((r, i) => (
+                  <tr key={i}><td style={{ fontWeight: 700 }}>{r[0]}</td><td><Emp name={r[1]} /></td><td>{r[2]}</td><td style={{ color: '#15803d', fontWeight: 600 }}>{r[3]}</td><td style={{ color: '#b45309' }}>{r[4]}</td><td style={{ color: '#dc2626' }}>{r[5]}</td><td style={{ fontWeight: 600 }}>{r[6]}</td></tr>
+                ))}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -665,43 +715,44 @@ export function HrmsReports() {
 
 /* ===== GLOBAL SETTINGS ===== */
 export function HrmsSettings() {
-  const [notif, setNotif] = useState({ 'Email notifications': true, 'SMS alerts': false, 'Daily attendance digest': true, 'Payroll reminders': true })
-  const toggle = k => setNotif(s => { const n = { ...s, [k]: !s[k] }; toast(`${k} ${n[k] ? 'enabled' : 'disabled'}`, 'info'); return n })
+  const [sec, setSec] = useState('notifications')
+  const [notif, setNotif] = useState({ email: true, inApp: true, announcement: true, sms: false })
+  const NAV = [['notifications', 'Notifications', 'bell'], ['security', 'Security & Privacy', 'shield']]
+  const NOTIF = [['email', 'Email Notifications', 'Daily digests and priority alerts via email.'], ['inApp', 'In-App Notifications', 'Notification bell in the top bar.'], ['announcement', 'Announcement Notifications', 'Alert me when HR posts a new announcement.'], ['sms', 'SMS Alerts', 'Critical alerts sent to your phone.']]
   return (
     <div className="hrms-scope">
       <HHead title="Global Settings" sub="Configure your personal preferences and system-wide configurations." />
-      <div className="h-cols-2">
-        <div className="h-form-card">
-          <div className="h-form-sec"><Icon name="org" size={16} /> Company Information</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="h-field"><label>Company Name</label><input defaultValue="Tesco Structures LLP" /></div>
-            <div className="h-field"><label>Registered Email</label><input defaultValue="hr@tescostructures.in" /></div>
-            <div className="h-field"><label>Working Hours</label><input defaultValue="09:30 AM – 06:30 PM" /></div>
-            <div className="h-field"><label>Default Branch</label><select><option>Head Office — Hosur</option><option>Chennai</option><option>Coimbatore</option></select></div>
-          </div>
-          <button className="hbtn pri" style={{ marginTop: 18 }} onClick={() => toast('Settings saved')}><Icon name="check" size={14} color="#fff" /> Save Changes</button>
+      <div style={{ display: 'grid', gridTemplateColumns: '280px minmax(0,1fr)', gap: 24, alignItems: 'start' }} className="h-settings">
+        <div className="card" style={{ padding: 12, alignSelf: 'start' }}>
+          {NAV.map(([id, l, ic]) => (
+            <div key={id} onClick={() => setSec(id)} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '12px 12px', borderRadius: 10, cursor: 'pointer', background: sec === id ? 'var(--h-primary-light)' : 'transparent' }}>
+              <Icon name={ic} size={18} color={sec === id ? 'var(--h-primary-dark)' : 'var(--h-mut)'} />
+              <span style={{ fontWeight: sec === id ? 700 : 500, color: sec === id ? 'var(--h-primary-dark)' : 'var(--h-ink)', fontSize: 14 }}>{l}</span>
+            </div>
+          ))}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="h-form-card">
-            <div className="h-form-sec"><Icon name="bell" size={16} /> Notifications</div>
-            {Object.entries(notif).map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--h-line)' }}>
-                <span style={{ fontWeight: 600, fontSize: 13.5 }}>{k}</span>
-                <span onClick={() => toggle(k)} style={{ width: 42, height: 24, borderRadius: 999, background: v ? 'var(--h-primary)' : '#cbd5e1', position: 'relative', cursor: 'pointer', transition: 'all .2s' }}>
-                  <span style={{ position: 'absolute', top: 3, left: v ? 21 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'all .2s' }} />
+        <div className="card" style={{ padding: 30 }}>
+          {sec === 'notifications' && <>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 24 }}>Notification Preferences</h2>
+            {NOTIF.map(([k, t, d]) => (
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', borderBottom: '1px solid var(--h-line)' }}>
+                <div><div style={{ fontWeight: 700, fontSize: 14 }}>{t}</div><div className="h-emp-sub" style={{ marginTop: 3 }}>{d}</div></div>
+                <span onClick={() => setNotif(n => ({ ...n, [k]: !n[k] }))} style={{ width: 44, height: 24, borderRadius: 999, background: notif[k] ? 'var(--h-primary)' : '#cbd5e1', position: 'relative', cursor: 'pointer', flex: 'none' }}>
+                  <span style={{ position: 'absolute', top: 3, left: notif[k] ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'all .2s' }} />
                 </span>
               </div>
             ))}
-          </div>
-          <div className="h-form-card">
-            <div className="h-form-sec"><Icon name="lock" size={16} /> Change Password</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={() => toast('Settings saved')}><Icon name="check" size={14} color="#fff" /> Save Changes</button>
+          </>}
+          {sec === 'security' && <>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 24 }}>Security Settings</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 440 }}>
               <div className="h-field"><label>Current Password</label><input type="password" placeholder="••••••••" /></div>
               <div className="h-field"><label>New Password</label><input type="password" placeholder="At least 6 characters" /></div>
               <div className="h-field"><label>Confirm New Password</label><input type="password" placeholder="Re-enter new password" /></div>
             </div>
-            <button className="hbtn pri" style={{ marginTop: 16 }} onClick={() => toast('Password updated')}>Update Password</button>
-          </div>
+            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={() => toast('Password updated')}><Icon name="lock" size={14} color="#fff" /> Update Password</button>
+          </>}
         </div>
       </div>
     </div>
