@@ -6,6 +6,7 @@ import SalesDashboard from './SalesDashboard.jsx'
 import DesignDashboard from './DesignDashboard.jsx'
 import ExecutionDashboard from './ExecutionDashboard.jsx'
 import { ErmDashboard } from './ErmPages.jsx'
+import HrmsDashboard from './HrmsDashboard.jsx'
 import { StatCards, Panel, Table, Avatar, Tag, Bar, Feed, SecHd, Dropdown } from '../lib/ui.jsx'
 import { BarChart, LineChart, Donut, HBars, Legend } from '../lib/charts.jsx'
 
@@ -179,6 +180,7 @@ export default function ModuleDashboard() {
   if (moduleId === 'design') return <DesignDashboard />
   if (moduleId === 'execution') return <ExecutionDashboard />
   if (moduleId === 'erm') return <ErmDashboard />
+  if (moduleId === 'hrms') return <HrmsDashboard />
   return (
     <>
       <DashHeader mod={mod} />

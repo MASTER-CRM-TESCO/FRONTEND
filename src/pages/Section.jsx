@@ -18,6 +18,7 @@ import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
 import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
 import { ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
+import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance } from './HrmsPages.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -702,6 +703,10 @@ export default function Section() {
   if (moduleId === 'erm' && section === 'raise-complaint') return <ErmComplaint key={key} />
   if (moduleId === 'erm' && section === 'manager-access') return <ErmManagerAccess key={key} />
   if (moduleId === 'erm' && section === 'profile') return <ErmProfile key={key} />
+  if (moduleId === 'hrms' && section === 'employees') return <HrmsEmployees key={key} />
+  if (moduleId === 'hrms' && section === 'department') return <HrmsDepartment key={key} />
+  if (moduleId === 'hrms' && section === 'designation') return <HrmsDesignation key={key} />
+  if (moduleId === 'hrms' && section === 'allowance') return <HrmsAllowance key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
