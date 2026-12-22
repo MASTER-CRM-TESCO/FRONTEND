@@ -23,7 +23,7 @@ export const MODULES = {
     name: 'Design CRM', short: 'Design', icon: 'compass', accent: '#7c3aed', soft: 'rgba(124,58,237,.12)',
     desc: 'Design requirements, drawings, revisions, approvals and file submittals.',
     stats: [['14', 'Active'], ['6', 'Review'], ['48', 'Approved']], badge: '14',
-    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications', 'Team Accounts'],
+    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Assigned Tasks', 'Head Feedback', 'Notifications', 'Team Accounts'],
     metrics: [
       { grad: 'orange', icon: 'ruler', val: '7', label: 'Assigned Design', sub: 'needs drafting' },
       { grad: 'blue', icon: 'clock', val: '5', label: 'In Progress', sub: 'on the board' },
@@ -40,7 +40,7 @@ export const MODULES = {
     name: 'Execution CRM', short: 'Exec', icon: 'build', accent: '#2563eb', soft: 'rgba(37,99,235,.12)',
     desc: 'Sites, daily updates, material requests, work schedules and handovers.',
     stats: [['42', 'Sites'], ['128', 'Updates'], ['8', 'Delayed']], badge: '42',
-    nav: ['Dashboard', 'Projects / Sites', 'Daily Updates', 'Material Requests', 'Work Schedule', 'Handovers', 'Daily Reports', 'Team & Logins', 'Design Requests'],
+    nav: ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'Design Requests', 'Work Schedule', 'My Account'],
     metrics: [
       { grad: 'orange', icon: 'build', val: '42', label: 'Active Sites', sub: '8 near handover' },
       { grad: 'blue', icon: 'activity', val: '128', label: 'Updates Today', sub: 'from 36 engineers' },
@@ -113,6 +113,7 @@ export const navIcons = {
   'Order Confirmation':'folder','Payment Collection':'wallet','Notifications':'bell','Settings':'gear',
   'Assigned Tasks':'ruler','Head Feedback':'shield','File Manager':'folder',
   'Design Team':'people','Pending Approvals':'check','Documents':'doc','Team Accounts':'people',
+  'Projects':'build','My Account':'id',
   'Projects / Sites':'build','Daily Updates':'activity','Material Requests':'box','Work Schedule':'cal',
   'Handovers':'hand','Daily Reports':'doc','Team & Logins':'people','Design Requests':'ruler',
   'Employees':'id','Payroll':'wallet','Allowance':'receipt','Attendance':'clock','Reports':'chart',

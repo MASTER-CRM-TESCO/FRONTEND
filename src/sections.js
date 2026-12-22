@@ -278,14 +278,16 @@ export const SECTIONS = {
 
   /* ---------------- EXECUTION ---------------- */
   // Columns, filters, statuses and forms mirror the live Execution portal.
-  'execution/projects-sites': {
-    kind: 'list', title: 'Projects / Sites', sub: 'Assign accepted handovers and monitor every site',
-    filters: ['All engineers', 'All statuses'],
-    cols: ['Project', 'Client', 'Assign Engineer', 'Priority', 'Status', 'Work Schedule', 'Last Update', 'Due'],
+  'execution/projects': {
+    kind: 'list', title: 'Projects & Sites', sub: 'Assign accepted handovers to the team and monitor every site',
+    filters: ['All statuses', 'All engineers'],
+    cols: ['Project', 'Client', 'Assign Engineer', 'Priority', 'Status', 'Work Schedule', 'Last Update', 'Due', 'Actions'],
     rows: [
-      ['PEB', A('Comfort Modulars'), A('Sathish'), T('Urgent', 'red'), T('Work In Progress', 'blue'), { link: 'Schedule' }, '2h ago', '05-Jan'],
-      ['Tensile', A('Suresh'), A('Suresh'), T('High', 'amber'), T('Work In Progress', 'blue'), { link: 'Schedule' }, '1d ago', '31-Jan'],
-      ['GI Tuff', A('Hari'), { tag: 'Unassigned', k: 'gray' }, T('Medium', 'gray'), T('On Hold', 'amber'), { link: 'Set' }, '—', '29-Jan'],
+      [{ two: 'PEB', sub: 'CHENNAI' }, 'SAMPLE', 'SATHISH', T('Urgent', 'red'), T('Work In Progress', 'blue'), '✓ 2 activities · 15-12-2026', '17-11-2026', '30-11-2026', { acts: ['edit'] }],
+      [{ two: 'PEB', sub: 'CHENNAI' }, 'SAMPLE', 'SATHISH', T('Urgent', 'red'), T('Work In Progress', 'blue'), 'Not set', '17-12-2026', '05-01-2027', { acts: ['edit'] }],
+      [{ two: 'tensile', sub: 'ecr' }, 'suresh', 'SURESH', T('High', 'amber'), T('Work In Progress', 'blue'), 'Not set', '19-11-2026', '31-01-2027', { acts: ['edit'] }],
+      [{ two: 'TENSILE', sub: 'TRICHY' }, 'EXAMPLE', 'SATHISH', T('High', 'amber'), T('Work In Progress', 'blue'), 'Not set', '02-12-2026', '30-11-2026', { acts: ['edit'] }],
+      [{ two: 'fghj', sub: 'fghj' }, 'wertyu', 'MUGESH', T('Medium', 'gray'), T('Work In Progress', 'blue'), 'Not set', '17-12-2026', '29-01-2027', { acts: ['edit'] }],
     ],
   },
   'execution/daily-updates': {
@@ -298,20 +300,24 @@ export const SECTIONS = {
     ],
   },
   'execution/material-requests': {
-    kind: 'list', title: 'Material Requests', sub: 'Approve & forward to Procurement',
-    tabs: [['All', ''], ['To Approve', '0'], ['Pending', '1'], ['Approved', '1'], ['Rejected', '2']],
-    cols: ['Ref', 'Project', 'Category', 'Material', 'Qty', 'BOQ', 'Requested', 'Status', 'PO'],
+    kind: 'list', title: 'Material Requests', sub: 'Review team requests, then approve & forward to Procurement — or reject',
+    tabs: [['All', ''], ['To Approve', '0'], ['Pending Approval', '1'], ['Approved', '1'], ['PO Created', '0'], ['Rejected', '2']],
+    cols: ['Ref', 'Project', 'Category', 'Material', 'Qty', 'BOQ', 'Requested', 'Status', 'PO', 'Action'],
     rows: [
-      ['MR-2026-004', 'PEB', 'Fabric', 'Tensile 3mm', '1', 'Within BOQ', A('Sathish'), T('Pending Approval', 'amber'), '—'],
-      ['MR-2026-003', 'Tensile', 'Steel', '90dia 3mm', '1', 'Extra', A('Vimal'), T('Approved', 'green'), { link: 'Create PO' }],
+      ['MR-2026-004', { two: 'PEB', sub: 'HO-2026-005' }, T('Sheet Material', 'teal'), { two: 'Tensile', sub: '3mm' }, '1 1', '—', { two: '17-12-2026', sub: 'SATHISH' }, T('Pending Approval', 'amber'), '—', { link: 'History' }],
+      ['MR-2026-003', { two: 'tensile', sub: 'HO-2026-003' }, '—', { two: '90dia', sub: '3mm' }, '1', '—', { two: '19-11-2026', sub: 'Vimal' }, T('Approved', 'green'), '—', { link: 'History' }],
+      ['MR-2026-002', { two: 'tensile', sub: 'HO-2026-003' }, '—', { two: '80*40', sub: '3mm · Rejected: not available immediately' }, '3 3', '—', { two: '19-11-2026', sub: 'SURESH' }, T('Rejected', 'red'), '—', { link: 'History' }],
+      ['MR-2026-001', { two: 'PEB', sub: 'HO-2026-001' }, '—', { two: 'roof sheet', sub: '40mm · Rejected: unavailable' }, '40 500', '—', { two: '19-11-2026', sub: 'Vimal' }, T('Rejected', 'red'), '—', { link: 'History' }],
     ],
   },
   'execution/handovers': {
-    kind: 'list', title: 'Handovers', sub: 'Project handovers received from Sales',
+    kind: 'list', title: 'Handovers', sub: 'Project handovers received from the Sales team · 5 pending',
     cols: ['Reference', 'Project', 'Client', 'Value', 'From (Sales)', 'Status', 'Received', 'Action'],
     rows: [
-      ['HO-2026-010', 'Tensile add-on (PEB)', A('John Prabhakaran'), '₹90,000', A('Saleem Khan A'), T('Accepted', 'green'), '18-Dec', { link: 'View' }],
-      ['HO-2026-007', 'PEB factory + mezzanine', A('Comfort Modulars'), '₹97,94,000', A('Saleem Khan A'), T('Submitted', 'blue'), '—', { link: 'Review' }],
+      ['HO-2026-010', { two: 'Tensile fabric structure – add-on to the PEB roofing order', sub: 'Sholinghur' }, 'Mr. John Prabhakaran', '₹90,000', A('Saleem Khan A'), T('Submitted', 'blue'), '18 Dec 2026', { acts: ['view'] }],
+      ['HO-2026-009', { two: 'Tensile fabric roofing with GI rain-water gutter', sub: 'Thoraipakkam / Karapakkam, Chennai' }, 'Mr. Saravanan', '₹1,05,022', A('Saleem Khan A'), T('Submitted', 'blue'), '18 Dec 2026', { acts: ['view'] }],
+      ['HO-2026-008', { two: '8 mm clear compact polycarbonate roofing (canopy)', sub: 'Tirupati, Andhra Pradesh' }, 'Mr. Balakumar', '₹3,46,684', A('Saleem Khan A'), T('Submitted', 'blue'), '17 Dec 2026', { acts: ['view'] }],
+      ['HO-2026-007', { two: 'PEB factory building with mezzanine office', sub: 'Pallikaranai, Chennai' }, 'M/s Comfort Modulars', '₹97,94,000', A('Saleem Khan A'), T('Submitted', 'blue'), '04 Dec 2026', { acts: ['view'] }],
     ],
   },
   'execution/daily-reports': {
@@ -845,11 +851,15 @@ export const FORMS = {
     ] }],
   },
   'execution/design-request': {
-    title: 'New Design Request', sub: 'Raise a design requirement to the Design Head',
+    title: 'New Design Request', sub: 'Raise a design requirement to the Design team',
     groups: [{ title: 'Request', icon: 'ruler', fields: [
-      ['Handover Ref', 'text', '', 1], ['Project', 'text', '', 1],
-      ['Scope', 'textarea', '', 2], ['Notes', 'textarea', '', 2],
+      ['Project Name', 'text', '', 1, 1], ['Client / Customer', 'text', '', 1],
+      ['Project Type', 'select', 'PEB,Tensile,Warehouse,Cold Storage,Other', 1], ['Priority', 'select', 'Low,Medium,High,Urgent', 1],
+      ['Design Requirement', 'textarea', '', 2, 1], ['Additional Details', 'textarea', '', 2],
+      ['Due Date', 'date', '', 1], ['Handover / Project Ref', 'text', '', 1],
+      ['Reference files', 'file', '', 2],
     ] }],
+    submitLabel: 'Submit to Design Team',
   },
 }
 

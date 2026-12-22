@@ -10,6 +10,9 @@ import DesignNotifications from './DesignNotifications.jsx'
 import DesignAccounts from './DesignAccounts.jsx'
 import DesignTeam from './DesignTeam.jsx'
 import DesignAssignedTasks from './DesignAssignedTasks.jsx'
+import AccountPage from './AccountPage.jsx'
+import ExecutionWorkSchedule from './ExecutionWorkSchedule.jsx'
+import ExecutionProjects from './ExecutionProjects.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -57,18 +60,21 @@ const SEL_MAP = {
   'procurement/vendors::status': G.project, 'procurement/fabricators::status': G.project, 'procurement/projects::status': G.project,
   'procurement/material-requests::status': G.material, 'procurement/sales-handovers::status': G.handover,
   'procurement/delivery-challan::status': G.dc, 'procurement/payment-progress::status': G.pay,
-  'execution/projects-sites::status': G.project, 'execution/material-requests::status': G.material,
+  'execution/projects-sites::status': G.project, 'execution/projects::status': G.project, 'execution/material-requests::status': G.material,
   'execution/handovers::status': G.handover, 'execution/work-schedule::status': G.schedule,
   'execution/design-requests::status': G.designreq, 'design/assigned-tasks::status': G.task,
   'design/design-requests::status': G.dstatus, 'design/team-accounts::status': G.login,
-  'design/head-feedback::status': G.feedback, 'erm/manager-access::status': G.login,
+  'erm/manager-access::status': G.login,
   'sales/team-logins::status': G.login, 'design/team-logins::status': G.login,
   'procurement/team-logins::status': G.login, 'erm/team-logins::status': G.login, 'execution/team-logins::status': G.login,
 }
 /* column-header fallbacks that apply in any section */
 const HEADER_SEL = { 'design req': G.yesno, 'priority': G.priority, 'stage': G.stage, 'condition': G.condition }
+/* sections whose status column stays a plain tag (no inline dropdown) */
+const NO_INLINE = new Set(['design/head-feedback::status', 'execution/handovers::status'])
 function optsForCell(key, col) {
   const c = (col || '').toLowerCase()
+  if (NO_INLINE.has(`${key}::${c}`)) return null
   return SEL_MAP[`${key}::${c}`] || HEADER_SEL[c] || (c === 'status' ? G.project : null)
 }
 function TagSelect({ value, options, onChange }) {
@@ -676,11 +682,14 @@ export default function Section() {
   if (moduleId === 'design' && section === 'team-accounts') return <DesignAccounts key={key} />
   if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />
   if (moduleId === 'design' && section === 'assigned-tasks') return <DesignAssignedTasks key={key} />
+  if (moduleId === 'execution' && section === 'projects') return <ExecutionProjects key={key} />
+  if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
+  if (moduleId === 'execution' && section === 'my-account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
   if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
   if (section === 'settings') return <SettingsPage key={key} mod={mod} />
-  if (section === 'profile') return <SettingsPage key={key} mod={mod} profile />
+  if (section === 'profile' || section === 'my-account') return <SettingsPage key={key} mod={mod} profile />
 
   // graceful fallback for sections without a dedicated definition yet
   const label = mod?.nav.find(n => slug(n) === section) || 'Section'

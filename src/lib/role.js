@@ -14,7 +14,7 @@ const DK = 'crm-design-role'
 export const DESIGN_ROLES = ['Design Head', 'Design Team']
 export const DESIGN_MENUS = {
   'Design Head': ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
-  'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications'],
+  'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'Notifications'],
 }
 export function getDesignRole() { try { return localStorage.getItem(DK) || 'Design Head' } catch { return 'Design Head' } }
 export function setDesignRole(r) { try { localStorage.setItem(DK, r) } catch {} }

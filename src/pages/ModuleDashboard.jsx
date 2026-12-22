@@ -4,6 +4,7 @@ import Icon from '../lib/icons.jsx'
 import { MODULES } from '../data.js'
 import SalesDashboard from './SalesDashboard.jsx'
 import DesignDashboard from './DesignDashboard.jsx'
+import ExecutionDashboard from './ExecutionDashboard.jsx'
 import { StatCards, Panel, Table, Avatar, Tag, Bar, Feed, SecHd, Dropdown } from '../lib/ui.jsx'
 import { BarChart, LineChart, Donut, HBars, Legend } from '../lib/charts.jsx'
 
@@ -175,6 +176,7 @@ export default function ModuleDashboard() {
   if (!mod) return <div className="placeholder"><h3>Module not found</h3></div>
   if (moduleId === 'sales') return <SalesDashboard />
   if (moduleId === 'design') return <DesignDashboard />
+  if (moduleId === 'execution') return <ExecutionDashboard />
   return (
     <>
       <DashHeader mod={mod} />
