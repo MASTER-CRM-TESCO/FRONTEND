@@ -1,485 +1,411 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
-import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/erm.css'
 
-const G = '#4caa17'
-const inp = { border: '1px solid var(--line)', borderRadius: 12, height: 48, padding: '0 14px', background: 'var(--card)', width: '100%', color: 'var(--ink)', fontSize: 14 }
-const Lbl = ({ children }) => <label style={{ display: 'block', fontWeight: 700, marginBottom: 8 }}>{children}</label>
-const now = () => new Date().toLocaleTimeString('en-GB', { hour12: true }).toUpperCase()
+/* ===== employee context (static demo data — Monica R) ===== */
+const ME = { name: 'Monica R', first: 'Monica', designation: 'Web Developer', department: 'Software Development', empId: 'TES047', phone: '7010393419', email: 'monica.tescodigitals@gmail.com', dob: '2001-11-01', blood: 'AB+' }
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening' }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/* ---------------- DASHBOARD ---------------- */
+/* ============================ DASHBOARD ============================ */
 export function ErmDashboard() {
+  const [time, setTime] = useState(new Date())
+  useEffect(() => { const t = setInterval(() => setTime(new Date()), 1000); return () => clearInterval(t) }, [])
+  const clock = time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   return (
-    <>
-      <div style={{ background: 'linear-gradient(135deg,#4caa17 0%,#1e5f00 100%)', borderRadius: 18, padding: '30px 34px 70px', color: '#fff', position: 'relative' }}>
-        <h1 style={{ fontSize: 30, fontWeight: 800 }}>Hey Monica 👋</h1>
-        <p style={{ opacity: .9, marginTop: 6, fontSize: 15 }}>Good Afternoon! Here's your day at a glance 💪</p>
-      </div>
-      <div className="panel" style={{ margin: '-48px 24px 20px', padding: 24 }}>
-        <div style={{ textAlign: 'center', marginBottom: 16 }}><span className="tag" style={{ background: '#e7f6ea', color: '#15803d', fontSize: 12, letterSpacing: .5 }}>GENERAL SHIFT</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div style={{ fontSize: 30, fontWeight: 800 }}>{now()}</div>
-          <button className="btn pri" onClick={() => toast('Checked out')} style={{ background: '#1565C0', height: 44, padding: '0 26px' }}>Check Out</button>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, textAlign: 'center' }}>
-          {[['09:50 AM', 'Check In', G], ['—', 'Check Out', '#2563eb'], ['03:24', "Working HR's", '#7c3aed']].map(([v, l, c], i) => (
-            <div key={i}><div style={{ fontSize: 22, fontWeight: 800 }}>{v}</div><div style={{ color: c, fontWeight: 600, marginTop: 4 }}>{l}</div></div>
-          ))}
+    <div className="mobile-dashboard-container">
+      <div className="mobile-header-bg">
+        <div className="mobile-greeting">
+          <h1>Hey {ME.first} 👋</h1>
+          <p>{greeting()}! Here's your day at a glance 👊</p>
         </div>
       </div>
-      <div style={{ padding: '0 24px' }}>
-        <h2 className="sd-h" style={{ fontSize: 20 }}>Announcements 📣</h2>
-        <div className="page-sub" style={{ marginBottom: 12 }}>Latest company updates and important notices</div>
-        <div className="panel" style={{ borderLeft: '4px solid ' + G }}><div className="empty" style={{ padding: '30px 0' }}><p>No announcements yet.</p></div></div>
-      </div>
-    </>
-  )
-}
-
-/* ---------------- ATTENDANCE ---------------- */
-function Calendar() {
-  const days = Array.from({ length: 31 }, (_, i) => i + 1)
-  const firstDow = 1 // Dec 1 2026 is Tue -> Mon-start offset 1
-  const dot = d => d <= 22 ? G : null
-  return (
-    <div className="panel"><div className="panel-body">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <div style={{ fontSize: 20, fontWeight: 800 }}>December 2026</div>
-        <div style={{ display: 'flex', gap: 8 }}><button className="icon-btn"><Icon name="chev" size={16} style={{ transform: 'rotate(180deg)' }} /></button><button className="icon-btn"><Icon name="chev" size={16} /></button></div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 6, textAlign: 'center' }}>
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="cell-sub" style={{ fontWeight: 700, padding: '6px 0' }}>{d}</div>)}
-        {Array.from({ length: firstDow }).map((_, i) => <div key={'e' + i} />)}
-        {days.map(d => (
-          <div key={d} style={{ padding: '8px 0', color: d > 22 ? 'var(--faint)' : 'var(--ink)' }}>
-            <div style={{ fontWeight: 600 }}>{d}</div>
-            {dot(d) && <div style={{ width: 6, height: 6, borderRadius: '50%', background: dot(d), margin: '4px auto 0' }} />}
-          </div>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', justifyContent: 'center', marginTop: 16, fontSize: 13 }}>
-        {[['Present', G], ['Absent', '#ef4444'], ['Permission', '#eab308'], ['Late', '#f97316'], ['Half day', '#7c3aed']].map(([l, c]) => (
-          <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />{l}</span>
-        ))}
-      </div>
-    </div></div>
-  )
-}
-export function ErmAttendance() {
-  const STATS = [['Present', '22', G], ['Absents', '00', '#ef4444'], ['Late In', '00', '#f59e0b'], ['Permissions', '00', '#2563eb']]
-  const HIST = [['22-12-2026', '09:50 AM', '—', '00:00', true], ['21-12-2026', '09:52 AM', '06:59 PM', '09:07', false]]
-  return (
-    <div className="grid g-2-1" style={{ gap: 20 }}>
-      <Calendar />
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontWeight: 800 }}>Attendance</div>
-          <div style={{ display: 'flex', gap: 10 }}><select style={{ ...inp, height: 40, width: 'auto' }}><option>December</option></select><select style={{ ...inp, height: 40, width: 'auto' }}><option>2026</option></select></div>
+      <div className="attendance-overlap-card card">
+        <div className="shift-pill-wrapper"><span className="shift-pill">GENERAL SHIFT</span></div>
+        <div className="time-action-row">
+          <div className="live-clock">{clock}</div>
+          <button className="btn-checkout" onClick={() => toast('Checked out')}>Check Out</button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
-          {STATS.map(([l, v, c]) => (
-            <div key={l} style={{ background: c, color: '#fff', borderRadius: 16, padding: '18px 20px' }}><div style={{ fontSize: 13, fontWeight: 700, letterSpacing: .5, opacity: .9 }}>{l.toUpperCase()}</div><div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{v}</div></div>
-          ))}
+        <div className="attendance-metrics">
+          <div className="metric-item"><Icon name="checkcircle" size={24} className="metric-icon color-green" color="#4caa17" /><span className="metric-time">09:50 AM</span><span className="metric-label color-green">Check In</span></div>
+          <div className="metric-item"><Icon name="checkcircle" size={24} className="metric-icon color-blue" color="#3B82F6" /><span className="metric-time">—</span><span className="metric-label color-blue">Check Out</span></div>
+          <div className="metric-item"><Icon name="clock" size={24} className="metric-icon color-purple" color="#8B5CF6" /><span className="metric-time">03:24</span><span className="metric-label color-purple">Working HR's</span></div>
         </div>
-        <div className="page-sub" style={{ marginBottom: 10 }}>History</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {HIST.map(([d, ci, co, wh, req], i) => (
-            <div key={i} className="panel"><div className="panel-body">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}><b>{d}</b><span className="tag" style={{ background: '#e7f6ea', color: '#15803d' }}>Present</span></div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', gap: 8 }}>
-                {[[ci, 'Check In', G], [co, 'Check Out', co === '—' ? 'var(--faint)' : G], [wh, "Working HR's", G]].map(([v, l, c], k) => <div key={k}><div style={{ fontWeight: 700, color: c }}>{v}</div><div className="cell-sub">{l}</div></div>)}
-              </div>
-              {req && <button className="btn pri" onClick={() => toast('Regularisation requested')} style={{ background: G, width: '100%', marginTop: 14 }}>Request</button>}
-            </div></div>
-          ))}
+      </div>
+      <div className="mobile-announcements">
+        <div className="section-header"><div className="header-title"><h2>Announcements</h2><Icon name="bell" size={18} /></div></div>
+        <p className="section-subtitle">Latest company updates and important notices</p>
+        <div className="announcement-cards">
+          <div className="a-card" style={{ textAlign: 'center', color: '#334155' }}><p>No announcements yet.</p></div>
         </div>
       </div>
     </div>
   )
 }
 
-/* ---------------- LEAVE MANAGEMENT ---------------- */
+/* ============================ ATTENDANCE ============================ */
+const LegendItem = ({ color, label }) => (
+  <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <span style={{ width: 10, height: 10, borderRadius: '50%', background: color, display: 'inline-block' }} />
+    <span style={{ fontSize: 13, color: '#334155', fontWeight: 500 }}>{label}</span>
+  </div>
+)
+const ATT_HISTORY = [
+  ['22-12-2026', '09:50 AM', '—', '00:00', 'Present', true],
+  ['21-12-2026', '09:52 AM', '06:59 PM', '09:07', 'Present', false],
+]
+export function ErmAttendance() {
+  const y = 2026, m = 12
+  const first = new Date(y, m - 1, 1).getDay(); const offset = (first + 6) % 7
+  const dim = new Date(y, m, 0).getDate()
+  const cells = []
+  for (let i = 0; i < offset; i++) cells.push(null)
+  for (let d = 1; d <= dim; d++) cells.push(d)
+  return (
+    <div className="attendance-dashboard">
+      <div className="dashboard-layout">
+        <div className="dashboard-left">
+          <div className="calendar-card card">
+            <div className="calendar-header">
+              <h2>{MONTHS[m - 1]} {y}</h2>
+              <div className="calendar-nav">
+                <button className="icon-btn-minimal"><Icon name="chev" size={20} style={{ transform: 'rotate(180deg)' }} /></button>
+                <button className="icon-btn-minimal"><Icon name="chev" size={20} /></button>
+              </div>
+            </div>
+            <div className="calendar-grid mt-6">
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="weekday">{d}</div>)}
+              {cells.map((c, i) => c == null
+                ? <div key={i} className="calendar-cell empty" />
+                : <div key={i} className="calendar-cell"><span className="date-num">{c}</span>{c <= 22 && <div className="status-dots"><div className="s-dot" style={{ backgroundColor: '#4CAA17' }} /></div>}</div>)}
+            </div>
+            <div className="calendar-legend-container mt-6">
+              <div className="legend-row" style={{ display: 'flex', gap: 18, justifyContent: 'center' }}>
+                <LegendItem color="#4CAA17" label="Present" /><LegendItem color="#EF4444" label="Absent" /><LegendItem color="#FACC15" label="Permission" />
+              </div>
+              <div className="legend-row mt-4" style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 10 }}>
+                <LegendItem color="#F97316" label="Late" /><LegendItem color="#8B5CF6" label="Half Day" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="dashboard-right">
+          <div className="section-header-compact" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 className="section-title">Attendance</h3>
+            <div className="filters" style={{ display: 'flex', gap: 8 }}>
+              <select className="form-control"><option>December</option></select>
+              <select className="form-control"><option>2026</option></select>
+            </div>
+          </div>
+          <div className="analytics-grid">
+            <div className="stat-card bg-present text-white shadow-present"><div className="s-card-title">PRESENT</div><div className="s-card-value">22</div></div>
+            <div className="stat-card bg-absent text-white shadow-absent"><div className="s-card-title">ABSENTS</div><div className="s-card-value">00</div></div>
+            <div className="stat-card bg-late text-white shadow-late"><div className="s-card-title">LATE IN</div><div className="s-card-value">00</div></div>
+            <div className="stat-card bg-permissions text-white shadow-permissions"><div className="s-card-title">PERMISSIONS</div><div className="s-card-value">00</div></div>
+          </div>
+          <div className="section-header-compact mt-6"><h3 className="section-title">History</h3></div>
+          <div className="history-cards-container">
+            {ATT_HISTORY.map((h, i) => (
+              <div className="history-detail-card card" key={i}>
+                <div className="h-card-header mb-4">
+                  <span className="h-date">{h[0]}</span>
+                  <span className={`h-badge badge-${String(h[4]).toLowerCase().replace(/[^a-z]/g, '')}`}>{h[4]}</span>
+                </div>
+                <div className="h-card-metrics mb-4">
+                  <div className="h-metric"><div className="h-metric-val text-green">{h[1]}</div><div className="h-metric-lbl">Check In</div></div>
+                  <div className="h-metric"><div className="h-metric-val text-green">{h[2]}</div><div className="h-metric-lbl">Check Out</div></div>
+                  <div className="h-metric"><div className="h-metric-val text-green">{h[3]}</div><div className="h-metric-lbl">Working HR's</div></div>
+                </div>
+                <button className="btn-request" type="button" onClick={() => toast('Regularisation requested')}>Request</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ============================ LEAVE MANAGEMENT ============================ */
 export function ErmLeave() {
   const [tab, setTab] = useState('leave')
   return (
-    <div className="grid g-2-1" style={{ gap: 20 }}>
-      <div>
-        <div style={{ display: 'flex', gap: 24, borderBottom: '1px solid var(--line)', marginBottom: 22 }}>
-          {[['leave', 'Apply Leave'], ['perm', 'Permission']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} style={{ background: 'none', border: 0, padding: '10px 2px', fontWeight: 700, color: tab === k ? G : 'var(--mut)', borderBottom: '2px solid ' + (tab === k ? G : 'transparent') }}>{l}</button>)}
+    <div className="leave-dashboard">
+      <div className="dashboard-layout">
+        <div className="dashboard-left">
+          <div className="tabs-container">
+            <button className={`tab-btn ${tab === 'leave' ? 'active' : ''}`} onClick={() => setTab('leave')}>Apply Leave</button>
+            <button className={`tab-btn ${tab === 'permission' ? 'active' : ''}`} onClick={() => setTab('permission')}>Permission</button>
+          </div>
+          <div className="leave-form-container">
+            {tab === 'leave' ? (
+              <form className="leave-form" onSubmit={e => { e.preventDefault(); toast('Leave request submitted') }}>
+                <div className="form-group"><label>Leave Type</label><div className="custom-select-wrapper"><select className="form-control form-select"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Unpaid Leave</option></select></div></div>
+                <div className="form-row">
+                  <div className="form-group"><label>Start Date</label><input type="date" className="form-control" /></div>
+                  <div className="form-group"><label>End Date</label><input type="date" className="form-control" /></div>
+                </div>
+                <div className="form-group half-day-group" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><label>Applying for Half Day?</label><label className="toggle-switch"><input type="checkbox" /><span className="slider round" /></label></div>
+                <div className="form-group"><label>Reason for leave</label><textarea className="form-control" rows={3} placeholder="Enter reason for leave..." /></div>
+                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }}>Submit Leave Request</button></div>
+              </form>
+            ) : (
+              <form className="leave-form" onSubmit={e => { e.preventDefault(); toast('Permission request submitted') }}>
+                <div className="form-group"><label>Permission Type</label><div className="custom-select-wrapper"><select className="form-control form-select"><option>Personal</option><option>Medical</option><option>Official</option><option>Other</option></select></div></div>
+                <div className="form-group"><label>Permission Date</label><input type="date" className="form-control" /></div>
+                <div className="form-row">
+                  <div className="form-group"><label>Start Time</label><input type="time" className="form-control" /></div>
+                  <div className="form-group"><label>End Time</label><input type="time" className="form-control" /></div>
+                </div>
+                <div className="form-group"><label>Reason for permission</label><textarea className="form-control" rows={3} placeholder="Enter reason for permission..." /></div>
+                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }}>Submit Permission Request</button></div>
+              </form>
+            )}
+          </div>
         </div>
-        {tab === 'leave' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div><Lbl>Leave Type</Lbl><select style={inp}><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Unpaid Leave</option></select></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              <div><Lbl>Start Date</Lbl><input type="date" style={inp} onClick={e => e.currentTarget.showPicker?.()} /></div>
-              <div><Lbl>End Date</Lbl><input type="date" style={inp} onClick={e => e.currentTarget.showPicker?.()} /></div>
-            </div>
-            <div className="panel" style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b>Applying for Half Day?</b><span className="sw"><i /></span></div>
-            <div><Lbl>Reason for leave</Lbl><textarea rows={4} placeholder="Enter reason for leave…" /></div>
-            <button className="btn pri" onClick={() => toast('Leave request submitted')} style={{ background: G, height: 48 }}>Submit Leave Request</button>
+        <div className="dashboard-right">
+          <div className="section-header-compact" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 className="section-title">{tab === 'leave' ? 'Leave' : 'Permission'} History</h3>
+            <div className="filters" style={{ display: 'flex', gap: 8 }}><select className="form-control"><option>December</option></select><select className="form-control"><option>2026</option></select></div>
           </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div><Lbl>Permission Type</Lbl><select style={inp}><option>Personal</option><option>Official</option><option>Medical</option></select></div>
-            <div><Lbl>Permission Date</Lbl><input type="date" style={inp} onClick={e => e.currentTarget.showPicker?.()} /></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              <div><Lbl>Start Time</Lbl><input type="time" style={inp} /></div>
-              <div><Lbl>End Time</Lbl><input type="time" style={inp} /></div>
-            </div>
-            <div><Lbl>Reason for permission</Lbl><textarea rows={4} placeholder="Enter reason for permission…" /></div>
-            <button className="btn pri" onClick={() => toast('Permission request submitted')} style={{ background: G, height: 48 }}>Submit Permission Request</button>
+          <div className="history-cards-container">
+            <div className="history-card" style={{ textAlign: 'center', color: '#334155', padding: 30 }}>No {tab === 'leave' ? 'leave' : 'permission'} requests for December 2026.</div>
           </div>
-        )}
-      </div>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}><b>{tab === 'leave' ? 'Leave' : 'Permission'} History</b><div style={{ display: 'flex', gap: 8 }}><select style={{ ...inp, height: 38, width: 'auto' }}><option>December</option></select><select style={{ ...inp, height: 38, width: 'auto' }}><option>2026</option></select></div></div>
-        <div className="panel"><div className="empty" style={{ padding: '40px 0' }}><p>No {tab === 'leave' ? 'leave' : 'permission'} requests for December 2026.</p></div></div>
+        </div>
       </div>
     </div>
   )
 }
 
-/* ---------------- ALLOWANCE ---------------- */
+/* ============================ ALLOWANCE ============================ */
+const PinIcon = ({ stroke }) => <svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.5"><circle cx="12" cy="12" r="3" /><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" /></svg>
 export function ErmAllowance() {
   const [type, setType] = useState('travel')
   return (
-    <div className="grid g-2-1" style={{ gap: 20 }}>
-      <div>
-        <Lbl>Select Allowance Type</Lbl>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
-          {[['travel', 'truck', 'Travel', 'Official Meetings'], ['petrol', 'receipt', 'Petrol', 'Daily Commute']].map(([k, ic, t, s]) => (
-            <button key={k} onClick={() => setType(k)} style={{ border: '1px solid ' + (type === k ? G : 'var(--line)'), background: type === k ? G : 'var(--card)', color: type === k ? '#fff' : 'var(--ink)', borderRadius: 14, padding: '16px', textAlign: 'center' }}>
-              <Icon name={ic} size={22} color={type === k ? '#fff' : 'var(--mut)'} /><div style={{ fontWeight: 800, marginTop: 6 }}>{t}</div><div style={{ fontSize: 12, opacity: .8 }}>{s}</div>
-            </button>
-          ))}
-        </div>
-        {type === 'travel' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div><Lbl>From</Lbl><input placeholder="e.g. Office HQ" style={inp} /></div>
-            <div><Lbl>To</Lbl><input placeholder="Enter Destination" style={inp} /></div>
-            <div><Lbl>Date</Lbl><input type="date" defaultValue="2026-12-22" style={inp} onClick={e => e.currentTarget.showPicker?.()} /></div>
-            <div><Lbl>Amount (₹)</Lbl><input placeholder="Enter Amount" style={inp} /></div>
-            <div><Lbl>Notes</Lbl><textarea rows={3} placeholder="Add details about the visit…" /></div>
-            <button className="btn pri" onClick={() => toast('Allowance submitted')} style={{ background: G, height: 48 }}>Submit</button>
+    <div className="al-page">
+      <div className="al-layout">
+        <div className="al-left">
+          <p className="al-type-title">Select Allowance Type</p>
+          <div className="al-type-row">
+            <button type="button" className={`al-type-btn ${type === 'travel' ? 'active' : ''}`} onClick={() => setType('travel')}><Icon name="truck" size={22} /><span className="al-type-name">Travel</span><span className="al-type-sub">Official Meetings</span></button>
+            <button type="button" className={`al-type-btn ${type === 'petrol' ? 'active' : ''}`} onClick={() => setType('petrol')}><Icon name="receipt" size={22} /><span className="al-type-name">Petrol</span><span className="al-type-sub">Daily Commute</span></button>
           </div>
-        ) : (
-          <div className="panel"><div className="panel-body"><b>Petrol is calculated from your Travel claims</b><p className="page-sub" style={{ marginTop: 8, lineHeight: 1.6 }}>You don't need to submit a separate petrol request. The distance and amount from your approved Travel records are reimbursed at the company's per-km rate — review the breakdown on the right.</p></div></div>
-        )}
-      </div>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}><b>History</b><div style={{ display: 'flex', gap: 8 }}><select style={{ ...inp, height: 38, width: 'auto' }}><option>Dec</option></select><select style={{ ...inp, height: 38, width: 'auto' }}><option>2026</option></select></div></div>
-        <div style={{ display: 'grid', gridTemplateColumns: type === 'petrol' ? '1fr 1fr' : 'repeat(3,1fr)', gap: 14, marginBottom: 16 }}>
-          {(type === 'petrol' ? [['Travel Distance', '0 km', '#2563eb'], ['Approved Amount', '₹0', G], ['Pending Amount', '₹0', '#f59e0b'], ['Rejected Amount', '₹0', '#ef4444']] : [['Approved Amount', '₹0', G], ['Rejected Amount', '₹0', '#ef4444'], ['Pending Amount', '₹0', '#f59e0b']]).map(([l, v, c]) => (
-            <div key={l} style={{ background: c, color: '#fff', borderRadius: 14, padding: '16px 18px' }}><div style={{ fontSize: 12, fontWeight: 700, opacity: .9 }}>{l.toUpperCase()}</div><div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{v}</div></div>
-          ))}
+          <form className="al-form" onSubmit={e => { e.preventDefault(); toast('Allowance submitted') }}>
+            <div className="al-form-group"><label>From</label><div className="al-input-wrap"><PinIcon stroke="#4CAA17" /><input className="al-input" placeholder="e.g. Office HQ" /></div></div>
+            <div className="al-form-group"><label>To</label><div className="al-input-wrap"><PinIcon stroke="#9CA3AF" /><input className="al-input" placeholder="Enter Destination" /></div></div>
+            <div className="al-form-group"><label>Date</label><div className="al-input-wrap"><svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg><input type="date" className="al-input" defaultValue="2026-12-22" /></div></div>
+            <div className="al-form-group"><label>Amount (₹)</label><input className="al-input no-icon" placeholder="Enter Amount" type="number" min="0" /></div>
+            <div className="al-form-group"><label>Notes</label><textarea className="al-input no-icon al-textarea" rows={3} placeholder="Add details about the visit..." /></div>
+            <button type="submit" className="al-submit-btn" style={{ backgroundColor: '#16A34A' }}>Submit</button>
+          </form>
         </div>
-        <div className="page-sub" style={{ textAlign: 'center', padding: 20 }}>No {type} claims for Dec 2026.</div>
+        <div className="al-right">
+          <h3 className="al-hist-title">History</h3>
+          <div className="al-filter-row mb-16" style={{ display: 'flex', gap: 8, marginBottom: 16 }}><select className="form-control"><option>Dec</option></select><select className="form-control"><option>2026</option></select></div>
+          <div className="al-stats-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+            <div className="al-stat"><span className="al-stat-label">Approved</span><span className="al-stat-val" style={{ color: '#15803d' }}>₹0</span></div>
+            <div className="al-stat"><span className="al-stat-label">Rejected</span><span className="al-stat-val" style={{ color: '#dc2626' }}>₹0</span></div>
+            <div className="al-stat"><span className="al-stat-label">Pending</span><span className="al-stat-val" style={{ color: '#d97706' }}>₹0</span></div>
+          </div>
+          <div style={{ textAlign: 'center', color: '#334155', padding: 20 }}>No {type} claims for Dec 2026.</div>
+        </div>
       </div>
     </div>
   )
 }
 
-/* ---------------- PAYSLIP ---------------- */
+/* ============================ PAYSLIP ============================ */
 export function ErmPayslip() {
-  const [m, setM] = useState('Dec')
-  const over = m !== 'Dec'
   return (
-    <>
-      <div className="page-head"><div><div className="page-title">Hey Monica 👋</div><div className="page-sub">Welcome to your pay summary</div></div></div>
-      <div className="grid g-2-1" style={{ gap: 20 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}><b>Payslip History</b><select value={m} onChange={e => setM(e.target.value)} style={{ ...inp, height: 40, width: 'auto' }}><option>Dec</option><option>Nov</option></select><select style={{ ...inp, height: 40, width: 'auto' }}><option>2026</option></select></div>
-          <div className="page-sub">No payslips for 2026 yet. Click "Request" below to ask HR to generate one.</div>
+    <div className="ps-page">
+      <div className="ps-layout">
+        <div className="ps-left">
+          <div className="ps-greeting"><h1 className="ps-hey">Hey {ME.first} 👋</h1><p className="ps-sub">Welcome to your pay summary</p></div>
+          <div className="ps-hist-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h3 className="ps-hist-title">Payslip History</h3><div style={{ display: 'flex', gap: 8 }}><select className="form-control"><option>Dec</option></select><select className="form-control"><option>2026</option></select></div></div>
+          <div className="ps-hist-list">
+            <div className="ps-empty" style={{ color: '#334155', padding: 20 }}>No payslips for 2026 yet. Click "Request" to ask HR to generate one.</div>
+          </div>
         </div>
-        <div>
-          <div className="panel" style={{ marginBottom: 16 }}><div className="empty" style={{ padding: '36px 24px', textAlign: 'center' }}>
-            <Icon name="doc" size={30} />
-            <p style={{ marginTop: 10 }}>{over ? 'No payslip yet for Nov 2026' : 'Dec 2026 is not over yet'}</p>
-            <div className="page-sub" style={{ marginTop: 6 }}>{over ? 'Hit the Request button to ask HR to generate this payslip.' : 'Payslips are generated after the calendar month ends. Come back on the 1st of next month to request your payslip.'}</div>
-          </div></div>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-            <button className="btn pri" disabled={!over} onClick={() => toast('Payslip requested')} style={{ background: over ? G : 'var(--line)', color: over ? '#fff' : 'var(--faint)', height: 48, padding: '0 28px' }}>{over ? 'Request' : 'Not yet available'}</button>
-            <button className="btn" disabled style={{ height: 48, padding: '0 28px' }}><Icon name="download" size={14} /> Download</button>
+        <div className="ps-right">
+          <h3 className="ps-summary-title">Payslip Summary</h3>
+          <div className="ps-chart-wrap" style={{ marginTop: 20, display: 'flex', justifyContent: 'center' }}>
+            <div style={{ width: 160, height: 160, borderRadius: '50%', background: 'conic-gradient(#4CAA17 0% 72%, #EF4444 72% 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 110, height: 110, borderRadius: '50%', background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 12, color: '#888' }}>Net Pay</span><span style={{ fontSize: 18, fontWeight: 800 }}>₹0</span></div>
+            </div>
+          </div>
+          <div className="ps-legend" style={{ display: 'flex', justifyContent: 'space-around', marginTop: 30, marginBottom: 24 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: '#4CAA17' }} /><span style={{ fontSize: 15, fontWeight: 700, color: '#888' }}>Earnings</span></span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: '#EF4444' }} /><span style={{ fontSize: 15, fontWeight: 700, color: '#888' }}>Deductions</span></span>
+          </div>
+          <h4 className="ps-section-title">Earning Details</h4>
+          <div className="ps-detail-card"><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>Basic</span><span>₹0</span></div><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>HRA</span><span>₹0</span></div></div>
+          <h4 className="ps-section-title mt-6">Deductions</h4>
+          <div className="ps-detail-card"><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>PF</span><span>₹0</span></div><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>Professional Tax</span><span>₹0</span></div></div>
+          <div className="ps-actions" style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+            <button className="ps-btn-request ps-btn-request-styled" onClick={() => toast('Payslip requested')}>Request</button>
+            <button className="ps-btn-download" disabled><Icon name="download" size={14} /> Download</button>
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
-/* ---------------- NOTIFICATIONS ---------------- */
+/* ============================ NOTIFICATIONS ============================ */
+const NOTIFS = [
+  ['New leave request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Casual Leave 2026-12-12. Tap to review.', '12-12-2026'],
+  ['New permission request from Ranganayagi S', 'Ranganayagi S (TES023) submitted: Permission 2026-12-08 (10:00–12:00). Tap to review.', '08-12-2026'],
+  ['New permission request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Permission 2026-12-08 (10:00–12:00). Tap to review.', '08-12-2026'],
+  ['New leave request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Casual Leave 2026-12-07. Tap to review.', '07-12-2026'],
+]
 export function ErmNotifications() {
-  const [tab, setTab] = useState('all')
-  const ITEMS = [
-    ['New leave request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Casual Leave 2026-12-12. Tap to review.', '12-12-2026'],
-    ['New permission request from Ranganayagi S', 'Ranganayagi S (TES023) submitted: Permission 2026-12-08 (10:00–12:00). Tap to review.', '08-12-2026'],
-    ['New permission request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Permission 2026-12-08 (10:00–12:00). Tap to review.', '08-12-2026'],
-    ['New leave request from Jemini Kannan S', 'Jemini Kannan S (TES050) submitted: Casual Leave 2026-12-07. Tap to review.', '07-12-2026'],
-  ]
+  const [tab, setTab] = useState('All')
   return (
-    <>
-      <div style={{ display: 'flex', gap: 28, borderBottom: '1px solid var(--line)', marginBottom: 18 }}>
-        {[['all', 'All'], ['notif', 'Notifications'], ['ann', 'Announcements']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} style={{ background: 'none', border: 0, padding: '12px 2px', fontWeight: 700, color: tab === k ? G : 'var(--mut)', borderBottom: '2px solid ' + (tab === k ? G : 'transparent') }}>{l}</button>)}
+    <div className="notif-page-new">
+      <div className="notif-top-tabs" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {['All', 'Notifications', 'Announcements'].map(t => <button key={t} className={`notif-tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
       </div>
-      {tab === 'ann' ? <div className="page-sub" style={{ textAlign: 'center', padding: 40 }}>No announcements yet.</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {ITEMS.map(([t, b, d], i) => (
-            <div key={i} className="panel"><div className="panel-body" style={{ display: 'flex', gap: 14 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 11, background: '#e7f6ea', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="checkcircle" size={20} color={G} /></span>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{t}</b><span className="cell-sub">{d}</span></div>
-                <div className="page-sub" style={{ margin: '4px 0 8px' }}>{b}</div>
-                <span className="tag" style={{ background: '#e7f6ea', color: '#15803d' }}>LEAVE</span> <span className="cell-sub">· {d}</span>
-              </div>
-            </div></div>
-          ))}
-        </div>
-      )}
-    </>
+      <div className="notif-list-container">
+        {tab === 'Announcements' ? (
+          <div style={{ padding: 40, textAlign: 'center', color: '#334155' }}>No announcements yet.</div>
+        ) : NOTIFS.map((n, i) => (
+          <div className={`notif-card-new ${i === 0 ? 'unread' : ''}`} key={i}>
+            <div className="notif-icon-box bg-check"><Icon name="checkcircle" size={20} color="#15803d" /></div>
+            <div className="notif-content">
+              <div className="notif-header-row"><div className="notif-title-wrap"><h3 className="notif-title">{n[0]}</h3>{i === 0 && <span className="notif-unread-dot" />}</div><span className="notif-date">{n[2]}</span></div>
+              <p className="notif-message">{n[1]}</p>
+              <div className="notif-footer-row"><span className="notif-rel-time">LEAVE · {n[2]}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
-/* ---------------- MANAGER ACCESS ---------------- */
+/* ============================ RAISE COMPLAINT ============================ */
+const PRIORITIES = [['Low', '#4CAA17'], ['Medium', '#FACC15'], ['High', '#F97316'], ['Critical', '#EF4444']]
+export function ErmComplaint() {
+  const [pri, setPri] = useState('Medium')
+  const [desc, setDesc] = useState('')
+  return (
+    <div className="complaint-page">
+      <div className="complaint-content">
+        <h1 className="complaint-title">We're listening.</h1>
+        <p className="complaint-desc">Your feedback helps us create a better workplace for everyone. Please provide the details below.</p>
+        <form className="complaint-form" onSubmit={e => { e.preventDefault(); toast('Complaint submitted') }}>
+          <div className="form-group"><label>Subject</label><input className="form-control" placeholder="e.g. Broken AC in Floor 3" /></div>
+          <div className="form-group">
+            <label>Priority Level</label>
+            <div className="priority-options" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              {PRIORITIES.map(([l, c]) => <button type="button" key={l} className={`priority-btn ${pri === l ? 'active' : ''}`} onClick={() => setPri(l)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, border: `1px solid ${pri === l ? c : '#E7EAF0'}`, background: pri === l ? c + '14' : '#fff', fontWeight: 600, cursor: 'pointer' }}><span className="priority-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />{l}</button>)}
+            </div>
+          </div>
+          <div className="form-group">
+            <div className="label-row" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Detailed Description</label><span className="char-count">{desc.length} / 500</span></div>
+            <textarea className="form-control" rows={6} maxLength={500} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Describe the issue in detail..." />
+          </div>
+          <div className="complaint-actions"><button type="submit" className="btn-submit-complaint" style={{ backgroundColor: '#16A34A', color: '#fff' }}>Submit Complaint <Icon name="send" size={15} color="#fff" /></button></div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+/* ============================ MANAGER ACCESS ============================ */
 const TEAM = [
   ['Pragatheeswaran M', 'TES026', 'Web Developer', 'Software Development', '9677493165', 'pragatheeswaranm30@gmail.com'],
   ['Suganya S', 'TES032', 'Web Developer', 'Software Development', '8438923816', 'suganthangam31@gmail.com'],
   ['Sudarshanram KK', 'TES044', 'UI UX Designer', 'UI UX Design', '9952648920', 'sudarshankrishnan2000@gmail.com'],
   ['Suriya M', 'TES046', 'Web Developer', 'Software Development', '9488234955', 'suriyasuriya1221@gmail.com'],
 ]
-const APPROVALS = [
-  ['Suganya S', 'TES032', 'Sick Leave', '04-09-2026 → 05-09-2026', 'I have some emergency so I want to leave', '04-09-2026'],
-  ['Suganya S', 'TES032', 'Sick Leave', '26-08-2026 → 03-09-2026', 'I have some personal work so I want to leave', '26-08-2026'],
-  ['Suganya S', 'TES032', 'Casual Leave', '18-08-2026', 'Some personal work i want to leave', '18-08-2026'],
-  ['Suganya S', 'TES032', 'Sick Leave', '17-08-2026', 'I have some emergencies so i want to leave', '17-08-2026'],
-]
-const mono = s => s.split(' ').map(w => w[0]).join('').slice(0, 1)
-function Avi({ name, size = 44, bg = '#e7f6ea', fg = '#15803d' }) {
-  return <span style={{ width: size, height: size, borderRadius: '50%', background: bg, color: fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * .4, flex: 'none' }}>{mono(name)}</span>
-}
-const subTab = (k, cur, set) => ({ onClick: () => set(k), style: { border: '1px solid ' + (cur === k ? G : 'var(--line)'), background: cur === k ? '#e7f6ea' : 'var(--card)', color: cur === k ? '#15803d' : 'var(--mut)', borderRadius: 10, padding: '9px 18px', fontWeight: 700, fontSize: 14 } })
-
-function MgrTeam() {
+const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+export function ErmManagerAccess() {
+  const [tab, setTab] = useState('team')
+  const TABS = [['team', 'Team Members'], ['approvals', 'Approvals'], ['tracking', 'Live Tracking'], ['reports', 'Team Attendance Report'], ['announcements', 'Announcement']]
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
-      {TEAM.map(([n, id, role, dept, ph, em], i) => (
-        <div key={i} className="panel"><div className="panel-body">
-          <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-            <Avi name={n} />
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <b style={{ fontSize: 16 }}>{n}</b>
-                <span className="tag" style={{ background: 'var(--line)', color: 'var(--mut)', fontSize: 10, letterSpacing: .5 }}>INACTIVE</span>
+    <div className="manager-access-page">
+      <div className="manager-top-nav">
+        <div className="manager-tabs" style={{ display: 'flex', gap: 28, borderBottom: '1px solid #E7EAF0', flexWrap: 'wrap' }}>
+          {TABS.map(([k, l]) => <button key={k} className={`manager-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)} style={{ background: 'none', border: 0, padding: '12px 2px', fontWeight: 700, color: tab === k ? '#4caa17' : '#64748b', borderBottom: `2px solid ${tab === k ? '#4caa17' : 'transparent'}`, marginBottom: -1, cursor: 'pointer' }}>{l}</button>)}
+        </div>
+      </div>
+      <div className="manager-content" style={{ marginTop: 20 }}>
+        {tab === 'team' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 16 }}>
+            {TEAM.map((m, i) => (
+              <div className="card" key={i} style={{ padding: 18 }}>
+                <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+                  <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#DFF5D3', color: '#1E5F00', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{initials(m[0])}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{m[0]}</b><span style={{ fontSize: 10, fontWeight: 700, color: '#64748b', background: '#f1f5f9', padding: '2px 8px', borderRadius: 999 }}>INACTIVE</span></div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>{m[1]} · {m[2]}</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{m[3]}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, fontSize: 13 }}><Icon name="phone" size={14} color="#4caa17" />{m[4]}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#334155' }}><Icon name="mail" size={14} color="#3B82F6" />{m[5]}</div>
               </div>
-              <div className="cell-sub">{id} · {role}</div>
-            </div>
+            ))}
           </div>
-          <div className="page-sub" style={{ fontWeight: 600, marginBottom: 10 }}>{dept}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><Icon name="phone" size={14} color={G} /><span>{ph}</span></div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="mail" size={14} color="#2563eb" /><span style={{ color: 'var(--mut)' }}>{em}</span></div>
-        </div></div>
-      ))}
+        )}
+        {tab === 'approvals' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: 16 }}>
+            {[['Suganya S', 'TES032', 'Sick Leave', '04-09-2026 → 05-09-2026', 'I have some emergency so I want to leave'], ['Suganya S', 'TES032', 'Casual Leave', '18-08-2026', 'Some personal work i want to leave']].map((r, i) => (
+              <div className="card" key={i} style={{ padding: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}><div><b>{r[0]}</b><div style={{ fontSize: 12, color: '#64748b' }}>{r[1]}</div></div><span style={{ background: '#DFF5D3', color: '#1E5F00', fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>APPROVED</span></div>
+                <div style={{ fontWeight: 700 }}>{r[2]}</div><div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>{r[3]}</div>
+                <div style={{ borderTop: '1px solid #E7EAF0', paddingTop: 8 }}><b>Reason:</b> <span style={{ color: '#334155' }}>{r[4]}</span></div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Manager decision logged — HR will finalise.</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab === 'tracking' && <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No employees are assigned to you in HRMS yet.</div>}
+        {tab === 'reports' && <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No employees are assigned to you, or no attendance data for December 2026.</div>}
+        {tab === 'announcements' && <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No announcements yet.</div>}
+      </div>
     </div>
   )
 }
-function MgrApprovals() {
-  const [sub, setSub] = useState('leave')
-  const [att, setAtt] = useState('pending')
-  return (
-    <>
-      <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-        <button {...subTab('leave', sub, setSub)}>Leave &amp; Permission</button>
-        <button {...subTab('allow', sub, setSub)}>Allowance</button>
-        <button {...subTab('att', sub, setSub)}>Attendance Request</button>
-      </div>
-      {sub === 'leave' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-          {APPROVALS.map(([n, id, type, dt, reason, sd], i) => (
-            <div key={i} className="panel"><div className="panel-body">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                <div><b style={{ fontSize: 16 }}>{n}</b><div className="cell-sub">{id}</div></div>
-                <span className="tag" style={{ background: '#e7f6ea', color: '#15803d' }}>APPROVED</span>
-              </div>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>{type}</div>
-              <div className="page-sub" style={{ marginBottom: 10 }}>{dt}</div>
-              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}><b>Reason:</b> <span style={{ color: 'var(--mut)' }}>{reason}</span></div>
-              <div className="page-sub" style={{ margin: '8px 0' }}>Manager decision logged — HR will finalise.</div>
-              <div className="cell-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="clock" size={13} /> Submitted {sd}</div>
-            </div></div>
-          ))}
-        </div>
-      )}
-      {sub === 'allow' && <div className="panel"><div className="empty" style={{ padding: '46px 0' }}><Icon name="inbox" size={30} /><p>No allowance requests from your team yet.</p></div></div>}
-      {sub === 'att' && (
-        <>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
-            {[['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']].map(([k, l]) => (
-              <button key={k} onClick={() => setAtt(k)} style={{ border: 0, background: att === k ? G : 'var(--line-soft,#eef1f5)', color: att === k ? '#fff' : 'var(--mut)', borderRadius: 999, padding: '8px 20px', fontWeight: 700, fontSize: 13 }}>{l}</button>
-            ))}
-          </div>
-          <div className="panel"><div className="empty" style={{ padding: '46px 0' }}><Icon name="inbox" size={30} /><p>No {att} attendance requests from your team.</p></div></div>
-        </>
-      )}
-    </>
-  )
-}
-function MgrLive() {
-  return (
-    <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18, flexWrap: 'wrap' }}>
-        <span className="tag" style={{ background: '#e7f6ea', color: '#15803d', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="wifi" size={13} color="#15803d" /> 0 Active</span>
-        <span className="tag" style={{ background: '#fef3c7', color: '#b45309', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="pin" size={13} color="#b45309" /> 0 Location off</span>
-        <span className="tag" style={{ background: 'var(--line)', color: 'var(--mut)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="wifi" size={13} /> 0 Offline</span>
-        <div style={{ flex: 1 }} />
-        <span className="cell-sub">Updated just now · auto-refreshes every 30s</span>
-        <button className="btn sm" onClick={() => toast('Refreshed', 'info')}><Icon name="refresh" size={13} /> Refresh now</button>
-      </div>
-      <div className="panel"><div className="empty" style={{ padding: '50px 20px' }}><Icon name="people" size={30} /><p>No employees are assigned to you in HRMS yet.</p><div className="page-sub">HR sets this via the "Manager" dropdown on each employee record.</div></div></div>
-    </>
-  )
-}
-function MgrReport() {
-  const CARDS = [['Team Size', '0', '#2563eb'], ['Present', '0', G], ['Late', '0', '#f59e0b'], ['Permission', '0', '#eab308'], ['Absent', '0', '#ef4444'], ['Half Day', '0', '#7c3aed'], ['Total Hours', '0.0', '#0ea5a5']]
-  return (
-    <>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
-        <select style={{ ...inp, height: 42, width: 'auto' }}><option>December</option></select>
-        <select style={{ ...inp, height: 42, width: 'auto' }}><option>2026</option></select>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 12, marginBottom: 18 }}>
-        {CARDS.map(([l, v, c]) => (
-          <div key={l} className="panel" style={{ padding: '16px 14px' }}><div className="cell-sub" style={{ fontWeight: 700, letterSpacing: .4 }}>{l.toUpperCase()}</div><div style={{ fontSize: 28, fontWeight: 800, color: c, marginTop: 4 }}>{v}</div></div>
-        ))}
-      </div>
-      <div className="panel"><div className="empty" style={{ padding: '46px 0' }}><Icon name="inbox" size={30} /><p>No employees are assigned to you, or no attendance data for December 2026.</p></div></div>
-    </>
-  )
-}
-function MgrAnnounce() {
-  const [open, setOpen] = useState(false)
-  const [msg, setMsg] = useState('')
-  return (
-    <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 }}>
-        <div><h2 className="sd-h" style={{ fontSize: 20 }}>Team Announcements</h2><div className="page-sub">Posts here go ONLY to people directly assigned to you in HRMS.</div></div>
-        <button className="btn pri" onClick={() => setOpen(true)} style={{ background: G }}><Icon name="plus" size={15} color="#fff" /> Post Team Announcement</button>
-      </div>
-      <div className="panel"><div className="empty" style={{ padding: '50px 0' }}><Icon name="bell" size={30} /><p>No announcements yet.</p><div className="page-sub">Be the first one.</div></div></div>
-      {open && (
-        <>
-          <div className="dlg-back" onClick={() => setOpen(false)} />
-          <div className="dlg" style={{ maxWidth: 560 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ fontSize: 20, fontWeight: 800 }}>Post Team Announcement</h3>
-              <button className="icon-btn" onClick={() => setOpen(false)}><Icon name="x" size={18} /></button>
-            </div>
-            <Lbl>Title</Lbl><input placeholder="e.g. Team meeting moved to Friday" style={{ ...inp, marginBottom: 16 }} />
-            <Lbl>Category</Lbl><select style={{ ...inp, marginBottom: 16 }}><option>General</option><option>Urgent</option><option>Event</option><option>Policy</option></select>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><Lbl>Message</Lbl><span className="cell-sub">{msg.length} / 800</span></div>
-            <textarea rows={4} maxLength={800} value={msg} onChange={e => setMsg(e.target.value)} placeholder="Share the details with your team…" style={{ marginBottom: 14 }} />
-            <div className="panel" style={{ padding: '12px 14px', marginBottom: 18 }}><div className="page-sub" style={{ lineHeight: 1.5 }}>This will go ONLY to people directly assigned to you in HRMS — not to their sub-teams, and not to the company-wide feed.</div></div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-              <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
-              <button className="btn pri" onClick={() => { toast('Announcement posted'); setOpen(false); setMsg('') }} style={{ background: G }}><Icon name="send" size={14} color="#fff" /> Post Now</button>
-            </div>
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-export function ErmManagerAccess() {
-  const [tab, setTab] = useState('team')
-  const TABS = [['team', 'Team Members'], ['appr', 'Approvals'], ['live', 'Live Tracking'], ['report', 'Team Attendance Report'], ['ann', 'Announcement']]
-  return (
-    <>
-      <div className="panel" style={{ marginBottom: 22, padding: '4px 10px' }}>
-        <div style={{ display: 'flex', gap: 30, borderBottom: '1px solid transparent' }}>
-          {TABS.map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} style={{ background: 'none', border: 0, padding: '18px 2px', fontWeight: 700, color: tab === k ? G : 'var(--mut)', borderBottom: '2px solid ' + (tab === k ? G : 'transparent'), marginBottom: -1 }}>{l}</button>
-          ))}
-        </div>
-      </div>
-      {tab === 'team' && <MgrTeam />}
-      {tab === 'appr' && <MgrApprovals />}
-      {tab === 'live' && <MgrLive />}
-      {tab === 'report' && <MgrReport />}
-      {tab === 'ann' && <MgrAnnounce />}
-    </>
-  )
-}
 
-/* ---------------- PROFILE ---------------- */
+/* ============================ PROFILE ============================ */
 export function ErmProfile() {
-  const INFO = [
-    ['Employee ID', 'TES047', 'id'], ['Mobile No', '7010393419', 'phone'],
-    ['Email ID', 'monica.tescodigitals@gmail.com', 'mail'], ['Date of Birth', '2001-11-01', 'cal'],
-    ['Blood Group', 'AB+', 'drop'], ['Designation', 'Web Developer', 'wallet'],
-  ]
+  const INFO = [['EMPLOYEE ID', ME.empId, 'id'], ['MOBILE NO', ME.phone, 'phone'], ['EMAIL ID', ME.email, 'mail'], ['DATE OF BIRTH', ME.dob, 'cal'], ['BLOOD GROUP', ME.blood, 'drop'], ['DESIGNATION', ME.designation, 'wallet']]
   return (
-    <>
-      <div style={{ background: 'linear-gradient(135deg,#4caa17 0%,#1e5f00 100%)', borderRadius: 18, padding: '34px 38px', color: '#fff', display: 'flex', alignItems: 'center', gap: 26, marginBottom: 26 }}>
-        <div style={{ position: 'relative' }}>
-          <span style={{ width: 120, height: 120, borderRadius: 28, background: '#fff', color: G, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 52 }}>M</span>
-          <span style={{ position: 'absolute', bottom: 4, right: 4, width: 26, height: 26, borderRadius: '50%', background: G, border: '3px solid #fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={13} color="#fff" /></span>
-        </div>
-        <div>
-          <h1 style={{ fontSize: 34, fontWeight: 800 }}>Monica R</h1>
-          <div style={{ marginTop: 6, fontWeight: 700, letterSpacing: .4 }}>WEB DEVELOPER · Software Development</div>
+    <div className="profile-page-modern page-enter">
+      <div className="profile-banner-card">
+        <div className="banner-green-bg" />
+        <div className="banner-content">
+          <div className="profile-avatar-container">
+            <div className="profile-avatar-modern">{ME.name[0]}</div>
+            <div className="verified-badge"><Icon name="checkcircle" size={16} color="#fff" /></div>
+          </div>
+          <div className="profile-identity-modern"><h1>{ME.name}</h1><p>{ME.designation.toUpperCase()} · {ME.department}</p></div>
         </div>
       </div>
-      <div className="grid g-2-1" style={{ gap: 24 }}>
-        <div>
-          <h2 className="sd-h" style={{ fontSize: 22, marginBottom: 16 }}>Personal Information</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+      <div className="profile-main-grid">
+        <div className="profile-left-col">
+          <div className="section-header-modern"><h2>Personal Information</h2></div>
+          <div className="info-cards-grid">
             {INFO.map(([l, v, ic]) => (
-              <div key={l} className="panel"><div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div><div className="cell-sub" style={{ fontWeight: 700, letterSpacing: .4 }}>{l.toUpperCase()}</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 6 }}>{v}</div></div>
-                <Icon name={ic} size={18} color="var(--faint)" />
-              </div></div>
+              <div className="info-card" key={l}><div className="info-text"><label>{l}</label><p>{v}</p></div><Icon name={ic} size={20} className="info-icon" /></div>
             ))}
-            <div className="panel" style={{ gridColumn: 'span 2' }}><div className="panel-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div><div className="cell-sub" style={{ fontWeight: 700, letterSpacing: .4 }}>DEPARTMENT</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 6 }}>Software Development</div></div>
-              <Icon name="org" size={18} color="var(--faint)" />
-            </div></div>
+            <div className="info-card full-width"><div className="info-text"><label>DEPARTMENT</label><p>{ME.department}</p></div><Icon name="org" size={20} className="info-icon" /></div>
           </div>
         </div>
-        <div>
-          <h2 className="sd-h" style={{ fontSize: 22, marginBottom: 16 }}>Assigned Assets</h2>
-          <div className="panel"><div className="panel-body">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--line)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="id" size={20} /></span>
-              <span className="tag" style={{ background: '#e7f6ea', color: '#15803d' }}>ASSIGNED</span>
+        <div className="profile-right-col">
+          <div className="section-header-modern"><h2>Assigned Assets</h2></div>
+          <div className="assets-list">
+            <div className="asset-card">
+              <div className="asset-top"><div className="asset-icon-box"><Icon name="id" size={24} /></div><span className="asset-badge">ASSIGNED</span></div>
+              <div className="asset-details"><h3>ID Card</h3><p>Serial: ID021</p></div>
+              <div className="asset-footer"><span className="issue-date">Issued: 08-09-2026</span></div>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 800 }}>ID Card</div>
-            <div className="page-sub" style={{ marginTop: 4 }}>Serial: ID021</div>
-            <div style={{ borderTop: '1px solid var(--line)', margin: '14px 0 10px' }} />
-            <div className="page-sub">Issued: 08-09-2026</div>
-          </div></div>
+          </div>
         </div>
       </div>
-    </>
-  )
-}
-
-/* ---------------- RAISE COMPLAINT ---------------- */
-export function ErmComplaint() {
-  const [pri, setPri] = useState('Medium')
-  const [desc, setDesc] = useState('')
-  const PRI = [['Low', '#4caa17'], ['Medium', '#eab308'], ['High', '#f97316'], ['Critical', '#ef4444']]
-  return (
-    <div className="panel" style={{ maxWidth: 820, margin: '0 auto' }}><div className="panel-body" style={{ padding: 30 }}>
-      <h1 style={{ fontSize: 30, fontWeight: 800 }}>We're listening.</h1>
-      <p className="page-sub" style={{ margin: '8px 0 26px', fontSize: 15 }}>Your feedback helps us create a better workplace for everyone. Please provide the details below.</p>
-      <Lbl>Subject</Lbl><input placeholder="e.g. Broken AC in Floor 3" style={{ ...inp, marginBottom: 22 }} />
-      <Lbl>Priority Level</Lbl>
-      <div style={{ display: 'flex', gap: 12, marginBottom: 22, flexWrap: 'wrap' }}>
-        {PRI.map(([l, c]) => <button key={l} onClick={() => setPri(l)} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid ' + (pri === l ? c : 'var(--line)'), background: pri === l ? c + '14' : 'var(--card)', borderRadius: 999, padding: '9px 18px', fontWeight: 600 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />{l}</button>)}
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}><Lbl>Detailed Description</Lbl><span className="cell-sub">{desc.length} / 500</span></div>
-      <textarea rows={6} maxLength={500} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Describe the issue in detail…" style={{ marginBottom: 22 }} />
-      <button className="btn pri" onClick={() => toast('Complaint submitted')} style={{ width: '100%', height: 50, background: 'var(--acc)' }}>Submit Complaint <Icon name="send" size={15} color="#fff" /></button>
-    </div></div>
+    </div>
   )
 }
