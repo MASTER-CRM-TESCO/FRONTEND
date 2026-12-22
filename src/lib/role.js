@@ -19,6 +19,16 @@ export const DESIGN_MENUS = {
 export function getDesignRole() { try { return localStorage.getItem(DK) || 'Design Head' } catch { return 'Design Head' } }
 export function setDesignRole(r) { try { localStorage.setItem(DK, r) } catch {} }
 
+// Execution role-based menu visibility (Head / Team)
+const EXK = 'crm-exec-role'
+export const EXEC_ROLES = ['Execution Head', 'Execution Team']
+export const EXEC_MENUS = {
+  'Execution Head': ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'Design Requests', 'Work Schedule', 'My Account'],
+  'Execution Team': ['My Sites', 'Submit Update', 'My Updates', 'Design Requests', 'Alerts'],
+}
+export function getExecRole() { try { return localStorage.getItem(EXK) || 'Execution Head' } catch { return 'Execution Head' } }
+export function setExecRole(r) { try { localStorage.setItem(EXK, r) } catch {} }
+
 // Sales Head "view as" switching
 export const COORDINATORS = ['All Coordinators', 'Indhumathi', 'Megana B']
 export const MANAGERS = ['All Managers', 'Praveenraja P', 'Saravanan', 'Ilam parithi']

@@ -13,6 +13,10 @@ import DesignAssignedTasks from './DesignAssignedTasks.jsx'
 import AccountPage from './AccountPage.jsx'
 import ExecutionWorkSchedule from './ExecutionWorkSchedule.jsx'
 import ExecutionProjects from './ExecutionProjects.jsx'
+import ExecutionTeamDashboard from './ExecutionTeamDashboard.jsx'
+import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
+import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
+import ExecutionAlerts from './ExecutionAlerts.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -683,6 +687,10 @@ export default function Section() {
   if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />
   if (moduleId === 'design' && section === 'assigned-tasks') return <DesignAssignedTasks key={key} />
   if (moduleId === 'execution' && section === 'projects') return <ExecutionProjects key={key} />
+  if (moduleId === 'execution' && section === 'my-sites') return <ExecutionTeamDashboard key={key} />
+  if (moduleId === 'execution' && section === 'submit-update') return <ExecutionSubmitUpdate key={key} />
+  if (moduleId === 'execution' && section === 'my-updates') return <ExecutionMyUpdates key={key} />
+  if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
   if (moduleId === 'execution' && section === 'my-account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />

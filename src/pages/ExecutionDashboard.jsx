@@ -2,6 +2,8 @@ import Icon from '../lib/icons.jsx'
 import { useNavigate } from 'react-router-dom'
 import { Panel, Table, Avatar } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { getExecRole } from '../lib/role.js'
+import ExecutionTeamDashboard from './ExecutionTeamDashboard.jsx'
 
 /* [label, value, sub (colored), note, icon, tint] */
 const CARDS = [
@@ -36,6 +38,7 @@ function Stat({ d }) {
 }
 
 export default function ExecutionDashboard() {
+  if (getExecRole() === 'Execution Team') return <ExecutionTeamDashboard />
   const nav = useNavigate()
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-')
   return (
