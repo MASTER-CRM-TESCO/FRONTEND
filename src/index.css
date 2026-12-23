@@ -564,7 +564,8 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .vt:hover{color:var(--ink)}
 .vt.on{background:var(--acc);color:#fff}
 .sd .view-toggle{display:flex;margin-left:auto;margin-right:auto}
-.welcome-banner{background:linear-gradient(120deg,var(--acc-soft),rgba(67,176,42,.1));border:1px solid var(--line);border-radius:18px;padding:28px 30px;margin-bottom:24px}
+.welcome-banner{background:linear-gradient(120deg,#EEF0FF 0%,#F3F0FF 55%,#FDF2FF 100%);border:1px solid #E5E7FB;border-radius:18px;padding:28px 30px;margin-bottom:24px}
+.sd-note{font-size:12.5px;color:var(--mut);margin-top:10px}
 .welcome-banner h2{font-family:var(--font-head);font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.4px}
 .welcome-banner p{font-size:15px;color:var(--mut);margin-top:8px}
 .sd-h-bar{display:inline-block;width:4px;height:18px;border-radius:3px;background:var(--acc);margin-right:10px;vertical-align:-2px}
