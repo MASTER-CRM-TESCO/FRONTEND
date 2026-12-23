@@ -23,7 +23,7 @@ export function setDesignRole(r) { try { localStorage.setItem(DK, r) } catch {} 
 const EXK = 'crm-exec-role'
 export const EXEC_ROLES = ['Execution Head', 'Execution Team']
 export const EXEC_MENUS = {
-  'Execution Head': ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'Design Requests', 'Work Schedule', 'My Account'],
+  'Execution Head': ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'Design Requests', 'Work Schedule', 'Account'],
   'Execution Team': ['My Sites', 'Submit Update', 'My Updates', 'Design Requests', 'Alerts'],
 }
 export function getExecRole() { try { return localStorage.getItem(EXK) || 'Execution Head' } catch { return 'Execution Head' } }

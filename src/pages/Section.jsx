@@ -703,7 +703,7 @@ export default function Section() {
   if (moduleId === 'execution' && section === 'my-updates') return <ExecutionMyUpdates key={key} />
   if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
-  if (moduleId === 'execution' && section === 'my-account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
+  if (moduleId === 'execution' && section === 'account') return <AccountPage key={key} name="Vimal" role="Execution Head" />
   if (moduleId === 'erm' && section === 'attendance') return <div className="erm-scope" key={key}><ErmAttendance /></div>
   if (moduleId === 'erm' && section === 'leave-management') return <div className="erm-scope" key={key}><ErmLeave /></div>
   if (moduleId === 'erm' && section === 'allowance') return <div className="erm-scope" key={key}><ErmAllowance /></div>

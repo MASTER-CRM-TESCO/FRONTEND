@@ -40,7 +40,7 @@ export const MODULES = {
     name: 'Execution CRM', short: 'Exec', icon: 'build', accent: '#2563eb', soft: 'rgba(37,99,235,.12)',
     desc: 'Sites, daily updates, material requests, work schedules and handovers.',
     stats: [['42', 'Sites'], ['128', 'Updates'], ['8', 'Delayed']], badge: '42',
-    nav: ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'My Sites', 'Submit Update', 'My Updates', 'Design Requests', 'Work Schedule', 'My Account', 'Alerts'],
+    nav: ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'My Sites', 'Submit Update', 'My Updates', 'Design Requests', 'Work Schedule', 'Account', 'Alerts'],
     metrics: [
       { grad: 'orange', icon: 'build', val: '42', label: 'Active Sites', sub: '8 near handover' },
       { grad: 'blue', icon: 'activity', val: '128', label: 'Updates Today', sub: 'from 36 engineers' },
@@ -113,7 +113,7 @@ export const navIcons = {
   'Order Confirmation':'folder','Payment Collection':'wallet','Notifications':'bell','Settings':'gear',
   'Assigned Tasks':'ruler','Head Feedback':'shield','File Manager':'folder',
   'Design Team':'people','Pending Approvals':'check','Documents':'doc','Team Accounts':'people',
-  'Projects':'build','My Account':'id',
+  'Projects':'build','Account':'id',
   'My Sites':'grid','Submit Update':'plus','My Updates':'doc','Alerts':'bell','Leave Management':'sun',
   'Projects / Sites':'build','Daily Updates':'activity','Material Requests':'box','Work Schedule':'cal',
   'Handovers':'hand','Daily Reports':'doc','Team & Logins':'people','Design Requests':'ruler',
