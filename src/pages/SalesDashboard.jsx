@@ -1,7 +1,22 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Dropdown } from '../lib/ui.jsx'
 import { getSalesRole, COORDINATORS, MANAGERS } from '../lib/role.js'
+import { api } from '../lib/api.js'
+
+// Fetch live dashboard KPIs from the backend (null until/unless reachable).
+function useLiveDash() {
+  const [live, setLive] = useState(null)
+  useEffect(() => {
+    let active = true
+    api.get('/sales/dashboard').then((r) => { if (active && r && r.success) setLive(r) }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  return live
+}
+const money = (v) => '₹' + Number(v || 0).toLocaleString('en-IN')
+// Replace a stat row's value (index 1) when a live number exists for its label.
+const overlay = (arr, m) => arr.map((row) => (row[0] in m && m[row[0]] != null ? [row[0], String(m[row[0]]), ...row.slice(2)] : row))
 
 // Pastel tint palette — mirrors the real Sales portals' stat-card tints
 const C = {
@@ -137,13 +152,20 @@ function Section({ title, items, cols, bar }) {
 }
 
 /* Coordinator layout — Leads Overview / Appointments / Quotations / Payments (plain titles) */
-function CoordinatorSections() {
+function CoordinatorSections({ live }) {
+  let leads = LEADS, appts = APPTS, quotes = QUOTES, pays = PAYS
+  if (live) {
+    leads = overlay(LEADS, { 'Total Leads': live.leads.total, 'Unassigned Leads': live.leads.unassigned, 'New Leads': live.leads.newLeads, 'Hot Leads': live.leads.hot, 'Warm Leads': live.leads.warm, 'Cold Leads': live.leads.cold, 'Junk': live.leads.junk, 'Order Confirmed': live.leads.orderConfirmed, 'Quotation Send': live.leads.quotationSend })
+    appts = overlay(APPTS, { 'Total Appointments': live.appointments.total, 'Completed Appointments': live.appointments.completed })
+    quotes = overlay(QUOTES, { 'Requested Quotations': live.quotations.requested, 'Pending Quotations': live.quotations.pending, 'Completed Quotations': live.quotations.completed, 'Approved Quotations': live.quotations.approved })
+    pays = overlay(PAYS, { 'Total Collected': money(live.payments.collected), 'Upcoming Dues': money(live.payments.upcoming), 'Pending Payments': money(live.payments.pending), 'Overdue Payments': money(live.payments.overdue) })
+  }
   return (
     <>
-      <Section title="Leads Overview" items={LEADS} cols={5} />
-      <Section title="Appointments" items={APPTS} cols={2} />
-      <Section title="Quotations" items={QUOTES} cols={4} />
-      <Section title="Payments" items={PAYS} cols={4} />
+      <Section title="Leads Overview" items={leads} cols={5} />
+      <Section title="Appointments" items={appts} cols={2} />
+      <Section title="Quotations" items={quotes} cols={4} />
+      <Section title="Payments" items={pays} cols={4} />
     </>
   )
 }
@@ -194,6 +216,7 @@ function ManagersOverview() {
 
 export default function SalesDashboard() {
   const role = getSalesRole()
+  const live = useLiveDash()
 
   /* Sales Coordinator — welcome banner + filter row + coordinator sections */
   if (role === 'Sales Coordinator') {
@@ -205,7 +228,7 @@ export default function SalesDashboard() {
           <DateRange />
           <Dropdown className="sel" options={MANAGERS} value={mgr} onChange={setMgr} />
         </div>
-        <CoordinatorSections />
+        <CoordinatorSections live={live} />
       </div>
     )
   }
@@ -244,7 +267,7 @@ export default function SalesDashboard() {
       <WelcomeBanner name="Saleem Khan" sub={`Showing ${curEmp} • ${scope} leads in scope`} />
 
       {view === 'manager' && <><ManagersOverview /><ManagerSections /></>}
-      {view === 'coordinator' && <CoordinatorSections />}
+      {view === 'coordinator' && <CoordinatorSections live={live} />}
     </div>
   )
 }

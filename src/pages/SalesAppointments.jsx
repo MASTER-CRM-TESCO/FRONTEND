@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
+import { api } from '../lib/api.js'
 
 // Status pill styles — mirror the real Sales Coordinator Appointments page
 const STATUS = {
@@ -28,6 +29,15 @@ export default function SalesAppointments() {
   const [from, setFrom] = useState('2026-11-21')
   const [to, setTo] = useState('2026-12-21')
   const [mgr, setMgr] = useState('All Managers')
+  const [appts, setAppts] = useState(APPTS)
+  // Live data from the backend when reachable; otherwise the static sample list.
+  useEffect(() => {
+    let active = true
+    api.get('/sales/appointments')
+      .then((r) => { if (active && r && r.success && r.data.length) setAppts(r.data.map((a, i) => ({ id: a._id || i, date: a.date, start: a.timeStart, end: a.timeEnd, title: a.title, lead: a.leadId, status: a.status, manager: a.manager, phone: a.phone, location: a.location }))) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
 
   return (
     <div className="sa">
@@ -60,7 +70,7 @@ export default function SalesAppointments() {
 
       {/* Appointment cards */}
       <div className="sa-list">
-        {APPTS.map(a => {
+        {appts.map(a => {
           const s = STATUS[a.status] || STATUS.Waiting
           return (
             <div key={a.id} className="sa-card">

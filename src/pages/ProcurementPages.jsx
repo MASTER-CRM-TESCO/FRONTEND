@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/procurement.css'
+import { useLiveRows } from '../live/useLive.js'
+import { vendorsRows, fabricatorsRows, projectsRows, poRows, materialRows, challanRows, clientPayRows, vendorPayRows } from '../live/procurement.js'
 
 const inr = n => '₹' + Number(n).toLocaleString('en-IN')
 function Scope({ children }) { return <div className="proc-scope">{children}</div> }
@@ -102,6 +104,7 @@ const VEN_STATUS = ['Ongoing', 'Inactive', 'Closed']
 const VEN_TERMS = ['Advance', '15 days', '30 days', '45 days', '60 days']
 export function ProcVendors() {
   const [add, setAdd] = useState(false)
+  const rows = useLiveRows('/procurement/vendors?type=Supplier', vendorsRows, VENDORS)
   return (
     <Scope>
       {add && <Drawer title="Add Vendor" hint="Fields marked * are required. Outstanding and available credit are calculated from purchase orders." submitLabel="Add Vendor" onClose={() => setAdd(false)}>
@@ -126,7 +129,7 @@ export function ProcVendors() {
       <div className="tbl"><table>
         <thead><tr><th>Vendor ID</th><th>Vendor Name</th><th>Contact</th><th>Mobile</th><th>Email</th><th>GST Number</th><th>Material / Service</th><th className="num">Credit Limit</th><th>Terms</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {VENDORS.map((v, i) => (
+          {rows.map((v, i) => (
             <tr key={i} className="row-click">
               <td className="id">{v[0]}</td><td style={{ fontWeight: 600 }}>{v[1]}</td><td>{v[2]}</td><td className="id">{v[3]}</td>
               <td className="sub">{v[4]}</td><td className="id">{v[5]}</td><td>{v[6]}</td><td className="num">{v[7]}</td><td>{v[8]}</td>
@@ -148,6 +151,7 @@ const FABS = [
 ]
 export function ProcFabricators() {
   const [add, setAdd] = useState(false)
+  const rows = useLiveRows('/procurement/vendors?type=Fabricator', fabricatorsRows, FABS)
   return (
     <Scope>
       {add && <Drawer title="Add Fabricator" hint="Fields marked * are required." submitLabel="Add Fabricator" onClose={() => setAdd(false)}>
@@ -167,7 +171,7 @@ export function ProcFabricators() {
       <div className="tbl"><table>
         <thead><tr><th>Fabricator ID</th><th>Fabricator Name</th><th>Contact</th><th>Mobile</th><th>Service</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {FABS.map((v, i) => (
+          {rows.map((v, i) => (
             <tr key={i} className="row-click">
               <td className="id">{v[0]}</td><td style={{ fontWeight: 600 }}>{v[1]}</td><td>{v[2]}</td><td className="id">{v[3]}</td><td>{v[4]}</td>
               <td><Pill text={v[5]} k={VK[v[5]]} /></td><td><Acts /></td>
@@ -191,6 +195,7 @@ const PRJ_STATUS = ['Ongoing', 'On Hold', 'Completed', 'Cancelled']
 const PRJ_TYPE = ['PEB', 'Tensile', 'G+4', 'Facade', 'Warehouse', 'Other']
 export function ProcProjects() {
   const [add, setAdd] = useState(false)
+  const rows = useLiveRows('/procurement/projects', projectsRows, PROJECTS)
   return (
     <Scope>
       {add && <Drawer title="Add project" hint="Fields marked * are required." submitLabel="Add project" onClose={() => setAdd(false)}>
@@ -219,7 +224,7 @@ export function ProcProjects() {
       <div className="tbl"><table>
         <thead><tr><th>Project</th><th>Code</th><th>Client</th><th className="num">Budget</th><th>Created</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {PROJECTS.map((p, i) => (
+          {rows.map((p, i) => (
             <tr key={i} className="row-click">
               <td style={{ fontWeight: 600 }}>{p[0]}</td><td className="id">{p[1]}</td><td>{p[2]}</td><td className="num">{inr(p[3])}</td>
               <td className="sub">{p[4]}</td><td><Pill text={p[5]} k={VK[p[5]]} /></td><td><Acts /></td>
@@ -239,8 +244,9 @@ const POS = [
   ['PO-2038', '08-12-2026', '07-12-2026', 'Hindalco Industries', 'AVR Warehouse', 4, 2210000, 2210000, 1100000, 1110000, '16-12-2026', 'Overdue'],
 ]
 export function ProcPurchaseOrders() {
-  const total = POS.reduce((a, p) => a + p[7], 0)
   const [add, setAdd] = useState(false)
+  const rows = useLiveRows('/procurement/orders', poRows, POS)
+  const total = rows.reduce((a, p) => a + p[7], 0)
   return (
     <Scope>
       {add && <Drawer title="New Purchase Order" hint="Fields marked * are required." submitLabel="Create PO" onClose={() => setAdd(false)}>
@@ -262,7 +268,7 @@ export function ProcPurchaseOrders() {
       <div className="tbl"><table>
         <thead><tr><th>PO Number</th><th>PO Date</th><th>Created</th><th>Vendor</th><th>Project</th><th className="num">Items</th><th className="num">PO Value</th><th className="num">Received</th><th className="num">Pending</th><th>Exp. Delivery</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {POS.map((p, i) => (
+          {rows.map((p, i) => (
             <tr key={i} className="row-click">
               <td className="id">{p[0]}</td><td className="sub">{p[1]}</td><td className="sub">{p[2]}</td><td style={{ fontWeight: 600 }}>{p[3]}</td><td>{p[4]}</td>
               <td className="num">{p[5]}</td><td className="num">{inr(p[7])}</td><td className="num">{inr(p[8])}</td><td className="num">{p[9] ? inr(p[9]) : '—'}</td>
@@ -270,7 +276,7 @@ export function ProcPurchaseOrders() {
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td colSpan={6}>Total ({POS.length} POs)</td><td className="num">{inr(total)}</td><td colSpan={5} /></tr></tfoot>
+        <tfoot><tr><td colSpan={6}>Total ({rows.length} POs)</td><td className="num">{inr(total)}</td><td colSpan={5} /></tr></tfoot>
       </table></div>
     </Scope>
   )
@@ -284,14 +290,15 @@ const MATS = [
   ['MR-315', 'AVR Warehouse', 'Roofing', 'Color Coated Sheets', '1200 sqm', 'BOQ-03', '20-12-2026', '16-12-2026', 'Rejected', '—'],
 ]
 export function ProcMaterialRequests() {
-  const pending = MATS.filter(m => m[8] === 'Pending Approval').length
+  const rows = useLiveRows('/procurement/material-requests', materialRows, MATS)
+  const pending = rows.filter(m => m[8] === 'Pending Approval').length
   return (
     <Scope>
       <Toolbar title="Material Requests" chip={pending > 0 ? <span className="pill p-warn" style={{ marginLeft: 8 }}>{pending} pending</span> : null}><Search ph="Search material requests…" /></Toolbar>
       <div className="tbl"><table>
         <thead><tr><th>Ref</th><th>Project</th><th>Category</th><th>Material</th><th className="num">Qty</th><th>BOQ</th><th>Needed by</th><th>Requested</th><th>Status</th><th>PO</th><th></th></tr></thead>
         <tbody>
-          {MATS.map((m, i) => (
+          {rows.map((m, i) => (
             <tr key={i}>
               <td className="id">{m[0]}</td><td>{m[1]}</td><td><Pill text={m[2]} k="p-mute" /></td><td>{m[3]}</td><td className="num">{m[4]}</td>
               <td className="sub">{m[5]}</td><td className="sub">{m[6]}</td><td className="sub">{m[7]}</td><td><Pill text={m[8]} k={VK[m[8]]} /></td>
@@ -348,13 +355,14 @@ const CHALLANS = [
 const DC_STATUS = ['Received', 'Partial', 'Pending']
 export function ProcDeliveryChallan() {
   const [add, setAdd] = useState(false)
-  const rec = CHALLANS.filter(c => c[8] === 'Received').length
-  const par = CHALLANS.filter(c => c[8] === 'Partial').length
-  const pen = CHALLANS.filter(c => c[8] === 'Pending').length
+  const rows = useLiveRows('/procurement/challans', challanRows, CHALLANS)
+  const rec = rows.filter(c => c[8] === 'Received').length
+  const par = rows.filter(c => c[8] === 'Partial').length
+  const pen = rows.filter(c => c[8] === 'Pending').length
   return (
     <Scope>
       <div className="kpis">
-        <div className="kpi"><span className="kpi-ic"><Icon name="truck" size={16} /></span><div className="l">Total Challans</div><div className="v">{CHALLANS.length}</div></div>
+        <div className="kpi"><span className="kpi-ic"><Icon name="truck" size={16} /></span><div className="l">Total Challans</div><div className="v">{rows.length}</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="checkcircle" size={16} /></span><div className="l">Received</div><div className="v">{rec}</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="box" size={16} /></span><div className="l">Partial</div><div className="v">{par}</div></div>
         <div className="kpi"><span className="kpi-ic"><Icon name="clock" size={16} /></span><div className="l">Pending</div><div className="v">{pen}</div></div>
@@ -381,7 +389,7 @@ export function ProcDeliveryChallan() {
       <div className="tbl"><table>
         <thead><tr><th>DC Number</th><th>DC Date</th><th>Vendor</th><th>Project</th><th>PO</th><th>Material</th><th className="num">Quantity</th><th className="num">Value</th><th>Status</th><th>Challan PDF</th><th></th></tr></thead>
         <tbody>
-          {CHALLANS.map((c, i) => (
+          {rows.map((c, i) => (
             <tr key={i} className="row-click">
               <td className="id">{c[0]}</td><td className="sub">{c[1]}</td><td style={{ fontWeight: 600 }}>{c[2]}</td><td>{c[3]}</td><td className="id">{c[4]}</td>
               <td>{c[5]}</td><td className="num">{c[6]}</td><td className="num">{inr(c[7])}</td><td><Pill text={c[8]} k={VK[c[8]]} /></td>
@@ -409,12 +417,14 @@ const VENDOR_PAY = [
 ]
 export function ProcPaymentProgress() {
   const [tab, setTab] = useState('Client Payment')
-  const cOrder = CLIENT_PAY.reduce((a, r) => a + r[2], 0)
-  const cRecv = CLIENT_PAY.reduce((a, r) => a + r[4], 0)
-  const cOut = CLIENT_PAY.reduce((a, r) => a + r[6], 0)
-  const vTot = VENDOR_PAY.reduce((a, r) => a + r[3], 0)
-  const vPaid = VENDOR_PAY.reduce((a, r) => a + r[4], 0)
-  const vOut = VENDOR_PAY.reduce((a, r) => a + r[5], 0)
+  const clientRows = useLiveRows('/procurement/client-payments', clientPayRows, CLIENT_PAY)
+  const vendorRows = useLiveRows('/procurement/vendor-payments', vendorPayRows, VENDOR_PAY)
+  const cOrder = clientRows.reduce((a, r) => a + r[2], 0)
+  const cRecv = clientRows.reduce((a, r) => a + r[4], 0)
+  const cOut = clientRows.reduce((a, r) => a + r[6], 0)
+  const vTot = vendorRows.reduce((a, r) => a + r[3], 0)
+  const vPaid = vendorRows.reduce((a, r) => a + r[4], 0)
+  const vOut = vendorRows.reduce((a, r) => a + r[5], 0)
   return (
     <Scope>
       <Toolbar title="Payment Progress"><Search ph={tab === 'Client Payment' ? 'Search project, client…' : 'Search PO, vendor…'} /></Toolbar>
@@ -432,7 +442,7 @@ export function ProcPaymentProgress() {
         <div className="tbl"><table>
           <thead><tr><th>Project</th><th>Client</th><th className="num">Order Value</th><th className="num">Paid %</th><th className="num">Received</th><th>Last Payment</th><th className="num">Outstanding</th><th>Status</th><th className="num">Receipts</th><th></th></tr></thead>
           <tbody>
-            {CLIENT_PAY.map((r, i) => (
+            {clientRows.map((r, i) => (
               <tr key={i} className="row-click">
                 <td style={{ fontWeight: 600 }}>{r[0]}</td><td>{r[1]}</td><td className="num">{inr(r[2])}</td>
                 <td className="num"><span className="bar pay"><i style={{ width: r[3] + '%' }} /></span>{r[3]}%</td>
@@ -452,7 +462,7 @@ export function ProcPaymentProgress() {
         <div className="tbl"><table>
           <thead><tr><th>PO Number</th><th>Vendor</th><th>Project</th><th className="num">PO Value</th><th className="num">Paid</th><th className="num">Outstanding</th><th>Status</th><th></th></tr></thead>
           <tbody>
-            {VENDOR_PAY.map((r, i) => (
+            {vendorRows.map((r, i) => (
               <tr key={i} className="row-click">
                 <td className="id">{r[0]}</td><td style={{ fontWeight: 600 }}>{r[1]}</td><td>{r[2]}</td><td className="num">{inr(r[3])}</td>
                 <td className="num">{inr(r[4])}</td><td className="num">{r[5] ? inr(r[5]) : '—'}</td><td><Pill text={r[6]} k={VK[r[6]]} /></td><td><Acts items={['eye', 'wallet']} /></td>

@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/hrms.css'
+import { useLiveRows } from '../live/useLive.js'
+import { employeeRows, departmentRows, designationRows, attendanceRows, announcementRows } from '../live/hrms.js'
 
 /* ===== shared helpers ===== */
 const COLORS = ['#43a047', '#3b82f6', '#8b5cf6', '#f59e0b', '#14b8a6', '#ef4444', '#0ea5e9', '#ec4899']
@@ -55,7 +57,7 @@ const EMPLOYEES = [
   ['Balasundharam', 'TES008', 'Execution', 'Supervisor', 'Vimal R', 'Resigned', 'bala@tescostructures.in'],
 ]
 export function HrmsEmployees() {
-  const rows = EMPLOYEES.map(e => ({ name: e[0], id: e[1], dept: e[2], role: e[3], manager: e[4], status: e[5], email: e[6] }))
+  const rows = useLiveRows('/hrms/employees', employeeRows, EMPLOYEES.map(e => ({ name: e[0], id: e[1], dept: e[2], role: e[3], manager: e[4], status: e[5], email: e[6] })))
   const [tab, setTab] = useState('All')
   const counts = { All: rows.length, Active: rows.filter(r => r.status === 'Active').length, Resigned: rows.filter(r => ['Resigned', 'Terminated', 'Inactive'].includes(r.status)).length }
   const byTab = tab === 'All' ? rows : tab === 'Active' ? rows.filter(r => r.status === 'Active') : rows.filter(r => ['Resigned', 'Terminated', 'Inactive'].includes(r.status))
@@ -111,7 +113,7 @@ const DEPTS = [
   ['Finance', 'Balasundharam', 4, 'Active'], ['Management', 'Vimal R', 3, 'Active'],
 ]
 export function HrmsDepartment() {
-  const rows = DEPTS.map(d => ({ name: d[0], manager: d[1], count: d[2], status: d[3] }))
+  const rows = useLiveRows('/hrms/departments', departmentRows, DEPTS.map(d => ({ name: d[0], manager: d[1], count: d[2], status: d[3] })))
   const [q, setQ, shown] = useSearch(rows, ['name', 'manager'])
   return (
     <div className="hrms-scope">
@@ -147,7 +149,7 @@ const DESIGS = [
   ['BD Manager', 'Sales', 3], ['Detailer', 'Design', 9], ['HR Executive', 'Management', 2],
 ]
 export function HrmsDesignation() {
-  const rows = DESIGS.map(d => ({ title: d[0], dept: d[1], count: d[2] }))
+  const rows = useLiveRows('/hrms/designations', designationRows, DESIGS.map(d => ({ title: d[0], dept: d[1], count: d[2] })))
   const [q, setQ, shown] = useSearch(rows, ['title', 'dept'])
   return (
     <div className="hrms-scope">
@@ -351,7 +353,7 @@ const ATT_LOGS = [
   ['Jemini Kannan S', 'TES050', 'Site Engineer', 'Execution', '10:05 AM', '01:30 PM', '03:25', 'Permission'],
 ]
 export function HrmsAttendance() {
-  const rows = ATT_LOGS.map(r => ({ name: r[0], id: r[1], role: r[2], dept: r[3], in: r[4], out: r[5], hrs: r[6], status: r[7] }))
+  const rows = useLiveRows('/hrms/attendance', attendanceRows, ATT_LOGS.map(r => ({ name: r[0], id: r[1], role: r[2], dept: r[3], in: r[4], out: r[5], hrs: r[6], status: r[7] })))
   const [filter, setFilter] = useState('all')
   const [day, setDay] = useState(22)
   const [q, setQ] = useState('')
@@ -576,8 +578,9 @@ const PRI_KIND = { Low: 'green', Medium: 'amber', High: 'red', Critical: 'red' }
 export function HrmsAnnouncements() {
   const [cat, setCat] = useState('All')
   const [q, setQ] = useState('')
-  const cats = ['All', ...Array.from(new Set(ANN.map(a => a[1])))]
-  let shown = cat === 'All' ? ANN : ANN.filter(a => a[1] === cat)
+  const rows = useLiveRows('/hrms/announcements', announcementRows, ANN)
+  const cats = ['All', ...Array.from(new Set(rows.map(a => a[1])))]
+  let shown = cat === 'All' ? rows : rows.filter(a => a[1] === cat)
   if (q.trim()) shown = shown.filter(a => (a[0] + a[3]).toLowerCase().includes(q.toLowerCase()))
   return (
     <div className="hrms-scope">

@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { api } from '../lib/api.js'
+
+const PRIORITY_COLOR = { Urgent: 'red', High: 'amber', Medium: 'gray', Low: 'blue' }
 
 const inp = { border: '1px solid var(--line)', borderRadius: 8, height: 40, padding: '0 11px', background: 'var(--card)', width: '100%', color: 'var(--ink)', fontSize: 13.5 }
 const L = ({ children }) => <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: .5, textTransform: 'uppercase', color: 'var(--faint)', marginBottom: 4 }}>{children}</div>
@@ -201,8 +204,18 @@ function Detail({ p, onBack }) {
 export default function ExecutionProjects() {
   const [sel, setSel] = useState(null)
   const [q, setQ] = useState('')
-  if (sel != null) return <Detail p={PROJECTS[sel]} onBack={() => setSel(null)} />
-  const shown = PROJECTS.map((p, i) => ({ p, i })).filter(({ p }) => (p.name + ' ' + p.client + ' ' + p.loc).toLowerCase().includes(q.trim().toLowerCase()))
+  const [projects, setProjects] = useState(PROJECTS)
+  // Live projects from the backend (falls back to static sample when unreachable).
+  useEffect(() => {
+    let a = true
+    api.get('/execution/projects').then((r) => {
+      if (!a || !r || !r.success || !r.data.length) return
+      setProjects(r.data.map((p) => ({ name: p.projectName, client: p.clientName, loc: p.location, eng: p.engineerName, priority: [p.priority || 'Medium', PRIORITY_COLOR[p.priority] || 'gray'], status: p.status, value: '—', start: p.lastUpdate || '', due: p.dueDate || '', updates: 0, ho: p.handoverRef || '', assigned: '' })))
+    }).catch(() => {})
+    return () => { a = false }
+  }, [])
+  if (sel != null) return <Detail p={projects[sel]} onBack={() => setSel(null)} />
+  const shown = projects.map((p, i) => ({ p, i })).filter(({ p }) => (p.name + ' ' + p.client + ' ' + p.loc).toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <>
       <div className="page-head">

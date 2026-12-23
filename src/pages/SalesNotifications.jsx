@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
+import { api } from '../lib/api.js'
 
 // entityType → icon + colour (mirrors the real Sales Coordinator Notifications)
 const TYPE_META = {
@@ -18,11 +19,30 @@ const INITIAL = [
   { id: 5, type: 'project', title: 'Order confirmed', message: 'SMI Industries order handed over to projects', when: '3d ago', at: 'Dec 20, 2026, 4:05 PM', read: true },
 ]
 
+const timeAgo = (d) => {
+  if (!d) return ''
+  const diff = Date.now() - new Date(d).getTime()
+  if (isNaN(diff)) return ''
+  const m = Math.floor(diff / 60000)
+  if (m < 60) return `${Math.max(1, m)}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
+}
+
 export default function SalesNotifications() {
   const [notifs, setNotifs] = useState(INITIAL)
+  // Live notifications from the backend when reachable; otherwise static sample.
+  useEffect(() => {
+    let active = true
+    api.get('/sales/notifications')
+      .then((r) => { if (active && r && r.success && r.data.length) setNotifs(r.data.map((n) => ({ id: n._id, type: n.entityType || 'lead', title: n.title, message: n.message, when: timeAgo(n.eventAt || n.createdAt), at: new Date(n.eventAt || n.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }), read: !!n.isRead }))) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
   const unread = notifs.filter(n => !n.read).length
-  const markAll = () => setNotifs(prev => prev.map(n => ({ ...n, read: true })))
-  const markOne = id => setNotifs(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
+  const markAll = () => { setNotifs(prev => prev.map(n => ({ ...n, read: true }))); api.post('/sales/notifications/read-all').catch(() => {}) }
+  const markOne = id => { setNotifs(prev => prev.map(n => n.id === id ? { ...n, read: true } : n)); api.patch(`/sales/notifications/${id}/read`).catch(() => {}) }
 
   return (
     <div className="sn">

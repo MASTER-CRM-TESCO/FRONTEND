@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
 import { useNavigate } from 'react-router-dom'
+import { api } from '../lib/api.js'
 import { Panel, Table, Avatar } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { getExecRole } from '../lib/role.js'
@@ -41,6 +43,17 @@ export default function ExecutionDashboard() {
   if (getExecRole() === 'Execution Team') return <ExecutionTeamDashboard />
   const nav = useNavigate()
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-')
+  // Live KPI overlay from the backend (falls back to static when unreachable).
+  const [cards, setCards] = useState(CARDS)
+  useEffect(() => {
+    let a = true
+    api.get('/execution/dashboard').then((r) => {
+      if (!a || !r || !r.success) return
+      const m = { 'Total Projects': r.projects.total, 'Completed Projects': r.projects.completed, 'Projects In Progress': r.projects.inProgress }
+      setCards(CARDS.map((c) => (c[0] in m && m[c[0]] != null ? [c[0], String(m[c[0]]), ...c.slice(2)] : c)))
+    }).catch(() => {})
+    return () => { a = false }
+  }, [])
   return (
     <>
       <div className="page-head">
@@ -51,7 +64,7 @@ export default function ExecutionDashboard() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3,1fr)', marginBottom: 18 }}>
-        {CARDS.map((d, i) => <Stat d={d} key={i} />)}
+        {cards.map((d, i) => <Stat d={d} key={i} />)}
       </div>
 
       <Panel title="Handovers from Sales — pending review (5)" right={<button className="link" style={{ background: 'none', border: 0 }} onClick={() => nav('/execution/handovers')}>Open Handovers ›</button>}>

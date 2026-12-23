@@ -2,6 +2,8 @@ import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Tag, avColor } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { useLiveRows } from '../live/useLive.js'
+import { designerRows } from '../live/design.js'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
@@ -109,9 +111,10 @@ function Profile({ d, onBack }) {
 export default function DesignTeam() {
   const [sel, setSel] = useState(null)
   const [q, setQ] = useState('')
-  if (sel != null) return <Profile d={DESIGNERS[sel]} onBack={() => setSel(null)} />
+  const designers = useLiveRows('/design/designers', designerRows, DESIGNERS)
+  if (sel != null) return <Profile d={designers[sel]} onBack={() => setSel(null)} />
 
-  const shown = DESIGNERS.map((d, i) => ({ d, i })).filter(({ d }) => d.name.toLowerCase().includes(q.trim().toLowerCase()) || d.role.toLowerCase().includes(q.trim().toLowerCase()))
+  const shown = designers.map((d, i) => ({ d, i })).filter(({ d }) => d.name.toLowerCase().includes(q.trim().toLowerCase()) || d.role.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <>

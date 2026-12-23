@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/erm.css'
+import { useLiveRows } from '../live/useLive.js'
+import { ermAttendanceRows, ermPayslipRows } from '../live/erm.js'
 
 /* ===== employee context (static demo data — Monica R) ===== */
 const ME = { name: 'Monica R', first: 'Monica', designation: 'Web Developer', department: 'Software Development', empId: 'TES047', phone: '7010393419', email: 'monica.tescodigitals@gmail.com', dob: '2001-11-01', blood: 'AB+' }
@@ -56,6 +58,7 @@ const ATT_HISTORY = [
   ['21-12-2026', '09:52 AM', '06:59 PM', '09:07', 'Present', false],
 ]
 export function ErmAttendance() {
+  const history = useLiveRows('/erm/attendance', ermAttendanceRows, ATT_HISTORY)
   const y = 2026, m = 12
   const first = new Date(y, m - 1, 1).getDay(); const offset = (first + 6) % 7
   const dim = new Date(y, m, 0).getDate()
@@ -106,7 +109,7 @@ export function ErmAttendance() {
           </div>
           <div className="section-header-compact mt-6"><h3 className="section-title">History</h3></div>
           <div className="history-cards-container">
-            {ATT_HISTORY.map((h, i) => (
+            {history.map((h, i) => (
               <div className="history-detail-card card" key={i}>
                 <div className="h-card-header mb-4">
                   <span className="h-date">{h[0]}</span>
@@ -217,6 +220,7 @@ export function ErmAllowance() {
 
 /* ============================ PAYSLIP ============================ */
 export function ErmPayslip() {
+  const slips = useLiveRows('/erm/payslips', ermPayslipRows, [])
   return (
     <div className="ps-page">
       <div className="ps-layout">
@@ -224,7 +228,14 @@ export function ErmPayslip() {
           <div className="ps-greeting"><h1 className="ps-hey">Hey {ME.first} 👋</h1><p className="ps-sub">Welcome to your pay summary</p></div>
           <div className="ps-hist-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h3 className="ps-hist-title">Payslip History</h3><div style={{ display: 'flex', gap: 8 }}><select className="form-control"><option>Dec</option></select><select className="form-control"><option>2026</option></select></div></div>
           <div className="ps-hist-list">
-            <div className="ps-empty" style={{ color: '#334155', padding: 20 }}>No payslips for 2026 yet. Click "Request" to ask HR to generate one.</div>
+            {slips.length === 0
+              ? <div className="ps-empty" style={{ color: '#334155', padding: 20 }}>No payslips for 2026 yet. Click "Request" to ask HR to generate one.</div>
+              : slips.map((s, i) => (
+                <div className="ps-hist-item card" key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', marginBottom: 10 }}>
+                  <div><div style={{ fontWeight: 700 }}>{s[0]}</div><div style={{ fontSize: 12, color: '#64748b' }}>{s[2]}</div></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ fontWeight: 800 }}>{s[1]}</span><button className="ps-btn-download" onClick={() => toast('Payslip download started')}><Icon name="download" size={14} /> Download</button></div>
+                </div>
+              ))}
           </div>
         </div>
         <div className="ps-right">
