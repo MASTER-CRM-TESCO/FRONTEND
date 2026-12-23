@@ -6,7 +6,7 @@ export const MODULES = {
     name: 'Sales CRM', short: 'Sales', icon: 'trend', accent: '#4f46e5', soft: 'rgba(79,70,229,.12)',
     desc: 'Leads, pipeline, quotations, order handovers and payment collection.',
     stats: [['105', 'Leads'], ['₹28.6Cr', 'Pipeline'], ['38%', 'Win rate']], badge: '105',
-    nav: ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Team & Logins', 'Notifications'],
+    nav: ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Approvals', 'Team & Logins', 'Notifications', 'Settings'],
     metrics: [
       { grad: 'orange', icon: 'lead', val: '105', label: 'Total Leads', sub: '68 unassigned' },
       { grad: 'blue', icon: 'trend', val: '₹28.6 Cr', label: 'Pipeline', sub: '23 open deals' },

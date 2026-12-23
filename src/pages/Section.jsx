@@ -22,6 +22,8 @@ import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance, HrmsPayr
 import { ProcVendors, ProcFabricators, ProcProjects, ProcPurchaseOrders, ProcMaterialRequests, ProcSalesHandovers, ProcDeliveryChallan, ProcPaymentProgress } from './ProcurementPages.jsx'
 import SalesAppointments from './SalesAppointments.jsx'
 import SalesNotifications from './SalesNotifications.jsx'
+import SalesSettings from './SalesSettings.jsx'
+import SalesApprovals from './SalesApprovals.jsx'
 
 /* ---- cell renderer: interprets the compact encodings in sections.js ---- */
 function Cell({ v }) {
@@ -689,6 +691,8 @@ export default function Section() {
   if (moduleId === 'sales' && section === 'team-logins') return <AccountsPage key={key} />
   if (moduleId === 'sales' && section === 'appointments') return <SalesAppointments key={key} />
   if (moduleId === 'sales' && section === 'notifications') return <SalesNotifications key={key} />
+  if (moduleId === 'sales' && section === 'settings') return <SalesSettings key={key} />
+  if (moduleId === 'sales' && section === 'approvals') return <SalesApprovals key={key} />
   if (moduleId === 'design' && section === 'notifications') return <DesignNotifications key={key} />
   if (moduleId === 'design' && section === 'team-accounts') return <DesignAccounts key={key} />
   if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />

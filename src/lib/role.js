@@ -2,9 +2,9 @@
 const K = 'crm-sales-role'
 export const SALES_ROLES = ['Sales Coordinator', 'Sales Manager', 'Sales Head']
 export const SALES_MENUS = {
-  'Sales Coordinator': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications'],
-  'Sales Manager': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications'],
-  'Sales Head': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Team & Logins', 'Notifications'],
+  'Sales Coordinator': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications', 'Settings'],
+  'Sales Manager': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications', 'Settings'],
+  'Sales Head': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Approvals', 'Settings'],
 }
 export function getSalesRole() { try { return localStorage.getItem(K) || 'Sales Coordinator' } catch { return 'Sales Coordinator' } }
 export function setSalesRole(r) { try { localStorage.setItem(K, r) } catch {} }
