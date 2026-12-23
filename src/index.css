@@ -569,3 +569,51 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .welcome-banner h2{font-family:var(--font-head);font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.4px}
 .welcome-banner p{font-size:15px;color:var(--mut);margin-top:8px}
 .sd-h-bar{display:inline-block;width:4px;height:18px;border-radius:3px;background:var(--acc);margin-right:10px;vertical-align:-2px}
+/* Sales Appointments (card-based, matches real Coordinator Appointments) */
+.sa{display:flex;flex-direction:column;gap:24px}
+.sa-head{display:flex;justify-content:space-between;align-items:center}
+.sa-title{font-family:var(--font-head);font-size:24px;font-weight:700;color:var(--ink)}
+.sa-btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--acc);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer}
+.sa-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.sa-tile{border:1px solid;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.sa-tile-top{display:flex;justify-content:space-between;align-items:center}
+.sa-tile-l{color:var(--mut);font-size:14px;font-weight:500}
+.sa-tile-v{font-family:var(--font-head);font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.5px;margin-bottom:6px}
+.sa-tile-s{font-size:12px;color:var(--mut);font-weight:500}
+.sa-filter{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
+.sa-mgr{padding:9px 32px 9px 16px;border-radius:9999px;border:1px solid var(--line);font-size:14px;color:var(--mut);background:var(--card);cursor:pointer}
+.sa-divider{height:1px;background:var(--line)}
+.sa-list{display:flex;flex-direction:column;gap:16px}
+.sa-card{display:flex;align-items:center;gap:24px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 24px;box-shadow:var(--shadow)}
+.sa-date{min-width:120px}
+.sa-date-d{font-weight:700;font-size:13px;color:var(--ink);margin-bottom:3px}
+.sa-date-t{font-size:12.5px;color:var(--mut);font-weight:500}
+.sa-vdiv{width:1px;height:56px;background:var(--line);flex-shrink:0}
+.sa-info{flex:1}
+.sa-info-top{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.sa-info-title{font-weight:700;font-size:16px;color:var(--ink)}
+.sa-lead{padding:2px 10px;border-radius:6px;font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE}
+.sa-status{padding:2px 11px;border-radius:9999px;font-size:10.5px;font-weight:700;letter-spacing:.5px}
+.sa-meta{display:flex;gap:20px;flex-wrap:wrap}
+.sa-meta span{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}
+.sa-acts{display:flex;flex-direction:column;gap:8px;align-items:flex-end;min-width:150px}
+.sa-act{padding:7px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;width:100%}
+.sa-act-done{background:var(--acc);color:#fff;border:none}
+@media(max-width:760px){.sa-tiles{grid-template-columns:1fr}.sa-card{flex-wrap:wrap}.sa-acts{min-width:0}}
+/* Sales Notifications (card list, matches real Coordinator Notifications) */
+.sn{display:flex;flex-direction:column;gap:24px;max-width:800px;margin:0 auto;width:100%}
+.sn-head{display:flex;justify-content:space-between;align-items:center}
+.sn-title{display:flex;align-items:center;gap:12px;font-family:var(--font-head);font-size:24px;font-weight:700;color:var(--ink)}
+.sn-markall{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.sn-list{display:flex;flex-direction:column;gap:16px}
+.sn-empty{text-align:center;color:var(--mut);padding:48px 24px}
+.sn-card{display:flex;gap:16px;align-items:flex-start;padding:18px 20px}
+.sn-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sn-body{flex:1}
+.sn-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px}
+.sn-ntitle{margin:0;color:var(--ink);font-size:16px}
+.sn-when{font-size:12px;color:var(--mut);white-space:nowrap;flex-shrink:0}
+.sn-msg{margin:0;color:var(--ink);font-size:14.5px}
+.sn-at{font-size:11px;color:var(--mut);margin-top:4px}
+.sn-mark{margin-top:8px}
+.sn-mark button{background:none;border:none;color:var(--acc);font-size:12.5px;cursor:pointer;font-weight:600;padding:0}
