@@ -10,8 +10,12 @@ export const vendorsRows = (d) => d.map((v) => [
 ])
 // Fabricators: [vid, name, contact, mobile, service, status]
 export const fabricatorsRows = (d) => d.map((v) => [v.vid, v.name || '', v.contact || '—', v.mobile || '—', v.material || '—', v.status || 'Active'])
-// Projects: [name, code, client, budget(number), created, status]
-export const projectsRows = (d) => d.map((p) => [p.name || '', p.code || '—', p.client || '—', Number(p.budget) || 0, fmt(p.createdAt), p.status || 'Active'])
+// Projects: [name, code, client, budget(number), created, status] (+ non-enumerable _id for delete)
+export const projectsRows = (d) => d.map((p) => {
+  const row = [p.name || '', p.code || '—', p.client || '—', Number(p.budget) || 0, fmt(p.createdAt), p.status || 'Active']
+  try { Object.defineProperty(row, '_id', { value: p.id ?? p._id ?? null, enumerable: false }) } catch { /* ignore */ }
+  return row
+})
 // Purchase orders: group flat lines by `po` → [po, date, created, vendor, project, items, value, value, received, pending, exp, status]
 export function poRows(d) {
   const by = new Map()

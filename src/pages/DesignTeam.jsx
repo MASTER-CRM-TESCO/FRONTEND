@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { Tag, avColor } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { useLiveRows } from '../live/useLive.js'
 import { designerRows } from '../live/design.js'
+import { exportCsv } from '../lib/exportCsv.js'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
@@ -109,6 +111,7 @@ function Profile({ d, onBack }) {
 }
 
 export default function DesignTeam() {
+  const nav = useNavigate()
   const [sel, setSel] = useState(null)
   const [q, setQ] = useState('')
   const designers = useLiveRows('/design/designers', designerRows, DESIGNERS)
@@ -124,8 +127,8 @@ export default function DesignTeam() {
           <div className="page-sub">Designers, workloads and delivery metrics</div>
         </div>
         <div className="ph-actions">
-          <button className="btn" onClick={() => toast('Export started — file will download')}><Icon name="download" size={14} /> Export</button>
-          <button className="btn pri" onClick={() => toast('Add designer')}><Icon name="plus" size={15} color="#fff" /> Add Designer</button>
+          <button className="btn" onClick={() => exportCsv('design-team', ['Designer', 'Role', 'Current Tasks', 'Pending Review', 'Revisions', 'Completed'], designers.map(d => [d.name, d.role, d.active, d.review, d.revisions, d.completed]))}><Icon name="download" size={14} /> Export</button>
+          <button className="btn pri" onClick={() => nav('/design/add-designer')}><Icon name="plus" size={15} color="#fff" /> Add Designer</button>
         </div>
       </div>
 

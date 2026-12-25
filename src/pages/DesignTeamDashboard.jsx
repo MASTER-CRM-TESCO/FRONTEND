@@ -2,6 +2,14 @@ import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { pickFile } from '../lib/pickFile.js'
+import { createAt } from '../lib/crudApi.js'
+import { refreshLive } from '../live/useLive.js'
+
+const uploadForRow = (r) => pickFile(async (file) => {
+  const res = await createAt('/design/documents', { name: file.name, projectName: r[2], category: 'Uploads', version: 'v1', uploadedBy: 'Design Team', uploadDate: new Date().toISOString().slice(0, 10) })
+  if (res.ok) { toast(`Uploaded ${file.name}`); refreshLive() } else toast(res.error || 'Upload failed', 'info')
+})
 
 /* [label, value, sub (colored), note, icon, tint] */
 const CARDS = [
@@ -88,8 +96,8 @@ export default function DesignTeamDashboard() {
                   <td><Tag text={r[6][0]} kind={r[6][1]} /></td>
                   <td>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button className="btn sm" onClick={() => toast('Opening specs')}>Specs</button>
-                      <button className="btn pri sm" onClick={() => toast('Upload file')}><Icon name="upload" size={13} color="#fff" /> Upload</button>
+                      <button className="btn sm" onClick={() => toast(`${r[2]} — ${r[3]}`, 'info')}>Specs</button>
+                      <button className="btn pri sm" onClick={() => uploadForRow(r)}><Icon name="upload" size={13} color="#fff" /> Upload</button>
                     </div>
                   </td>
                 </tr>

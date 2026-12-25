@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
+import { exportCsv } from '../lib/exportCsv.js'
 
 const PROJECTS = ['— Choose a project —', 'PEB — SAMPLE', 'tensile — suresh', 'TENSILE — EXAMPLE', 'fghj — wertyu']
 const DEFAULT_NOTES = [
@@ -100,8 +101,8 @@ export default function ExecutionWorkSchedule() {
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>
-              <button className="btn pri" onClick={() => toast('Work schedule saved')}><Icon name="doc" size={14} color="#fff" /> Save Schedule</button>
-              <button className="btn" onClick={() => toast('Preparing print view', 'info')}><Icon name="download" size={14} /> Download / Print Work Schedule</button>
+              <button className="btn pri" onClick={() => { try { localStorage.setItem('exec-ws-' + proj, JSON.stringify({ acts, notes })) } catch { /* noop */ } toast('Work schedule saved') }}><Icon name="doc" size={14} color="#fff" /> Save Schedule</button>
+              <button className="btn" onClick={() => exportCsv('work-schedule', ['#', 'Activity', 'Description', 'Start', 'End', 'Remarks'], acts.map((a, i) => [i + 1, a.name, a.desc, a.start, a.end, a.remarks]))}><Icon name="download" size={14} /> Download / Print Work Schedule</button>
             </div>
           </div>
         </div>

@@ -145,12 +145,23 @@ const SOURCES = {
 export function hasLiveSource(moduleId, section) { return !!SOURCES[`${moduleId}/${section}`] }
 
 // Returns mapped rows, or null if no source / backend unreachable (→ caller keeps static).
+// Each returned row array also carries a non-enumerable _id / _key from its source record so
+// list actions (delete / approve / inline edit) can address the right backend record.
 export async function fetchLiveRows(moduleId, section) {
   const src = SOURCES[`${moduleId}/${section}`]
   if (!src) return null
   try {
     const r = await api.get(src.path)
     if (!r || !r.success || !Array.isArray(r.data)) return null
-    return src.map(r.data)
+    const rows = src.map(r.data)
+    // Attach ids when the mapping is 1:1 with the source records (grouped sources skip this).
+    if (Array.isArray(rows) && rows.length === r.data.length) {
+      rows.forEach((row, i) => {
+        const rec = r.data[i] || {}
+        try { Object.defineProperty(row, '_id', { value: rec.id ?? rec._id ?? rec.ref ?? null, enumerable: false }) } catch { /* frozen */ }
+        try { Object.defineProperty(row, '_rec', { value: rec, enumerable: false }) } catch { /* ignore */ }
+      })
+    }
+    return rows
   } catch { return null }
 }

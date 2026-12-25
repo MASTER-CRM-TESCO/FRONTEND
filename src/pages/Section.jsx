@@ -1,10 +1,21 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { MODULES, navIcons, slug } from '../data.js'
 import { Avatar, Tag, Bar, Dropdown } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { SECTIONS, FORMS, NEW_FORM } from '../sections.js'
+import { hasSubmit, submitForm } from '../lib/formSubmit.js'
+import { crudFor, deleteRecord, patchRecord, decideRecord } from '../lib/crudApi.js'
+import { exportCsv } from '../lib/exportCsv.js'
+
+// Flatten a ListPage cell (string, or encoded object like {av}/{tag}/{link}/{two}) to plain text for CSV export.
+function cellText(c) {
+  if (c == null) return ''
+  if (typeof c === 'string' || typeof c === 'number') return String(c)
+  if (typeof c === 'object') return String(c.av ?? c.tag ?? c.link ?? c.two ?? c.name ?? c.text ?? '')
+  return ''
+}
 import { BarChart, LineChart, Donut, HBars, Legend } from '../lib/charts.jsx'
 import DesignNotifications from './DesignNotifications.jsx'
 import DesignAccounts from './DesignAccounts.jsx'
@@ -196,7 +207,7 @@ function tileStyle(label, i) {
   return { c: TILE_PAL[i % TILE_PAL.length], icon: 'grid' }
 }
 
-function PageHead({ title, sub, newLabel, onNew, showExport = true }) {
+function PageHead({ title, sub, newLabel, onNew, showExport = true, onExport }) {
   return (
     <div className="page-head">
       <div>
@@ -204,7 +215,7 @@ function PageHead({ title, sub, newLabel, onNew, showExport = true }) {
         <div className="page-sub">{sub}</div>
       </div>
       <div className="ph-actions">
-        {showExport && <button className="btn" onClick={() => toast('Export started — file will download')}><Icon name="download" size={14} /> Export</button>}
+        {showExport && <button className="btn" onClick={onExport || (() => toast('Nothing to export', 'info'))}><Icon name="download" size={14} /> Export</button>}
         {newLabel && <button className="btn pri" onClick={onNew}><Icon name="plus" size={15} color="#fff" /> {newLabel}</button>}
       </div>
     </div>
@@ -289,6 +300,16 @@ function ListPage({ def, moduleId, section }) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [rows, setRows] = useState(def.rows)
+  // Overlay live backend data when reachable; otherwise keep the static sample rows.
+  useEffect(() => {
+    let active = true
+    setRows(def.rows)
+    import('../lib/liveData.js')
+      .then(({ fetchLiveRows }) => fetchLiveRows(moduleId, section))
+      .then((live) => { if (active && live && live.length) setRows(live) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [moduleId, section, def])
   const target = NEW_FORM[`${moduleId}/${section}`]
   const onNew = target ? () => nav(`/${moduleId}/${target}`) : undefined
   const editTarget = target && !/create-login|create-account/.test(target)
@@ -317,34 +338,57 @@ function ListPage({ def, moduleId, section }) {
   const cur = Math.min(page, pages - 1)
   const shown = filtered.slice(cur * PAGE, cur * PAGE + PAGE)
 
+  const crud = crudFor(moduleId, section)
   function patchRow(origRow, patch) { setRows(rs => rs.map(r => r === origRow ? patch : r)) }
   function setCell(origRow, j, label, opts) {
     const k = (opts.find(o => o[0] === label) || [])[1] || 'gray'
     setRows(rs => rs.map(r => r === origRow ? r.map((c, ci) => ci === j ? { tag: label, k } : c) : r))
+    // Persist an inline status/stage change to the backend when this section is wired.
+    if (crud && crud.statusField && origRow._id) {
+      patchRecord(moduleId, section, origRow._id, { [crud.statusField]: label })
+        .then(res => { if (!res.ok && res.error !== 'not-wired') toast(`Could not update: ${res.error}`, 'error') })
+    }
   }
   function patchCell(origRow, j, value) { setRows(rs => rs.map(r => r === origRow ? r.map((c, ci) => ci === j ? value : c) : r)) }
-  function rowAction(a, origRow) {
+  async function rowAction(a, origRow) {
     if (a === 'view') setSel(origRow)
     else if (a === 'edit') { if (editTarget) nav(`/${moduleId}/${target}`); else toast('Edit record', 'info') }
     else if (a === 'download') toast('Download started — file will download')
-    else if (a === 'delete') { removeRow(origRow); toast('Deleted', 'info') }
+    else if (a === 'delete') await doDelete(origRow)
   }
   function removeRow(origRow) { setRows(rs => rs.filter(r => r !== origRow)); }
-  function approve() {
+  // Delete through the backend when wired (with its real id); otherwise local-only fallback.
+  async function doDelete(origRow) {
+    if (crud && origRow._id) {
+      const res = await deleteRecord(moduleId, section, origRow._id)
+      if (!res.ok) { toast(`Could not delete: ${res.error}`, 'error'); return false }
+    }
+    removeRow(origRow); toast('Deleted', 'info'); return true
+  }
+  async function approve() {
     const r = sel; const si = r.findIndex(c => c?.tag)
+    if (crud && (crud.approveField || crud.decisionPath) && r._id) {
+      const res = await decideRecord(moduleId, section, r._id, 'Approved')
+      if (!res.ok && res.error !== 'not-wired') { toast(`Could not approve: ${res.error}`, 'error'); return }
+    }
     if (si >= 0) patchRow(r, r.map((c, i) => i === si ? { tag: 'Approved', k: 'green' } : c))
     toast('Approved successfully'); setSel(null)
   }
-  function reject() {
+  async function reject() {
     const r = sel; const si = r.findIndex(c => c?.tag)
+    if (crud && (crud.approveField || crud.decisionPath) && r._id) {
+      const res = await decideRecord(moduleId, section, r._id, 'Rejected')
+      if (!res.ok && res.error !== 'not-wired') { toast(`Could not reject: ${res.error}`, 'error'); return }
+    }
     if (si >= 0) patchRow(r, r.map((c, i) => i === si ? { tag: 'Rejected', k: 'red' } : c))
     toast('Request rejected', 'info'); setSel(null)
   }
-  function del() { removeRow(sel); toast('Record deleted', 'info'); setSel(null) }
+  async function del() { if (await doDelete(sel)) setSel(null) }
 
   return (
     <>
-      <PageHead title={def.title} sub={def.sub} newLabel={def.newLabel} onNew={onNew} />
+      <PageHead title={def.title} sub={def.sub} newLabel={def.newLabel} onNew={onNew}
+        onExport={() => exportCsv(slug(def.title || 'export'), def.cols, rows.map(r => (Array.isArray(r) ? r : r.cells || []).map(cellText)))} />
 
       {def.tiles && (
         <div className="stat-grid" style={{ gridTemplateColumns: `repeat(${def.tiles.length}, 1fr)`, marginBottom: 18 }}>
@@ -476,12 +520,13 @@ function Field({ f, val, onChange, invalid }) {
     </div>
   )
 }
-function FormPage({ def, moduleId }) {
+function FormPage({ def, moduleId, section }) {
   const nav = useNavigate()
   const stepped = !!def.stepGroups
   const [step, setStep] = useState(0)
   const [vals, setVals] = useState({})
   const [bad, setBad] = useState([])
+  const [saving, setSaving] = useState(false)
   const total = stepped ? def.stepGroups.length : 1
   const last = step === total - 1
   const groups = stepped ? def.stepGroups[step] : def.groups
@@ -500,10 +545,20 @@ function FormPage({ def, moduleId }) {
     setBad(missing)
     return missing.length === 0
   }
-  function next() {
+  async function next() {
     if (!validate()) { toast('Please fill all required fields', 'error'); return }
-    if (last) { toast(def.steps ? (def.submitLabel ? def.submitLabel + 'ted' : 'Record created successfully') : 'Saved successfully'); nav(`/${moduleId}`) }
-    else { setStep(s => s + 1); setBad([]) }
+    if (!last) { setStep(s => s + 1); setBad([]); return }
+    // Last step: if this form is wired to the backend, actually persist it.
+    if (hasSubmit(moduleId, section)) {
+      setSaving(true)
+      const res = await submitForm(moduleId, section, vals)
+      setSaving(false)
+      if (!res.ok) { toast(res.error === 'not-wired' ? 'This form is not connected yet' : `Could not save: ${res.error}`, 'error'); return }
+      toast(def.submitLabel ? `${def.submitLabel}ted` : 'Saved successfully')
+      nav(`/${moduleId}`)
+      return
+    }
+    toast(def.steps ? (def.submitLabel ? def.submitLabel + 'ted' : 'Record created successfully') : 'Saved successfully'); nav(`/${moduleId}`)
   }
   function back() { if (step === 0) nav(-1); else { setStep(s => s - 1); setBad([]) } }
 
@@ -534,8 +589,8 @@ function FormPage({ def, moduleId }) {
           {def.steps && <button className="btn" onClick={() => toast('Saved to draft', 'info')}>Save Draft</button>}
           <div style={{ flex: 1 }} />
           {step > 0 && <button className="btn" onClick={back}><Icon name="chev" size={14} /> Back</button>}
-          <button className="btn pri" onClick={next}>
-            {last ? (def.submitLabel || 'Submit') : 'Next'}{!last && <Icon name="chev" size={15} color="#fff" />}
+          <button className="btn pri" onClick={next} disabled={saving}>
+            {last ? (saving ? 'Saving…' : (def.submitLabel || 'Submit')) : 'Next'}{!last && <Icon name="chev" size={15} color="#fff" />}
           </button>
         </div>
       </div>
@@ -737,7 +792,7 @@ export default function Section() {
   if (moduleId === 'procurement' && section === 'delivery-challan') return <ProcDeliveryChallan key={key} />
   if (moduleId === 'procurement' && section === 'payment-progress') return <ProcPaymentProgress key={key} />
   if (SECTIONS[key]) return <ListPage key={key} def={SECTIONS[key]} moduleId={moduleId} section={section} />
-  if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} />
+  if (FORMS[key]) return <FormPage key={key} def={FORMS[key]} moduleId={moduleId} section={section} />
   if (section === 'reports' || section === 'team-report') return <ReportsPage key={key} mod={mod} />
   if (section === 'settings') return <SettingsPage key={key} mod={mod} />
   if (section === 'profile' || section === 'my-account') return <SettingsPage key={key} mod={mod} profile />

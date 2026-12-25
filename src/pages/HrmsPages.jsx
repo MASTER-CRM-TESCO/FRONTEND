@@ -1,9 +1,44 @@
 import { useState, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/hrms.css'
-import { useLiveRows } from '../live/useLive.js'
-import { employeeRows, departmentRows, designationRows, attendanceRows, announcementRows } from '../live/hrms.js'
+import { useLiveRows, refreshLive } from '../live/useLive.js'
+import { createAt, deleteAt, postAt, patchAt } from '../lib/crudApi.js'
+import { exportCsv } from '../lib/exportCsv.js'
+import { api } from '../lib/api.js'
+import { employeeRows, departmentRows, designationRows, attendanceRows, announcementRows, leaveRows, assetRows, allowanceRows, complaintRows, payrollRows } from '../live/hrms.js'
+
+/* ===== shared write helpers (slide-over drawer + controlled form) ===== */
+function HDrawer({ open, title, onClose, onSubmit, busy, children, submitLabel = 'Save' }) {
+  if (!open) return null
+  return (
+    <div className="h-drawer-overlay" onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.38)', zIndex: 60, display: 'flex', justifyContent: 'flex-end' }}>
+      <div className="h-drawer" onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px,94vw)', height: '100%', background: '#fff', boxShadow: '-8px 0 30px rgba(0,0,0,.14)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderBottom: '1px solid var(--h-line)' }}>
+          <div style={{ fontSize: 16, fontWeight: 800 }}>{title}</div>
+          <button className="hbtn sm" onClick={onClose}><Icon name="x" size={14} /></button>
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); onSubmit() }} style={{ flex: 1, overflow: 'auto', padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {children}
+          <div style={{ display: 'flex', gap: 10, marginTop: 'auto', paddingTop: 10 }}>
+            <button type="button" className="hbtn" onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="submit" className="hbtn pri" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+function useForm(init) {
+  const [v, setV] = useState(init)
+  const bind = (k) => ({ value: v[k] ?? '', onChange: (e) => setV((s) => ({ ...s, [k]: e.target.value })) })
+  return [v, bind, () => setV(init), setV]
+}
+function HField({ label, children }) {
+  return <div className="h-field" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}><label style={{ fontSize: 12, fontWeight: 700, color: 'var(--h-mut)' }}>{label}</label>{children}</div>
+}
+const fieldStyle = { height: 40, border: '1px solid var(--h-mid)', borderRadius: 9, padding: '0 12px', fontSize: 13.5, width: '100%' }
 
 /* ===== shared helpers ===== */
 const COLORS = ['#43a047', '#3b82f6', '#8b5cf6', '#f59e0b', '#14b8a6', '#ef4444', '#0ea5e9', '#ec4899']
@@ -57,18 +92,33 @@ const EMPLOYEES = [
   ['Balasundharam', 'TES008', 'Execution', 'Supervisor', 'Vimal R', 'Resigned', 'bala@tescostructures.in'],
 ]
 export function HrmsEmployees() {
+  const nav = useNavigate()
   const rows = useLiveRows('/hrms/employees', employeeRows, EMPLOYEES.map(e => ({ name: e[0], id: e[1], dept: e[2], role: e[3], manager: e[4], status: e[5], email: e[6] })))
   const [tab, setTab] = useState('All')
+  const removeEmp = async (r) => {
+    if (!r._live) return toast('This sample row is not saved to the backend yet', 'info')
+    if (!window.confirm(`Delete employee ${r.name}?`)) return
+    const res = await deleteAt('/hrms/employees', r.id)
+    if (res.ok) { toast('Employee deleted'); refreshLive() } else toast(res.error || 'Delete failed', 'info')
+  }
   const counts = { All: rows.length, Active: rows.filter(r => r.status === 'Active').length, Resigned: rows.filter(r => ['Resigned', 'Terminated', 'Inactive'].includes(r.status)).length }
   const byTab = tab === 'All' ? rows : tab === 'Active' ? rows.filter(r => r.status === 'Active') : rows.filter(r => ['Resigned', 'Terminated', 'Inactive'].includes(r.status))
   const [q, setQ, shown] = useSearch(byTab, ['name', 'email', 'id'])
   const TABS = [['All', 'All Employees'], ['Active', 'Active'], ['Resigned', 'Resigned']]
+  const exportEmp = () => exportCsv('employees', ['Name', 'Emp ID', 'Department', 'Role', 'Manager', 'Status', 'Email'], shown.map(r => [r.name, r.id, r.dept, r.role, r.manager, r.status, r.email]))
+  const details = (r) => toast(`${r.name} · ${r.id} — ${r.role}, ${r.dept}. Manager: ${r.manager}. ${r.email}`, 'info')
+  const editEmp = async (r) => {
+    if (!r._live) return toast('This sample row is not saved to the backend yet', 'info')
+    const v = window.prompt(`Status for ${r.name} (Active / Resigned / Terminated / Inactive):`, r.status)
+    if (v == null || !v.trim()) return
+    const res = await patchAt('/hrms/employees', r.id, { status: v.trim() })
+    if (res.ok) { toast('Employee updated'); refreshLive() } else toast(res.error || 'Update failed', 'info')
+  }
   return (
     <div className="hrms-scope">
       <HHead title="Employee Directory" sub="Manage and view all registered team members.">
-        <button className="hbtn" onClick={() => toast('Exporting PDF…')}><Icon name="download" size={14} /> PDF</button>
-        <button className="hbtn" onClick={() => toast('Exporting Excel…')}><Icon name="download" size={14} /> Excel</button>
-        <button className="hbtn pri" onClick={() => toast('Open New Employee')}><Icon name="plus" size={15} color="#fff" /> Add Employee</button>
+        <button className="hbtn" onClick={exportEmp}><Icon name="download" size={14} /> Export</button>
+        <button className="hbtn pri" onClick={() => nav('/hrms/add-employee')}><Icon name="plus" size={15} color="#fff" /> Add Employee</button>
       </HHead>
       <div className="h-tabs">
         {TABS.map(([k, l]) => <button key={k} className={`h-tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}<span className="h-tab-n">{counts[k]}</span></button>)}
@@ -90,9 +140,9 @@ export function HrmsEmployees() {
                   <td><Pill text={r.status} kind={STATUS_KIND[r.status] || 'gray'} /></td>
                   <td style={{ color: 'var(--h-mut)' }}>{r.email}</td>
                   <td><div style={{ display: 'flex', gap: 6 }}>
-                    <button className="hbtn sm" onClick={() => toast('Details')}>Details</button>
-                    <button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button>
-                    <button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Delete', 'info')}>Delete</button>
+                    <button className="hbtn sm" onClick={() => details(r)}>Details</button>
+                    <button className="hbtn sm" onClick={() => editEmp(r)}>Edit</button>
+                    <button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => removeEmp(r)}>Delete</button>
                   </div></td>
                 </tr>
               ))}
@@ -115,10 +165,39 @@ const DEPTS = [
 export function HrmsDepartment() {
   const rows = useLiveRows('/hrms/departments', departmentRows, DEPTS.map(d => ({ name: d[0], manager: d[1], count: d[2], status: d[3] })))
   const [q, setQ, shown] = useSearch(rows, ['name', 'manager'])
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [f, bind, reset] = useForm({ name: '', manager: '', count: '', status: 'Active' })
+  const save = async () => {
+    if (!f.name.trim()) return toast('Department name is required', 'info')
+    setBusy(true)
+    const res = await createAt('/hrms/departments', { name: f.name.trim(), manager: f.manager.trim() || '—', count: Number(f.count) || 0, status: f.status })
+    setBusy(false)
+    if (res.ok) { toast('Department added'); setOpen(false); reset(); refreshLive() } else toast(res.error || 'Could not save', 'info')
+  }
+  const remove = async (r) => {
+    if (!r._id) return toast('This sample row is not saved yet', 'info')
+    if (!window.confirm(`Delete department ${r.name}?`)) return
+    const res = await deleteAt('/hrms/departments', r._id)
+    if (res.ok) { toast('Department deleted'); refreshLive() } else toast(res.error || 'Delete failed', 'info')
+  }
+  const editDept = async (r) => {
+    if (!r._id) return toast('This sample row is not saved yet', 'info')
+    const v = window.prompt(`Department manager for ${r.name}:`, r.manager === '—' ? '' : r.manager)
+    if (v == null) return
+    const res = await patchAt('/hrms/departments', r._id, { manager: v.trim() })
+    if (res.ok) { toast('Department updated'); refreshLive() } else toast(res.error || 'Update failed', 'info')
+  }
   return (
     <div className="hrms-scope">
+      <HDrawer open={open} title="Add Department" onClose={() => setOpen(false)} onSubmit={save} busy={busy}>
+        <HField label="Department Name"><input style={fieldStyle} {...bind('name')} placeholder="e.g. Procurement" /></HField>
+        <HField label="Department Manager"><input style={fieldStyle} {...bind('manager')} placeholder="Manager name" /></HField>
+        <HField label="Headcount"><input style={fieldStyle} type="number" {...bind('count')} placeholder="0" /></HField>
+        <HField label="Status"><select style={fieldStyle} {...bind('status')}><option>Active</option><option>Inactive</option></select></HField>
+      </HDrawer>
       <HHead title="Department Directory" sub="Manage and view all organizational departments.">
-        <button className="hbtn pri" onClick={() => toast('Add Department')}><Icon name="plus" size={15} color="#fff" /> Add Dept</button>
+        <button className="hbtn pri" onClick={() => setOpen(true)}><Icon name="plus" size={15} color="#fff" /> Add Dept</button>
       </HHead>
       <div className="h-toolbar"><div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search departments…" /></div></div>
       <div className="h-table-card"><div className="h-table-wrap">
@@ -131,7 +210,7 @@ export function HrmsDepartment() {
                 <td>{r.manager}</td>
                 <td><Pill text={`${r.count} employees`} kind="blue" /></td>
                 <td><Pill text={r.status} kind="green" /></td>
-                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Delete', 'info')}>Delete</button></div></td>
+                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => editDept(r)}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => remove(r)}>Delete</button></div></td>
               </tr>
             ))}
           </tbody>
@@ -151,10 +230,38 @@ const DESIGS = [
 export function HrmsDesignation() {
   const rows = useLiveRows('/hrms/designations', designationRows, DESIGS.map(d => ({ title: d[0], dept: d[1], count: d[2] })))
   const [q, setQ, shown] = useSearch(rows, ['title', 'dept'])
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [f, bind, reset] = useForm({ title: '', dept: '', count: '' })
+  const save = async () => {
+    if (!f.title.trim()) return toast('Job title is required', 'info')
+    setBusy(true)
+    const res = await createAt('/hrms/designations', { title: f.title.trim(), dept: f.dept.trim() || '—', count: Number(f.count) || 0 })
+    setBusy(false)
+    if (res.ok) { toast('Designation added'); setOpen(false); reset(); refreshLive() } else toast(res.error || 'Could not save', 'info')
+  }
+  const remove = async (r) => {
+    if (!r._id) return toast('This sample row is not saved yet', 'info')
+    if (!window.confirm(`Delete designation ${r.title}?`)) return
+    const res = await deleteAt('/hrms/designations', r._id)
+    if (res.ok) { toast('Designation deleted'); refreshLive() } else toast(res.error || 'Delete failed', 'info')
+  }
+  const editDes = async (r) => {
+    if (!r._id) return toast('This sample row is not saved yet', 'info')
+    const v = window.prompt(`Department for ${r.title}:`, r.dept === '—' ? '' : r.dept)
+    if (v == null) return
+    const res = await patchAt('/hrms/designations', r._id, { dept: v.trim() })
+    if (res.ok) { toast('Designation updated'); refreshLive() } else toast(res.error || 'Update failed', 'info')
+  }
   return (
     <div className="hrms-scope">
+      <HDrawer open={open} title="Add Designation" onClose={() => setOpen(false)} onSubmit={save} busy={busy}>
+        <HField label="Job Title"><input style={fieldStyle} {...bind('title')} placeholder="e.g. Project Engineer" /></HField>
+        <HField label="Department"><input style={fieldStyle} {...bind('dept')} placeholder="e.g. Execution" /></HField>
+        <HField label="Employees"><input style={fieldStyle} type="number" {...bind('count')} placeholder="0" /></HField>
+      </HDrawer>
       <HHead title="Job Designations" sub="Manage roles and job titles across departments.">
-        <button className="hbtn pri" onClick={() => toast('Add Designation')}><Icon name="plus" size={15} color="#fff" /> Add Designation</button>
+        <button className="hbtn pri" onClick={() => setOpen(true)}><Icon name="plus" size={15} color="#fff" /> Add Designation</button>
       </HHead>
       <div className="h-toolbar"><div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search designations…" /></div></div>
       <div className="h-table-card"><div className="h-table-wrap">
@@ -166,7 +273,7 @@ export function HrmsDesignation() {
                 <td style={{ fontWeight: 700 }}>{r.title}</td>
                 <td>{r.dept}</td>
                 <td><Pill text={`${r.count}`} kind="blue" /></td>
-                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Delete', 'info')}>Delete</button></div></td>
+                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => editDes(r)}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => remove(r)}>Delete</button></div></td>
               </tr>
             ))}
           </tbody>
@@ -189,15 +296,26 @@ const ALLOW = {
     ['TA-1115', 'Ranganayagi S', 'Chennai → Bengaluru', '350 km', 5200, 'Pending', 'Pending', 0, 0],
   ],
 }
+const ALLOW_FB = [
+  ...ALLOW.petrol.map(r => ({ reqId: r[0], employee: r[1], route: r[2], distance: r[3], claim: r[4], status: r[5], manager: r[6], approvedAmt: r[7], rejectedAmt: r[8], type: 'petrol' })),
+  ...ALLOW.travel.map(r => ({ reqId: r[0], employee: r[1], route: r[2], distance: r[3], claim: r[4], status: r[5], manager: r[6], approvedAmt: r[7], rejectedAmt: r[8], type: 'travel' })),
+]
 export function HrmsAllowance() {
   const [type, setType] = useState('petrol')
-  const rows = ALLOW[type]
+  const all = useLiveRows('/hrms/allowances', allowanceRows, ALLOW_FB)
+  const rows = all.filter(r => r.type === type)
   const inr = n => '₹' + Number(n).toLocaleString('en-IN')
-  const tot = rows.reduce((s, r) => s + r[4], 0)
-  const appr = rows.reduce((s, r) => s + (r[5] === 'Approved' ? r[7] : 0), 0)
-  const rej = rows.reduce((s, r) => s + (r[5] === 'Rejected' ? r[4] : 0), 0)
-  const pend = rows.reduce((s, r) => s + (r[5] === 'Pending' ? r[4] : 0), 0)
+  const tot = rows.reduce((s, r) => s + (r.claim || 0), 0)
+  const appr = rows.reduce((s, r) => s + (r.status === 'Approved' ? (r.approvedAmt || r.claim || 0) : 0), 0)
+  const rej = rows.reduce((s, r) => s + (r.status === 'Rejected' ? (r.rejectedAmt || r.claim || 0) : 0), 0)
+  const pend = rows.reduce((s, r) => s + (r.status === 'Pending' ? (r.claim || 0) : 0), 0)
   const TILE = [['Total Amount', tot, '#0f172a', '#f8fafc'], ['Approved Amount', appr, '#15803d', '#f0fdf4'], ['Rejected Amount', rej, '#b91c1c', '#fef2f2'], ['Pending Amount', pend, '#d97706', '#fffbeb']]
+  const decide = async (r, decision) => {
+    if (!r._id) return toast('This sample row is not saved to the backend yet', 'info')
+    const res = await postAt(`/hrms/allowances/${r._id}/decision`, { decision })
+    if (res.ok) { toast(decision === 'Approved' ? 'Allowance approved' : 'Allowance rejected', decision === 'Approved' ? 'success' : 'info'); refreshLive() } else toast(res.error || 'Action failed', 'info')
+  }
+  const downloadCsv = () => exportCsv(`allowances-${type}`, ['Request ID', 'Employee', 'Route', 'Distance', 'Claim', 'Approved', 'Rejected', 'Manager', 'Status'], rows.map(r => [r.reqId, r.employee, r.route, r.distance, r.claim, r.approvedAmt, r.rejectedAmt, r.manager, r.status]))
   return (
     <div className="hrms-scope">
       <HHead title="Allowance Approvals" sub="Manage and approve Petrol and Travel allowance requests.">
@@ -219,8 +337,7 @@ export function HrmsAllowance() {
           Filter employee: <select className="h-select" style={{ height: 36 }}><option>All employees</option></select>
         </label>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="hbtn sm" onClick={() => toast('Download PDF')}>Download PDF</button>
-          <button className="hbtn sm" onClick={() => toast('Download Excel')}>Download Excel</button>
+          <button className="hbtn sm" onClick={downloadCsv}>Download CSV</button>
         </div>
       </div>
       <div className="h-table-card"><div className="h-table-wrap">
@@ -228,18 +345,18 @@ export function HrmsAllowance() {
           <thead><tr><th>Request ID</th><th>Employee</th><th>Route (From → To)</th><th>Distance</th><th>Claim</th><th>Approved ₹</th><th>Rejected ₹</th><th>Manager</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i}>
-                <td style={{ fontWeight: 700 }}>{r[0]}</td>
-                <td><Emp name={r[1]} /></td>
-                <td style={{ color: 'var(--h-mut)' }}>{r[2]}</td>
-                <td>{r[3]}</td>
-                <td style={{ fontWeight: 700 }}>{inr(r[4])}</td>
-                <td style={{ color: '#15803d', fontWeight: 600 }}>{r[7] ? inr(r[7]) : '—'}</td>
-                <td style={{ color: '#b91c1c', fontWeight: 600 }}>{r[8] ? inr(r[8]) : '—'}</td>
-                <td><Pill text={r[6]} kind={STATUS_KIND[r[6]] || 'gray'} /></td>
-                <td><Pill text={r[5]} kind={STATUS_KIND[r[5]] || 'gray'} /></td>
-                <td>{r[5] === 'Pending'
-                  ? <div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" style={{ color: '#15803d' }} onClick={() => toast('Approved')}>Approve</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Rejected', 'info')}>Reject</button></div>
+              <tr key={r._id || i}>
+                <td style={{ fontWeight: 700 }}>{r.reqId}</td>
+                <td><Emp name={r.employee} /></td>
+                <td style={{ color: 'var(--h-mut)' }}>{r.route}</td>
+                <td>{r.distance}</td>
+                <td style={{ fontWeight: 700 }}>{inr(r.claim)}</td>
+                <td style={{ color: '#15803d', fontWeight: 600 }}>{r.approvedAmt ? inr(r.approvedAmt) : '—'}</td>
+                <td style={{ color: '#b91c1c', fontWeight: 600 }}>{r.rejectedAmt ? inr(r.rejectedAmt) : '—'}</td>
+                <td><Pill text={r.manager} kind={STATUS_KIND[r.manager] || 'gray'} /></td>
+                <td><Pill text={r.status} kind={STATUS_KIND[r.status] || 'gray'} /></td>
+                <td>{r.status === 'Pending'
+                  ? <div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" style={{ color: '#15803d' }} onClick={() => decide(r, 'Approved')}>Approve</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => decide(r, 'Rejected')}>Reject</button></div>
                   : <span className="h-emp-sub">Finalised</span>}</td>
               </tr>
             ))}
@@ -264,49 +381,68 @@ const PAYSLIP_REQ = [
   ['Monica R', 'TES047', 'November 2026', '02-12-2026'],
   ['Ranganayagi S', 'TES023', 'November 2026', '01-12-2026'],
 ]
+const PAYROLL_FB = PAYROLL.map(r => ({ name: r[0], id: r[1], dept: r[2], sal: r[3], pay: r[4], status: r[5] }))
 export function HrmsPayroll() {
   const inr = n => '₹' + Number(n).toLocaleString('en-IN')
-  const rows = PAYROLL.map(r => ({ name: r[0], id: r[1], dept: r[2], sal: r[3], pay: r[4], status: r[5] }))
+  const rows = useLiveRows('/hrms/payslips', payrollRows, PAYROLL_FB)
   const [q, setQ, shown] = useSearch(rows, ['name', 'id', 'dept'])
+  const [reqs, setReqs] = useState(PAYSLIP_REQ)
   const PK = { Paid: 'green', Processing: 'blue', Pending: 'amber' }
+  const PERIOD = 'December 2026'
+  const generate = async (r) => {
+    const res = await createAt('/hrms/payslips/generate', { name: r[0], employeeId: r[1], period: r[2] || PERIOD, status: 'Paid' })
+    if (res.ok) { toast(`Payslip generated for ${r[0]}`); setReqs(list => list.filter(x => x[1] !== r[1])); refreshLive() } else toast(res.error || 'Could not generate', 'info')
+  }
+  const runPayroll = async () => {
+    const res = await postAt('/hrms/payroll/run', { period: PERIOD })
+    if (res.ok) { toast(`Payroll run — ${res.data?.modified ?? 0} payslip(s) marked Paid`); refreshLive() } else toast(res.error || 'Run failed', 'info')
+  }
+  const editPay = async (r) => {
+    if (!r._id) return toast('This sample row is not saved to the backend yet', 'info')
+    const v = window.prompt(`Payable amount for ${r.name}:`, r.pay)
+    if (v == null) return
+    const res = await patchAt('/hrms/payslips', r._id, { payable: Number(v) || 0 })
+    if (res.ok) { toast('Payable updated'); refreshLive() } else toast(res.error || 'Update failed', 'info')
+  }
+  const exportPayroll = () => exportCsv('payroll-december-2026', ['Employee', 'Emp ID', 'Department', 'Monthly Salary', 'Payable', 'Status'], shown.map(r => [r.name, r.id, r.dept, r.sal, r.pay, r.status]))
   return (
     <div className="hrms-scope">
       <HHead title="Payroll Management" sub="Manage Indian salaries, PF, TDS, and financial distribution.">
-        <button className="hbtn" onClick={() => toast('Export payroll')}><Icon name="download" size={14} /> Export</button>
-        <button className="hbtn pri" onClick={() => toast('Run Payroll')}><Icon name="wallet" size={15} color="#fff" /> Run Payroll</button>
+        <button className="hbtn" onClick={exportPayroll}><Icon name="download" size={14} /> Export</button>
+        <button className="hbtn pri" onClick={runPayroll}><Icon name="wallet" size={15} color="#fff" /> Run Payroll</button>
       </HHead>
-      <div className="card" style={{ padding: 0 }}>
+      {reqs.length > 0 && <div className="card" style={{ padding: 0 }}>
         <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--h-line)' }}>
-          <div className="card-title">Pending Payslip Requests <span className="h-badge amber" style={{ marginLeft: 6 }}>{PAYSLIP_REQ.length}</span></div>
+          <div className="card-title">Pending Payslip Requests <span className="h-badge amber" style={{ marginLeft: 6 }}>{reqs.length}</span></div>
           <div className="card-subtitle">Filed by employees on ERM Mobile / ERM Web for December 2026.</div>
         </div>
         <div className="h-table-wrap">
           <table className="h-table">
             <thead><tr><th>Employee</th><th>Emp ID</th><th>Requested for</th><th>Requested at</th><th>Action</th></tr></thead>
             <tbody>
-              {PAYSLIP_REQ.map((r, i) => (
+              {reqs.map((r, i) => (
                 <tr key={i}>
                   <td><Emp name={r[0]} /></td><td>{r[1]}</td><td>{r[2]}</td><td style={{ color: 'var(--h-mut)' }}>{r[3]}</td>
-                  <td><button className="hbtn sm pri" onClick={() => toast('Generated payslip')}>Generate</button></td>
+                  <td><button className="hbtn sm pri" onClick={() => generate(r)}>Generate</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
       <div className="h-toolbar"><div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search payroll records…" /></div></div>
       <div className="h-table-card"><div className="h-table-wrap">
         <table className="h-table">
           <thead><tr><th>Employee</th><th>Pay Period</th><th>Monthly Salary</th><th>Payable Amount</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             {shown.map((r, i) => (
-              <tr key={i}>
+              <tr key={r._id || i}>
                 <td><Emp name={r.name} sub={`${r.id} · ${r.dept}`} /></td>
                 <td>December 2026</td>
                 <td style={{ fontWeight: 600 }}>{inr(r.sal)}</td>
                 <td style={{ fontWeight: 700, color: '#166534' }}>{inr(r.pay)}</td>
                 <td><Pill text={r.status} kind={PK[r.status]} /></td>
-                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => toast('View payslip')}>Payslip</button><button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button></div></td>
+                <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => exportCsv(`payslip-${r.id}`, ['Employee', 'Emp ID', 'Department', 'Period', 'Monthly Salary', 'Payable', 'Status'], [[r.name, r.id, r.dept, 'December 2026', r.sal, r.pay, r.status]])}>Payslip</button><button className="hbtn sm" onClick={() => editPay(r)}>Edit</button></div></td>
               </tr>
             ))}
           </tbody>
@@ -366,8 +502,7 @@ export function HrmsAttendance() {
   return (
     <div className="hrms-scope">
       <HHead title="Attendance Management" sub="Monitor daily logs, select calendar dates, and manage leave/permission requests.">
-        <button className="hbtn"><Icon name="download" size={14} /> Download PDF</button>
-        <button className="hbtn"><Icon name="download" size={14} /> Download Excel</button>
+        <button className="hbtn" onClick={() => exportCsv('attendance', ['Emp ID', 'Name', 'Role', 'Department', 'Check In', 'Check Out', 'Work Hours', 'Status'], shown.map(r => [r.id, r.name, r.role, r.dept, r.in, r.out, r.hrs, r.status]))}><Icon name="download" size={14} /> Export</button>
       </HHead>
       <div className="stats-row" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
         {CARDS.map(([l, v, c, ic]) => (
@@ -477,14 +612,27 @@ const APPROVE = {
     ['Monica R', 'Web Developer', 'Permission', '2 hrs', '22-12-2026', 'Doctor visit (3–5)', 'Pending', 'Pending'],
   ],
 }
+// static fallback shaped like the live leaveRows adapter output
+const APPROVE_FB = [
+  ...APPROVE.leave.map(r => ({ name: r[0], role: r[1], type: r[2], duration: r[3], range: r[4], reason: r[5], manager: r[6], status: r[7], kind: 'leave' })),
+  ...APPROVE.permission.map(r => ({ name: r[0], role: r[1], type: r[2], duration: r[3], range: r[4], reason: r[5], manager: r[6], status: r[7], kind: 'permission' })),
+]
 export function HrmsApprovals() {
   const [tab, setTab] = useState('leave')
-  const rows = APPROVE[tab]
+  const all = useLiveRows('/hrms/leave-requests', leaveRows, APPROVE_FB)
+  const rows = all.filter(r => r.kind === tab)
+  const leaveN = all.filter(r => r.kind === 'leave').length
+  const permN = all.filter(r => r.kind === 'permission').length
+  const decide = async (r, decision) => {
+    if (!r._id) return toast('This sample row is not saved to the backend yet', 'info')
+    const res = await postAt(`/hrms/leave-requests/${r._id}/decision`, { decision })
+    if (res.ok) { toast(decision === 'Approved' ? 'Leave approved' : 'Leave rejected', decision === 'Approved' ? 'success' : 'info'); refreshLive() } else toast(res.error || 'Action failed', 'info')
+  }
   return (
     <div className="hrms-scope">
       <HHead title="Leave & Permission Requests" sub="Manage and track employee leave and permission requests." />
       <div className="stats-row" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', maxWidth: 560 }}>
-        {[['leave', 'Leave Requests', APPROVE.leave.length, '#f59e0b', '#fffbeb', 'sun'], ['permission', 'Permission Requests', APPROVE.permission.length, '#8b5cf6', '#f5f3ff', 'clock']].map(([k, l, n, c, bg, ic]) => (
+        {[['leave', 'Leave Requests', leaveN, '#f59e0b', '#fffbeb', 'sun'], ['permission', 'Permission Requests', permN, '#8b5cf6', '#f5f3ff', 'clock']].map(([k, l, n, c, bg, ic]) => (
           <div key={k} className="stat-card clk" onClick={() => setTab(k)} style={{ outline: tab === k ? `2px solid ${c}` : 'none' }}>
             <div className="stat-card-top"><div className="stat-icon-wrap" style={{ background: bg }}><Icon name={ic} size={20} color={c} /></div></div>
             <div><div className="stat-value">{n}</div><div className="stat-label">{l}</div><div className="stat-sub">pending review</div></div>
@@ -499,18 +647,23 @@ export function HrmsApprovals() {
           <table className="h-table">
             <thead><tr><th>Employee</th><th>Type</th><th>Duration</th><th>Date Range</th><th>Reason</th><th>Manager</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  <td><Emp name={r[0]} sub={r[1]} /></td>
-                  <td><Pill text={r[2]} kind={tab === 'leave' ? 'amber' : 'violet'} /></td>
-                  <td style={{ fontWeight: 600 }}>{r[3]}</td>
-                  <td>{r[4]}</td>
-                  <td style={{ color: 'var(--h-mut)' }}>{r[5]}</td>
-                  <td><Pill text={r[6]} kind={STATUS_KIND[r[6]] || 'gray'} /></td>
-                  <td><Pill text={r[7]} kind={STATUS_KIND[r[7]] || 'gray'} /></td>
-                  <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" style={{ color: '#15803d' }} onClick={() => toast('Approved')}>Approve</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Rejected', 'info')}>Reject</button></div></td>
-                </tr>
-              ))}
+              {rows.map((r, i) => {
+                const pending = /pending|requested/i.test(r.status)
+                return (
+                  <tr key={i}>
+                    <td><Emp name={r.name} sub={r.role} /></td>
+                    <td><Pill text={r.type} kind={tab === 'leave' ? 'amber' : 'violet'} /></td>
+                    <td style={{ fontWeight: 600 }}>{r.duration}</td>
+                    <td>{r.range}</td>
+                    <td style={{ color: 'var(--h-mut)' }}>{r.reason}</td>
+                    <td><Pill text={r.manager} kind={STATUS_KIND[r.manager] || 'gray'} /></td>
+                    <td><Pill text={r.status} kind={STATUS_KIND[r.status] || 'gray'} /></td>
+                    <td>{pending
+                      ? <div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" style={{ color: '#15803d' }} onClick={() => decide(r, 'Approved')}>Approve</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => decide(r, 'Rejected')}>Reject</button></div>
+                      : <span className="h-emp-sub">Finalised</span>}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -530,14 +683,43 @@ const ASSETS = [
 ]
 const ASSET_ICON = { Laptop: ['build', '#4299e1', '#ebf4fd'], 'ID Card': ['id', '#4caa17', '#f1f9ee'], Monitor: ['grid', '#6366f1', '#eef2ff'], 'Mobile with SIM': ['receipt', '#c2410c', '#fff7ed'], 'SIM Card': ['receipt', '#c2410c', '#fff7ed'] }
 export function HrmsAssets() {
-  const rows = ASSETS.map(a => ({ name: a[0], id: a[1], type: a[2], serial: a[3], emp: a[4], status: a[5] }))
+  const FB = ASSETS.map(a => ({ name: a[0], id: a[1], type: a[2], serial: a[3], emp: a[4], status: a[5] }))
+  const rows = useLiveRows('/hrms/assets', assetRows, FB)
   const [q, setQ, shown] = useSearch(rows, ['name', 'id', 'serial', 'emp'])
   const total = rows.length, assigned = rows.filter(r => r.status === 'Assigned').length
   const TILE = [['Total Assets', total, '#1d4ed8', '#eff6ff', 'cube'], ['Assigned', assigned, '#15803d', '#f0fdf4', 'checkcircle'], ['Available', total - assigned, '#d97706', '#fffbeb', 'box']]
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [edit, setEdit] = useState(null)   // the row being edited (has _id) or null for create
+  const [f, bind, reset, setF] = useForm({ name: '', type: 'Laptop', serial: '', emp: '', status: 'Available' })
+  const openAdd = () => { setEdit(null); reset(); setOpen(true) }
+  const openEdit = (r) => { setEdit(r); setF({ name: r.name, type: r.type, serial: r.serial === '—' ? '' : r.serial, emp: r.emp === '—' ? '' : r.emp, status: r.status }); setOpen(true) }
+  const save = async () => {
+    if (!f.name.trim()) return toast('Asset name is required', 'info')
+    setBusy(true)
+    const body = { name: f.name.trim(), type: f.type, serial: f.serial.trim() || '—', emp: f.emp.trim() || '—', status: f.emp.trim() ? 'Assigned' : (f.status || 'Available') }
+    const res = edit && edit._id ? await patchAt('/hrms/assets', edit._id, body) : await createAt('/hrms/assets', body)
+    setBusy(false)
+    if (res.ok) { toast(edit ? 'Asset updated' : 'Asset added'); setOpen(false); reset(); refreshLive() } else toast(res.error || 'Could not save', 'info')
+  }
+  const remove = async (r) => {
+    if (!r._id) return toast('This sample row is not saved yet', 'info')
+    if (!window.confirm(`Delete asset ${r.name}?`)) return
+    const res = await deleteAt('/hrms/assets', r._id)
+    if (res.ok) { toast('Asset deleted'); refreshLive() } else toast(res.error || 'Delete failed', 'info')
+  }
   return (
     <div className="hrms-scope">
+      <HDrawer open={open} title={edit ? 'Edit Asset' : 'Add Asset'} onClose={() => setOpen(false)} onSubmit={save} busy={busy} submitLabel={edit ? 'Update' : 'Save'}>
+        <HField label="Asset Name"><input style={fieldStyle} {...bind('name')} placeholder='e.g. MacBook Pro 14"' /></HField>
+        <HField label="Type"><select style={fieldStyle} {...bind('type')}><option>Laptop</option><option>Monitor</option><option>ID Card</option><option>Mobile with SIM</option><option>SIM Card</option><option>Other</option></select></HField>
+        <HField label="Serial No"><input style={fieldStyle} {...bind('serial')} placeholder="Serial number" /></HField>
+        <HField label="Assigned To"><input style={fieldStyle} {...bind('emp')} placeholder="Employee name (leave blank if available)" /></HField>
+        <HField label="Status"><select style={fieldStyle} {...bind('status')}><option>Available</option><option>Assigned</option><option>In Repair</option><option>Retired</option></select></HField>
+      </HDrawer>
       <HHead title="Company Assets" sub="Track IT equipment and ID cards assigned to employees.">
-        <button className="hbtn pri" onClick={() => toast('Add Asset')}><Icon name="plus" size={15} color="#fff" /> Add Asset</button>
+        <button className="hbtn" onClick={() => exportCsv('company-assets', ['Asset', 'Asset ID', 'Type', 'Serial No', 'Assigned To', 'Status'], shown.map(r => [r.name, r.id, r.type, r.serial, r.emp, r.status]))}><Icon name="download" size={14} /> Export</button>
+        <button className="hbtn pri" onClick={openAdd}><Icon name="plus" size={15} color="#fff" /> Add Asset</button>
       </HHead>
       <div className="stats-row" style={{ gridTemplateColumns: 'repeat(3,1fr)', maxWidth: 680 }}>
         {TILE.map(([l, v, c, bg, ic]) => (
@@ -557,7 +739,7 @@ export function HrmsAssets() {
                   <td>{r.type}</td><td style={{ color: 'var(--h-mut)' }}>{r.serial}</td>
                   <td>{r.emp === '—' ? <span className="h-emp-sub">Unassigned</span> : r.emp}</td>
                   <td><Pill text={r.status} kind={r.status === 'Assigned' ? 'green' : 'amber'} /></td>
-                  <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => toast('Edit')}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => toast('Delete', 'info')}>Delete</button></div></td>
+                  <td><div style={{ display: 'flex', gap: 6 }}><button className="hbtn sm" onClick={() => openEdit(r)}>Edit</button><button className="hbtn sm" style={{ color: '#dc2626' }} onClick={() => remove(r)}>Delete</button></div></td>
                 </tr>
               )
             })}
@@ -582,10 +764,27 @@ export function HrmsAnnouncements() {
   const cats = ['All', ...Array.from(new Set(rows.map(a => a[1])))]
   let shown = cat === 'All' ? rows : rows.filter(a => a[1] === cat)
   if (q.trim()) shown = shown.filter(a => (a[0] + a[3]).toLowerCase().includes(q.toLowerCase()))
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [f, bind, reset] = useForm({ title: '', category: 'General', priority: 'Low', description: '', postedBy: 'HR' })
+  const save = async () => {
+    if (!f.title.trim() || !f.description.trim()) return toast('Title and message are required', 'info')
+    setBusy(true)
+    const res = await createAt('/hrms/announcements', { title: f.title.trim(), category: f.category, priority: f.priority, description: f.description.trim(), postedBy: f.postedBy.trim() || 'HR', publishDate: new Date().toISOString() })
+    setBusy(false)
+    if (res.ok) { toast('Announcement posted'); setOpen(false); reset(); refreshLive() } else toast(res.error || 'Could not save', 'info')
+  }
   return (
     <div className="hrms-scope">
+      <HDrawer open={open} title="New Announcement" onClose={() => setOpen(false)} onSubmit={save} busy={busy} submitLabel="Post">
+        <HField label="Title"><input style={fieldStyle} {...bind('title')} placeholder="Announcement title" /></HField>
+        <HField label="Category"><select style={fieldStyle} {...bind('category')}><option>General</option><option>HR</option><option>Event</option><option>IT</option><option>Finance</option></select></HField>
+        <HField label="Priority"><select style={fieldStyle} {...bind('priority')}><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></HField>
+        <HField label="Message"><textarea style={{ ...fieldStyle, height: 110, padding: 12, resize: 'vertical' }} {...bind('description')} placeholder="Write the announcement…" /></HField>
+        <HField label="Posted By"><input style={fieldStyle} {...bind('postedBy')} placeholder="Your name" /></HField>
+      </HDrawer>
       <HHead title="Company Announcements" sub="Stay updated with the latest news and updates across the organization.">
-        <button className="hbtn pri" onClick={() => toast('New Announcement')}><Icon name="plus" size={15} color="#fff" /> New Announcement</button>
+        <button className="hbtn pri" onClick={() => setOpen(true)}><Icon name="plus" size={15} color="#fff" /> New Announcement</button>
       </HHead>
       <div className="h-toolbar">
         <div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search announcements…" /></div>
@@ -620,17 +819,26 @@ const COMPLAINTS = [
   ['TES050', 'Jemini Kannan S', 'Request for ergonomic chair', 'Low', '15-12-2026', 'Resolved'],
   ['TES012', 'Thariq Ahamed', 'Parking allocation issue', 'Medium', '12-12-2026', 'Open'],
 ]
+const COMPLAINT_FB = COMPLAINTS.map(c => ({ id: c[0], name: c[1], subject: c[2], pri: c[3], date: c[4], status: c[5] }))
 export function HrmsComplaint() {
-  const rows = COMPLAINTS.map(c => ({ id: c[0], name: c[1], subject: c[2], pri: c[3], date: c[4], status: c[5] }))
+  const rows = useLiveRows('/hrms/complaints', complaintRows, COMPLAINT_FB)
   const [pri, setPri] = useState('')
   const [q, setQ] = useState('')
   let shown = rows
   if (pri) shown = shown.filter(r => r.pri === pri)
   if (q.trim()) shown = shown.filter(r => (r.name + r.subject).toLowerCase().includes(q.toLowerCase()))
   const SK = { Open: 'red', 'In Progress': 'amber', Resolved: 'green' }
+  const setStatus = async (r, status) => {
+    if (!r._id) return toast('This sample row is not saved to the backend yet', 'info')
+    const res = await postAt(`/hrms/complaints/${r._id}/status`, { status })
+    if (res.ok) { toast(`Marked ${status}`); refreshLive() } else toast(res.error || 'Could not update', 'info')
+  }
+  const view = (r) => toast(`${r.subject} — ${r.pri} priority · ${r.status}`, 'info')
   return (
     <div className="hrms-scope">
-      <HHead title="Employee Feedback & Complaints" sub="Review and manage issues raised by the team." />
+      <HHead title="Employee Feedback & Complaints" sub="Review and manage issues raised by the team.">
+        <button className="hbtn" onClick={() => exportCsv('complaints', ['Emp ID', 'Employee', 'Subject', 'Priority', 'Date', 'Status'], shown.map(r => [r.id, r.name, r.subject, r.pri, r.date, r.status]))}><Icon name="download" size={14} /> Export</button>
+      </HHead>
       <div className="h-toolbar">
         <div className="h-search"><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search feedback…" /></div>
         <select className="h-select" value={pri} onChange={e => setPri(e.target.value)}><option value="">All Priorities</option><option>Low</option><option>Medium</option><option>High</option></select>
@@ -640,14 +848,17 @@ export function HrmsComplaint() {
           <thead><tr><th>Emp ID</th><th>Employee</th><th>Subject</th><th>Priority</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             {shown.map((r, i) => (
-              <tr key={i}>
+              <tr key={r._id || i}>
                 <td style={{ fontWeight: 700 }}>{r.id}</td>
                 <td><Emp name={r.name} /></td>
                 <td>{r.subject}</td>
                 <td><Pill text={r.pri} kind={PRI_KIND[r.pri]} /></td>
                 <td style={{ color: 'var(--h-mut)' }}>{r.date}</td>
                 <td><Pill text={r.status} kind={SK[r.status]} /></td>
-                <td><button className="hbtn sm" onClick={() => toast('View complaint')}>View</button></td>
+                <td><div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button className="hbtn sm" onClick={() => view(r)}>View</button>
+                  <select className="h-select" style={{ height: 32 }} value={r.status} onChange={e => setStatus(r, e.target.value)}><option>Open</option><option>In Progress</option><option>Resolved</option></select>
+                </div></td>
               </tr>
             ))}
           </tbody>
@@ -669,7 +880,7 @@ export function HrmsReports() {
   return (
     <div className="hrms-scope">
       <HHead title="Reports Center" sub="Generate full calendar date-based HR reports.">
-        <button className="hbtn pri" onClick={() => toast('Generating PDF…')}><Icon name="download" size={14} color="#fff" /> Export PDF</button>
+        <button className="hbtn pri" onClick={() => exportCsv(`${active[0]}-report`, ['Metric', 'Value'], SUMMARY.map(s => [s[0], s[1]]))}><Icon name="download" size={14} color="#fff" /> Export</button>
       </HHead>
       <div style={{ display: 'grid', gridTemplateColumns: '240px minmax(0,1fr)', gap: 24, alignItems: 'start' }} className="h-reports">
         <div className="card" style={{ padding: 8, alignSelf: 'start' }}>
@@ -720,6 +931,17 @@ export function HrmsReports() {
 export function HrmsSettings() {
   const [sec, setSec] = useState('notifications')
   const [notif, setNotif] = useState({ email: true, inApp: true, announcement: true, sms: false })
+  const [pw, setPw] = useState({ cur: '', nw: '', cf: '' })
+  const [busy, setBusy] = useState(false)
+  const changePassword = async () => {
+    if (!pw.cur) return toast('Enter your current password', 'info')
+    if ((pw.nw || '').length < 6) return toast('New password must be at least 6 characters', 'info')
+    if (pw.nw !== pw.cf) return toast('New passwords do not match', 'info')
+    setBusy(true)
+    try { await api.post('/auth/change-password', { currentPassword: pw.cur, newPassword: pw.nw }); toast('Password updated'); setPw({ cur: '', nw: '', cf: '' }) }
+    catch (e) { toast(e.message || 'Could not update password', 'info') }
+    setBusy(false)
+  }
   const NAV = [['notifications', 'Notifications', 'bell'], ['security', 'Security & Privacy', 'shield']]
   const NOTIF = [['email', 'Email Notifications', 'Daily digests and priority alerts via email.'], ['inApp', 'In-App Notifications', 'Notification bell in the top bar.'], ['announcement', 'Announcement Notifications', 'Alert me when HR posts a new announcement.'], ['sms', 'SMS Alerts', 'Critical alerts sent to your phone.']]
   return (
@@ -745,16 +967,16 @@ export function HrmsSettings() {
                 </span>
               </div>
             ))}
-            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={() => toast('Settings saved')}><Icon name="check" size={14} color="#fff" /> Save Changes</button>
+            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={() => { try { localStorage.setItem('hrms-notif-prefs', JSON.stringify(notif)) } catch { /* noop */ } toast('Settings saved') }}><Icon name="check" size={14} color="#fff" /> Save Changes</button>
           </>}
           {sec === 'security' && <>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 24 }}>Security Settings</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 440 }}>
-              <div className="h-field"><label>Current Password</label><input type="password" placeholder="••••••••" /></div>
-              <div className="h-field"><label>New Password</label><input type="password" placeholder="At least 6 characters" /></div>
-              <div className="h-field"><label>Confirm New Password</label><input type="password" placeholder="Re-enter new password" /></div>
+              <div className="h-field"><label>Current Password</label><input type="password" placeholder="••••••••" value={pw.cur} onChange={e => setPw(s => ({ ...s, cur: e.target.value }))} /></div>
+              <div className="h-field"><label>New Password</label><input type="password" placeholder="At least 6 characters" value={pw.nw} onChange={e => setPw(s => ({ ...s, nw: e.target.value }))} /></div>
+              <div className="h-field"><label>Confirm New Password</label><input type="password" placeholder="Re-enter new password" value={pw.cf} onChange={e => setPw(s => ({ ...s, cf: e.target.value }))} /></div>
             </div>
-            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={() => toast('Password updated')}><Icon name="lock" size={14} color="#fff" /> Update Password</button>
+            <button className="hbtn pri" style={{ marginTop: 22 }} onClick={changePassword} disabled={busy}><Icon name="lock" size={14} color="#fff" /> {busy ? 'Updating…' : 'Update Password'}</button>
           </>}
         </div>
       </div>
@@ -765,13 +987,33 @@ export function HrmsSettings() {
 /* ===== NEW EMPLOYEE (stepper) ===== */
 const STEPS = [['User Information', 'id'], ['Employment Information', 'wallet'], ['Education Information', 'doc'], ['Submit', 'check']]
 export function HrmsNewEmployee() {
+  const nav = useNavigate()
   const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [v, setV] = useState({})
   const F = ({ label, req, type = 'text', ph, span, opts }) => (
     <div className={`h-field ${span === 2 ? 'wide' : ''}`}>
       <label>{req && <span className="req">*</span>}{label}</label>
-      {opts ? <select>{opts.map(o => <option key={o}>{o}</option>)}</select> : <input type={type} placeholder={ph} />}
+      {opts
+        ? <select value={v[label] ?? ''} onChange={e => setV(s => ({ ...s, [label]: e.target.value }))}>{opts.map(o => <option key={o} value={o === 'Select' ? '' : o}>{o}</option>)}</select>
+        : <input type={type} placeholder={ph} value={v[label] ?? ''} onChange={e => setV(s => ({ ...s, [label]: e.target.value }))} />}
     </div>
   )
+  const create = async () => {
+    if (!v['First Name'] || !v['Last Name'] || !v['Email']) { setStep(0); return toast('First name, last name and email are required', 'info') }
+    setBusy(true)
+    const res = await createAt('/hrms/employees', {
+      firstName: v['First Name'], lastName: v['Last Name'], fullName: `${v['First Name']} ${v['Last Name']}`.trim(),
+      username: v['Username'], email: v['Email'], phone: v['Phone'], dob: v['Date of Birth'], gender: v['Gender'], bloodGroup: v['Blood Group'],
+      street: v['Street'], city: v['City'], state: v['State'], employeeId: v['Employee ID'] || undefined,
+      departmentName: v['Department'], designationTitle: v['Designation'], assignedTo: v['Manager'], dateOfJoining: v['Joining Date'],
+      salary: Number(v['Monthly Salary']) || 0, employmentType: v['Employment Type'], workLocation: v['Work Location'],
+      institution: v['University'], specialization: v['Field of Study'], qualification: v['Degree'], yearOfPassing: v['Year of Passing'],
+      pfNumber: v['PF Account Number'], uan: v['UAN'], status: 'Active',
+    })
+    setBusy(false)
+    if (res.ok) { toast('Employee created'); refreshLive(); nav('/hrms/employees') } else toast(res.error || 'Could not create', 'info')
+  }
   return (
     <div className="hrms-scope">
       <HHead title="Add New Employee" sub="Register a new team member in the HRMS directory." />
@@ -815,7 +1057,7 @@ export function HrmsNewEmployee() {
             <button className="hbtn" disabled={step === 0} onClick={() => setStep(s => s - 1)}>Back</button>
             {step < 3
               ? <button className="hbtn pri" onClick={() => setStep(s => s + 1)}>Next <Icon name="chev" size={14} color="#fff" /></button>
-              : <button className="hbtn pri" onClick={() => toast('Employee created')}><Icon name="check" size={14} color="#fff" /> Create Employee</button>}
+              : <button className="hbtn pri" onClick={create} disabled={busy}>{busy ? 'Creating…' : <><Icon name="check" size={14} color="#fff" /> Create Employee</>}</button>}
           </div>
         </div>
       </div>
@@ -835,7 +1077,7 @@ export function HrmsLiveTracking() {
   return (
     <div className="hrms-scope">
       <HHead title="Live Tracking" sub="Real-time location of field staff · auto-refreshes every 30s">
-        <button className="hbtn" onClick={() => toast('Refreshed', 'info')}><Icon name="refresh" size={14} /> Refresh</button>
+        <button className="hbtn" onClick={() => { refreshLive(); toast('Refreshed', 'info') }}><Icon name="refresh" size={14} /> Refresh</button>
       </HHead>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 340px', gap: 16, alignItems: 'start' }} className="h-track">
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/procurement.css'
-import { useLiveRows } from '../live/useLive.js'
+import { useLiveRows, refreshLive } from '../live/useLive.js'
 import { vendorsRows, fabricatorsRows, projectsRows, poRows, materialRows, challanRows, clientPayRows, vendorPayRows } from '../live/procurement.js'
+import { createAt, deleteAt, postAt } from '../lib/crudApi.js'
+import { exportCsv } from '../lib/exportCsv.js'
 
 const inr = n => '₹' + Number(n).toLocaleString('en-IN')
+const money = (v) => Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')) || 0
 function Scope({ children }) { return <div className="proc-scope">{children}</div> }
 function Toolbar({ title, chip, children }) {
   return <div className="toolbar"><h2>{title}{chip}</h2><div className="right">{children}</div></div>
@@ -15,12 +18,31 @@ function Pill({ text, k }) { return <span className={`pill ${k}`}>{text}</span> 
 const VK = { Ongoing: 'p-ok', Active: 'p-ok', Approved: 'p-ok', Received: 'p-ok', Completed: 'p-ok', Paid: 'p-ok', Accepted: 'p-ok',
   Pending: 'p-warn', 'Pending Approval': 'p-warn', Partial: 'p-warn', 'PO Created': 'p-warn', Submitted: 'p-warn',
   Overdue: 'p-bad', Rejected: 'p-bad', Cancelled: 'p-bad', Inactive: 'p-mute', Closed: 'p-mute' }
-function Acts({ items = ['eye', 'pencil', 'trash'] }) {
-  return <span className="iacts">{items.map(a => <button key={a} className={`iact ${a === 'trash' ? 'danger' : ''}`} onClick={() => toast(a === 'trash' ? 'Deleted' : a === 'pencil' ? 'Edit' : 'View')}><Icon name={a} size={14} /></button>)}</span>
+// Controlled-form helper: bind(key) spreads value+onChange onto any input/select.
+function useForm(init = {}) {
+  const [f, setF] = useState(init)
+  const set = (k, v) => setF(s => ({ ...s, [k]: v }))
+  const bind = (k) => ({ value: f[k] ?? '', onChange: e => set(k, e.target ? e.target.value : e) })
+  return { f, set, bind, reset: () => setF(init) }
+}
+// Delete a record through the backend, then refresh the live list.
+async function removeRow(path, id) {
+  if (!id) { toast('Deleted'); return }
+  const res = await deleteAt(path, id)
+  if (res.ok) { toast('Deleted', 'info'); refreshLive() } else toast(`Could not delete: ${res.error}`, 'error')
+}
+function Acts({ items = ['eye', 'pencil', 'trash'], onDelete, onView, onEdit }) {
+  const handler = (a) => {
+    if (a === 'trash') return onDelete ? onDelete() : toast('Deleted')
+    if (a === 'pencil') return onEdit ? onEdit() : toast('Edit')
+    return onView ? onView() : toast('View')
+  }
+  return <span className="iacts">{items.map(a => <button key={a} className={`iact ${a === 'trash' ? 'danger' : ''}`} onClick={() => handler(a)}><Icon name={a} size={14} /></button>)}</span>
 }
 function Search({ ph }) { const [q, setQ] = useState(''); return <input className="search" value={q} onChange={e => setQ(e.target.value)} placeholder={ph} /> }
 function Field({ label, full, children }) { return <label className={`fld ${full ? 'full' : ''}`}>{label}{children}</label> }
-function Drawer({ title, hint, onClose, submitLabel = 'Save changes', children }) {
+function Drawer({ title, hint, onClose, submitLabel = 'Save changes', onSubmit, busy, children }) {
+  const submit = onSubmit || (() => { toast('Saved successfully'); onClose() })
   return (
     <div className="p-scrim" onMouseDown={e => { if (e.target.classList.contains('p-scrim')) onClose() }}>
       <div className="p-drawer" role="dialog" aria-modal="true">
@@ -31,7 +53,7 @@ function Drawer({ title, hint, onClose, submitLabel = 'Save changes', children }
           <div />
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn" onClick={onClose}>Cancel</button>
-            <button className="btn primary" onClick={() => { toast('Saved successfully'); onClose() }}>{submitLabel}</button>
+            <button className="btn primary" disabled={busy} onClick={submit}>{busy ? 'Saving…' : submitLabel}</button>
           </div>
         </div>
       </div>
@@ -104,21 +126,34 @@ const VEN_STATUS = ['Ongoing', 'Inactive', 'Closed']
 const VEN_TERMS = ['Advance', '15 days', '30 days', '45 days', '60 days']
 export function ProcVendors() {
   const [add, setAdd] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { f, bind, reset } = useForm({ status: 'Ongoing', terms: '30 days' })
   const rows = useLiveRows('/procurement/vendors?type=Supplier', vendorsRows, VENDORS)
+  async function save() {
+    if (!f.name) { toast('Vendor name is required', 'error'); return }
+    setBusy(true)
+    const res = await createAt('/procurement/vendors', {
+      vid: f.vid || undefined, name: f.name, contact: f.contact, mobile: f.mobile, email: f.email,
+      address: f.address, gst: f.gst, material: f.material, creditLimit: money(f.creditLimit),
+      terms: f.terms, status: f.status, type: 'Supplier',
+    })
+    setBusy(false)
+    if (res.ok) { toast('Vendor added'); reset(); setAdd(false); refreshLive() } else toast(`Could not save: ${res.error}`, 'error')
+  }
   return (
     <Scope>
-      {add && <Drawer title="Add Vendor" hint="Fields marked * are required. Outstanding and available credit are calculated from purchase orders." submitLabel="Add Vendor" onClose={() => setAdd(false)}>
-        <Field label="Vendor ID *"><input placeholder="e.g. VEN-051" /></Field>
-        <Field label="Status"><select>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
-        <Field label="Vendor Name *" full><input placeholder="Company name" /></Field>
-        <Field label="Contact Person"><input /></Field>
-        <Field label="Mobile Number"><input inputMode="tel" placeholder="10-digit mobile" /></Field>
-        <Field label="Email" full><input type="email" /></Field>
-        <Field label="Address" full><input /></Field>
-        <Field label="GST Number"><input maxLength={15} style={{ textTransform: 'uppercase' }} placeholder="15-character GSTIN" /></Field>
-        <Field label="Material / Service"><input placeholder="Enter material / service" /></Field>
-        <Field label="Credit Limit (₹)"><input type="number" min="0" step="1000" /></Field>
-        <Field label="Payment Terms"><select>{VEN_TERMS.map(t => <option key={t}>{t}</option>)}</select></Field>
+      {add && <Drawer title="Add Vendor" hint="Fields marked * are required. Outstanding and available credit are calculated from purchase orders." submitLabel="Add Vendor" busy={busy} onSubmit={save} onClose={() => setAdd(false)}>
+        <Field label="Vendor ID"><input {...bind('vid')} placeholder="auto (VEN-…) if blank" /></Field>
+        <Field label="Status"><select {...bind('status')}>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Vendor Name *" full><input {...bind('name')} placeholder="Company name" /></Field>
+        <Field label="Contact Person"><input {...bind('contact')} /></Field>
+        <Field label="Mobile Number"><input {...bind('mobile')} inputMode="tel" placeholder="10-digit mobile" /></Field>
+        <Field label="Email" full><input {...bind('email')} type="email" /></Field>
+        <Field label="Address" full><input {...bind('address')} /></Field>
+        <Field label="GST Number"><input {...bind('gst')} maxLength={15} style={{ textTransform: 'uppercase' }} placeholder="15-character GSTIN" /></Field>
+        <Field label="Material / Service"><input {...bind('material')} placeholder="Enter material / service" /></Field>
+        <Field label="Credit Limit (₹)"><input {...bind('creditLimit')} type="number" min="0" step="1000" /></Field>
+        <Field label="Payment Terms"><select {...bind('terms')}>{VEN_TERMS.map(t => <option key={t}>{t}</option>)}</select></Field>
       </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="vendor" size={16} /></span><div className="l">Total Vendors</div><div className="v">50</div></div>
@@ -133,7 +168,7 @@ export function ProcVendors() {
             <tr key={i} className="row-click">
               <td className="id">{v[0]}</td><td style={{ fontWeight: 600 }}>{v[1]}</td><td>{v[2]}</td><td className="id">{v[3]}</td>
               <td className="sub">{v[4]}</td><td className="id">{v[5]}</td><td>{v[6]}</td><td className="num">{v[7]}</td><td>{v[8]}</td>
-              <td><Pill text={v[9]} k={VK[v[9]]} /></td><td><Acts /></td>
+              <td><Pill text={v[9]} k={VK[v[9]]} /></td><td><Acts onDelete={() => removeRow('/procurement/vendors', v[0])} /></td>
             </tr>
           ))}
         </tbody>
@@ -151,17 +186,29 @@ const FABS = [
 ]
 export function ProcFabricators() {
   const [add, setAdd] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { f, bind, reset } = useForm({ status: 'Ongoing' })
   const rows = useLiveRows('/procurement/vendors?type=Fabricator', fabricatorsRows, FABS)
+  async function save() {
+    if (!f.name) { toast('Fabricator name is required', 'error'); return }
+    setBusy(true)
+    const res = await createAt('/procurement/vendors', {
+      vid: f.vid || undefined, name: f.name, contact: f.contact, mobile: f.mobile,
+      address: f.address, material: f.material, status: f.status, type: 'Fabricator',
+    })
+    setBusy(false)
+    if (res.ok) { toast('Fabricator added'); reset(); setAdd(false); refreshLive() } else toast(`Could not save: ${res.error}`, 'error')
+  }
   return (
     <Scope>
-      {add && <Drawer title="Add Fabricator" hint="Fields marked * are required." submitLabel="Add Fabricator" onClose={() => setAdd(false)}>
-        <Field label="Fabricator ID *"><input placeholder="e.g. FAB-013" /></Field>
-        <Field label="Status"><select>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
-        <Field label="Fabricator Name *" full><input placeholder="Company name" /></Field>
-        <Field label="Contact Person"><input /></Field>
-        <Field label="Mobile Number"><input inputMode="tel" placeholder="10-digit mobile" /></Field>
-        <Field label="Address" full><input /></Field>
-        <Field label="Service"><input placeholder="Enter service" /></Field>
+      {add && <Drawer title="Add Fabricator" hint="Fields marked * are required." submitLabel="Add Fabricator" busy={busy} onSubmit={save} onClose={() => setAdd(false)}>
+        <Field label="Fabricator ID"><input {...bind('vid')} placeholder="auto (FAB-…) if blank" /></Field>
+        <Field label="Status"><select {...bind('status')}>{VEN_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Fabricator Name *" full><input {...bind('name')} placeholder="Company name" /></Field>
+        <Field label="Contact Person"><input {...bind('contact')} /></Field>
+        <Field label="Mobile Number"><input {...bind('mobile')} inputMode="tel" placeholder="10-digit mobile" /></Field>
+        <Field label="Address" full><input {...bind('address')} /></Field>
+        <Field label="Service"><input {...bind('material')} placeholder="Enter service" /></Field>
       </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="wrench" size={16} /></span><div className="l">Total Fabricators</div><div className="v">12</div></div>
@@ -174,7 +221,7 @@ export function ProcFabricators() {
           {rows.map((v, i) => (
             <tr key={i} className="row-click">
               <td className="id">{v[0]}</td><td style={{ fontWeight: 600 }}>{v[1]}</td><td>{v[2]}</td><td className="id">{v[3]}</td><td>{v[4]}</td>
-              <td><Pill text={v[5]} k={VK[v[5]]} /></td><td><Acts /></td>
+              <td><Pill text={v[5]} k={VK[v[5]]} /></td><td><Acts onDelete={() => removeRow('/procurement/vendors', v[0])} /></td>
             </tr>
           ))}
         </tbody>
@@ -195,25 +242,39 @@ const PRJ_STATUS = ['Ongoing', 'On Hold', 'Completed', 'Cancelled']
 const PRJ_TYPE = ['PEB', 'Tensile', 'G+4', 'Facade', 'Warehouse', 'Other']
 export function ProcProjects() {
   const [add, setAdd] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { f, bind, reset } = useForm({ status: 'Ongoing', typeOfProject: 'PEB' })
   const rows = useLiveRows('/procurement/projects', projectsRows, PROJECTS)
+  async function save() {
+    if (!f.name) { toast('Project name is required', 'error'); return }
+    setBusy(true)
+    const res = await createAt('/procurement/projects', {
+      name: f.name, code: f.code, status: f.status, startDate: f.startDate, client: f.client,
+      projectLocation: f.projectLocation, mobileNumber: f.mobileNumber, billingName: f.billingName,
+      gstNumber: f.gstNumber, siteAddress: f.siteAddress, salespersonName: f.salespersonName,
+      budget: money(f.budget), typeOfProject: f.typeOfProject,
+    })
+    setBusy(false)
+    if (res.ok) { toast('Project added'); reset(); setAdd(false); refreshLive() } else toast(`Could not save: ${res.error}`, 'error')
+  }
   return (
     <Scope>
-      {add && <Drawer title="Add project" hint="Fields marked * are required." submitLabel="Add project" onClose={() => setAdd(false)}>
-        <Field label="Project Name *" full><input placeholder="Link key for purchase orders" /></Field>
-        <Field label="Project Code"><input placeholder="e.g. PRJ-106" /></Field>
-        <Field label="Status"><select>{PRJ_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
-        <Field label="Project Creation Date"><input type="date" /></Field>
-        <Field label="Client Name"><input /></Field>
-        <Field label="Project Location" full><input /></Field>
-        <Field label="Mobile Number"><input inputMode="tel" /></Field>
-        <Field label="Email ID / WhatsApp"><input /></Field>
-        <Field label="Billing Name"><input /></Field>
-        <Field label="GST Number"><input maxLength={15} style={{ textTransform: 'uppercase' }} /></Field>
-        <Field label="Site Address" full><input /></Field>
-        <Field label="Billing Address" full><input /></Field>
-        <Field label="Salesperson Name"><input /></Field>
-        <Field label="Allocated Budget (₹)"><input type="number" min="0" /></Field>
-        <Field label="Type of Project"><select>{PRJ_TYPE.map(t => <option key={t}>{t}</option>)}</select></Field>
+      {add && <Drawer title="Add project" hint="Fields marked * are required." submitLabel="Add project" busy={busy} onSubmit={save} onClose={() => setAdd(false)}>
+        <Field label="Project Name *" full><input {...bind('name')} placeholder="Link key for purchase orders" /></Field>
+        <Field label="Project Code"><input {...bind('code')} placeholder="e.g. PRJ-106" /></Field>
+        <Field label="Status"><select {...bind('status')}>{PRJ_STATUS.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Project Creation Date"><input {...bind('startDate')} type="date" /></Field>
+        <Field label="Client Name"><input {...bind('client')} /></Field>
+        <Field label="Project Location" full><input {...bind('projectLocation')} /></Field>
+        <Field label="Mobile Number"><input {...bind('mobileNumber')} inputMode="tel" /></Field>
+        <Field label="Email ID / WhatsApp"><input {...bind('emailWhatsapp')} /></Field>
+        <Field label="Billing Name"><input {...bind('billingName')} /></Field>
+        <Field label="GST Number"><input {...bind('gstNumber')} maxLength={15} style={{ textTransform: 'uppercase' }} /></Field>
+        <Field label="Site Address" full><input {...bind('siteAddress')} /></Field>
+        <Field label="Billing Address" full><input {...bind('billingAddress')} /></Field>
+        <Field label="Salesperson Name"><input {...bind('salespersonName')} /></Field>
+        <Field label="Allocated Budget (₹)"><input {...bind('budget')} type="number" min="0" /></Field>
+        <Field label="Type of Project"><select {...bind('typeOfProject')}>{PRJ_TYPE.map(t => <option key={t}>{t}</option>)}</select></Field>
       </Drawer>}
       <div className="kpis">
         <div className="kpi"><span className="kpi-ic"><Icon name="build" size={16} /></span><div className="l">Total Projects</div><div className="v">38</div></div>
@@ -227,7 +288,7 @@ export function ProcProjects() {
           {rows.map((p, i) => (
             <tr key={i} className="row-click">
               <td style={{ fontWeight: 600 }}>{p[0]}</td><td className="id">{p[1]}</td><td>{p[2]}</td><td className="num">{inr(p[3])}</td>
-              <td className="sub">{p[4]}</td><td><Pill text={p[5]} k={VK[p[5]]} /></td><td><Acts /></td>
+              <td className="sub">{p[4]}</td><td><Pill text={p[5]} k={VK[p[5]]} /></td><td><Acts onDelete={() => removeRow('/procurement/projects', p._id)} /></td>
             </tr>
           ))}
         </tbody>
@@ -292,6 +353,11 @@ const MATS = [
 export function ProcMaterialRequests() {
   const rows = useLiveRows('/procurement/material-requests', materialRows, MATS)
   const pending = rows.filter(m => m[8] === 'Pending Approval').length
+  async function decide(ref, decision) {
+    if (!ref) { toast(decision === 'Approved' ? 'Approved' : 'PO created'); return }
+    const res = await postAt(`/procurement/material-requests/${encodeURIComponent(ref)}/decision`, { decision })
+    if (res.ok) { toast(decision === 'Approved' ? 'Request approved' : 'PO created'); refreshLive() } else toast(`Could not update: ${res.error}`, 'error')
+  }
   return (
     <Scope>
       <Toolbar title="Material Requests" chip={pending > 0 ? <span className="pill p-warn" style={{ marginLeft: 8 }}>{pending} pending</span> : null}><Search ph="Search material requests…" /></Toolbar>
@@ -303,8 +369,13 @@ export function ProcMaterialRequests() {
               <td className="id">{m[0]}</td><td>{m[1]}</td><td><Pill text={m[2]} k="p-mute" /></td><td>{m[3]}</td><td className="num">{m[4]}</td>
               <td className="sub">{m[5]}</td><td className="sub">{m[6]}</td><td className="sub">{m[7]}</td><td><Pill text={m[8]} k={VK[m[8]]} /></td>
               <td className="id">{m[9]}</td>
-              <td>{m[8] === 'Pending Approval' || m[8] === 'Approved'
-                ? <button className="btn primary sm" onClick={() => toast('Create PO')}><Icon name="plus" size={13} color="#fff" /> Create PO</button>
+              <td>{m[8] === 'Pending Approval'
+                ? <span style={{ display: 'inline-flex', gap: 6 }}>
+                    <button className="btn primary sm" onClick={() => decide(m[0], 'Approved')}><Icon name="check" size={13} color="#fff" /> Approve</button>
+                    <button className="iact danger" onClick={() => decide(m[0], 'Rejected')}><Icon name="x" size={13} /></button>
+                  </span>
+                : m[8] === 'Approved'
+                ? <button className="btn primary sm" onClick={() => decide(m[0], 'PO Created')}><Icon name="plus" size={13} color="#fff" /> Create PO</button>
                 : <Acts items={['eye']} />}</td>
             </tr>
           ))}
@@ -336,7 +407,7 @@ export function ProcSalesHandovers() {
             <tr key={i} className="row-click">
               <td className="id">{h[0]}</td><td className="sub">{h[1]}</td><td style={{ fontWeight: 600 }}>{h[2]}</td><td>{h[3]}</td><td><Pill text={h[4]} k="p-mute" /></td>
               <td className="num">{inr(h[5])}</td><td className="num">{h[6]}</td><td><Pill text={h[7]} k={VK[h[7]]} /></td><td className="sub">{h[8]}</td>
-              <td>{h[7] === 'Submitted' ? <button className="btn primary sm" onClick={() => toast('Accept & create project')}>Review</button> : <Acts items={['eye']} />}</td>
+              <td>{h[7] === 'Submitted' ? <button className="btn primary sm" onClick={async () => { const res = await createAt('/procurement/projects', { name: h[2], client: h[3], type: h[4], budget: h[5], status: 'Active', handoverRef: h[0] }); if (res.ok) { toast(`Project created from ${h[0]}`); refreshLive() } else toast(res.error || 'Could not accept', 'info') }}>Review</button> : <Acts items={['eye']} />}</td>
             </tr>
           ))}
         </tbody>
@@ -393,7 +464,7 @@ export function ProcDeliveryChallan() {
             <tr key={i} className="row-click">
               <td className="id">{c[0]}</td><td className="sub">{c[1]}</td><td style={{ fontWeight: 600 }}>{c[2]}</td><td>{c[3]}</td><td className="id">{c[4]}</td>
               <td>{c[5]}</td><td className="num">{c[6]}</td><td className="num">{inr(c[7])}</td><td><Pill text={c[8]} k={VK[c[8]]} /></td>
-              <td><button className="link" onClick={() => toast('Download challan PDF')}><Icon name="download" size={13} /> PDF</button></td><td><Acts /></td>
+              <td><button className="link" onClick={() => exportCsv(`challan-${c[0]}`, ['DC Number', 'DC Date', 'Vendor', 'Project', 'PO', 'Material', 'Quantity', 'Value', 'Status'], [[c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]]])}><Icon name="download" size={13} /> PDF</button></td><td><Acts /></td>
             </tr>
           ))}
         </tbody>

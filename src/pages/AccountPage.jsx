@@ -1,13 +1,30 @@
 import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
+import { api } from '../lib/api.js'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 export default function AccountPage({ name = 'Vimal', role = 'Execution Head', email = 'tescostructures@gmail.com' }) {
   const [f, setF] = useState({ name, desig: role, phone: '', email })
   const [pw, setPw] = useState({})
+  const [busy, setBusy] = useState(false)
   const set = (k, v) => setF(s => ({ ...s, [k]: v }))
+  const saveProfile = async () => {
+    if (!f.name.trim()) return toast('Full name is required', 'error')
+    setBusy(true)
+    try { await api.patch('/auth/profile', { name: f.name.trim(), phone: f.phone.trim(), designation: f.desig.trim() }); toast('Profile saved') }
+    catch (e) { toast(e.message || 'Could not save profile', 'error') }
+    setBusy(false)
+  }
+  const changePassword = async () => {
+    if (!pw.cur) return toast('Enter your current password', 'error')
+    if ((pw.nw || '').length < 8) return toast('Password must be at least 8 characters', 'error')
+    setBusy(true)
+    try { await api.post('/auth/change-password', { currentPassword: pw.cur, newPassword: pw.nw }); toast('Password updated'); setPw({}) }
+    catch (e) { toast(e.message || 'Could not update password', 'error') }
+    setBusy(false)
+  }
   return (
     <>
       <div className="page-head">
@@ -31,7 +48,7 @@ export default function AccountPage({ name = 'Vimal', role = 'Execution Head', e
             <div className="field"><label>Email</label><input value={f.email} onChange={e => set('email', e.target.value)} /></div>
           </div>
           <div className="page-sub" style={{ margin: '4px 0 16px' }}>Your username and role can't be changed here.</div>
-          <button className="btn pri" onClick={() => toast('Profile saved')}><Icon name="doc" size={14} color="#fff" /> Save Profile</button>
+          <button className="btn pri" onClick={saveProfile} disabled={busy}><Icon name="doc" size={14} color="#fff" /> {busy ? 'Saving…' : 'Save Profile'}</button>
         </div>
       </div>
 
@@ -41,7 +58,7 @@ export default function AccountPage({ name = 'Vimal', role = 'Execution Head', e
           <div className="field" style={{ marginBottom: 14 }}><label>Current Password</label><input type="password" value={pw.cur || ''} onChange={e => setPw(s => ({ ...s, cur: e.target.value }))} /></div>
           <div className="field" style={{ marginBottom: 6 }}><label>New Password</label><input type="password" value={pw.nw || ''} onChange={e => setPw(s => ({ ...s, nw: e.target.value }))} /></div>
           <div className="page-sub" style={{ marginBottom: 16 }}>Minimum 8 characters</div>
-          <button className="btn pri" onClick={() => { if ((pw.nw || '').length < 8) { toast('Password must be at least 8 characters', 'error'); return } toast('Password updated'); setPw({}) }}>Update Password</button>
+          <button className="btn pri" onClick={changePassword} disabled={busy}>{busy ? 'Updating…' : 'Update Password'}</button>
         </div>
       </div>
     </>

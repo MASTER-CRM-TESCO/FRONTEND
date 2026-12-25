@@ -1,6 +1,7 @@
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { exportCsv } from '../lib/exportCsv.js'
 
 const GROUPS = [
   { date: '17-12-2026', n: 1, rows: [['fghj', '12:24 pm', 'wertyu', '—', '—', ['20 sheets', 'Required', 'red'], 'Work In Progress', '—']] },
@@ -15,8 +16,7 @@ export default function ExecutionMyUpdates() {
       <div className="page-head">
         <div><div className="page-title">My Updates</div><div className="page-sub">All updates you have submitted</div></div>
         <div className="ph-actions">
-          <button className="btn" onClick={() => toast('Exporting Excel')}><Icon name="doc" size={14} /> Excel</button>
-          <button className="btn" onClick={() => toast('Exporting PDF')}><Icon name="download" size={14} /> PDF</button>
+          <button className="btn" onClick={() => exportCsv('my-updates', ['Date', 'Site', 'Time', 'Client', "Today's Work", 'Tomorrow', 'Material', 'Material Status', 'Status', 'Photos'], GROUPS.flatMap(g => g.rows.map(r => [g.date, r[0], r[1], r[2], r[3], r[4], r[5][0], r[5][1], r[6], r[7]])))}><Icon name="doc" size={14} /> Export</button>
         </div>
       </div>
 

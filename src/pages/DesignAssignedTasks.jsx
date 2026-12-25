@@ -2,6 +2,14 @@ import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { pickFile } from '../lib/pickFile.js'
+import { createAt } from '../lib/crudApi.js'
+import { refreshLive } from '../live/useLive.js'
+
+const uploadForTask = (t) => pickFile(async (file) => {
+  const res = await createAt('/design/documents', { name: file.name, projectName: t[1], category: 'Uploads', version: 'v1', uploadedBy: 'Design Team', uploadDate: new Date().toISOString().slice(0, 10), requestId: t[0] })
+  if (res.ok) { toast(`Uploaded ${file.name}`); refreshLive() } else toast(res.error || 'Upload failed', 'info')
+})
 
 const TASKS = [
   ['REQ-2026-021', 'TENSILE', 'Other', 'TENSILE (AREA-3) (3D Render)', '2026-11-17', ['In Production', 'blue']],
@@ -50,8 +58,8 @@ export default function DesignAssignedTasks() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
                   <span style={{ fontSize: 13 }}>Due: <b>{t[4]}</b></span>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button className="btn sm" onClick={() => toast('Opening specs')}>View Specs</button>
-                    <button className="btn pri sm" onClick={() => toast('Upload file')}><Icon name="upload" size={13} color="#fff" /> Upload File</button>
+                    <button className="btn sm" onClick={() => toast(`${t[0]} · ${t[3]} — due ${t[4]}`, 'info')}>View Specs</button>
+                    <button className="btn pri sm" onClick={() => uploadForTask(t)}><Icon name="upload" size={13} color="#fff" /> Upload File</button>
                   </div>
                 </div>
               </div>

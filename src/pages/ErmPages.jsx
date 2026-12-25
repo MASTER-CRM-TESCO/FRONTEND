@@ -2,8 +2,13 @@ import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import '../styles/erm.css'
-import { useLiveRows } from '../live/useLive.js'
+import { useLiveRows, refreshLive } from '../live/useLive.js'
+import { createAt, postAt } from '../lib/crudApi.js'
+import { exportCsv } from '../lib/exportCsv.js'
 import { ermAttendanceRows, ermPayslipRows } from '../live/erm.js'
+
+// identity transform — manager approvals need the raw leave docs (with _id, managerStatus)
+const raw = (d) => d
 
 /* ===== employee context (static demo data — Monica R) ===== */
 const ME = { name: 'Monica R', first: 'Monica', designation: 'Web Developer', department: 'Software Development', empId: 'TES047', phone: '7010393419', email: 'monica.tescodigitals@gmail.com', dob: '2001-11-01', blood: 'AB+' }
@@ -27,7 +32,7 @@ export function ErmDashboard() {
         <div className="shift-pill-wrapper"><span className="shift-pill">GENERAL SHIFT</span></div>
         <div className="time-action-row">
           <div className="live-clock">{clock}</div>
-          <button className="btn-checkout" onClick={() => toast('Checked out')}>Check Out</button>
+          <button className="btn-checkout" onClick={async () => { const t = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); const res = await createAt('/erm/attendance', { date: new Date().toISOString().slice(0, 10), checkOut: t, status: 'Present' }); if (res.ok) { toast('Checked out at ' + t); refreshLive() } else toast(res.error || 'Could not check out', 'info') }}>Check Out</button>
         </div>
         <div className="attendance-metrics">
           <div className="metric-item"><Icon name="checkcircle" size={24} className="metric-icon color-green" color="#4caa17" /><span className="metric-time">09:50 AM</span><span className="metric-label color-green">Check In</span></div>
@@ -59,6 +64,10 @@ const ATT_HISTORY = [
 ]
 export function ErmAttendance() {
   const history = useLiveRows('/erm/attendance', ermAttendanceRows, ATT_HISTORY)
+  const requestRegularise = async (h) => {
+    const res = await createAt('/erm/attendance-requests', { date: h[0], checkIn: h[1], checkOut: h[2], reason: 'Regularisation request', status: 'Pending' })
+    if (res.ok) { toast('Regularisation requested'); refreshLive() } else toast(res.error || 'Could not submit', 'info')
+  }
   const y = 2026, m = 12
   const first = new Date(y, m - 1, 1).getDay(); const offset = (first + 6) % 7
   const dim = new Date(y, m, 0).getDate()
@@ -120,7 +129,7 @@ export function ErmAttendance() {
                   <div className="h-metric"><div className="h-metric-val text-green">{h[2]}</div><div className="h-metric-lbl">Check Out</div></div>
                   <div className="h-metric"><div className="h-metric-val text-green">{h[3]}</div><div className="h-metric-lbl">Working HR's</div></div>
                 </div>
-                <button className="btn-request" type="button" onClick={() => toast('Regularisation requested')}>Request</button>
+                <button className="btn-request" type="button" onClick={() => requestRegularise(h)}>Request</button>
               </div>
             ))}
           </div>
@@ -133,6 +142,25 @@ export function ErmAttendance() {
 /* ============================ LEAVE MANAGEMENT ============================ */
 export function ErmLeave() {
   const [tab, setTab] = useState('leave')
+  const [busy, setBusy] = useState(false)
+  const [lf, setLf] = useState({ leaveType: 'Casual Leave', startDate: '', endDate: '', halfDay: false, reason: '' })
+  const [pf, setPf] = useState({ permissionType: 'Personal', date: '', startTime: '', endTime: '', reason: '' })
+  const submitLeave = async (e) => {
+    e.preventDefault()
+    if (!lf.startDate || !lf.reason.trim()) return toast('Start date and reason are required', 'info')
+    setBusy(true)
+    const res = await createAt('/erm/leaves', { leaveType: lf.leaveType, startDate: lf.startDate, endDate: lf.endDate || lf.startDate, halfDay: lf.halfDay, reason: lf.reason.trim(), dateRange: lf.endDate && lf.endDate !== lf.startDate ? `${lf.startDate} → ${lf.endDate}` : lf.startDate, status: 'Pending' })
+    setBusy(false)
+    if (res.ok) { toast('Leave request submitted'); setLf({ leaveType: 'Casual Leave', startDate: '', endDate: '', halfDay: false, reason: '' }); refreshLive() } else toast(res.error || 'Could not submit', 'info')
+  }
+  const submitPerm = async (e) => {
+    e.preventDefault()
+    if (!pf.date || !pf.reason.trim()) return toast('Date and reason are required', 'info')
+    setBusy(true)
+    const res = await createAt('/erm/leaves', { leaveType: 'Permission', permissionType: pf.permissionType, date: pf.date, dateRange: pf.date, startTime: pf.startTime, endTime: pf.endTime, reason: pf.reason.trim(), status: 'Pending' })
+    setBusy(false)
+    if (res.ok) { toast('Permission request submitted'); setPf({ permissionType: 'Personal', date: '', startTime: '', endTime: '', reason: '' }); refreshLive() } else toast(res.error || 'Could not submit', 'info')
+  }
   return (
     <div className="leave-dashboard">
       <div className="dashboard-layout">
@@ -143,26 +171,26 @@ export function ErmLeave() {
           </div>
           <div className="leave-form-container">
             {tab === 'leave' ? (
-              <form className="leave-form" onSubmit={e => { e.preventDefault(); toast('Leave request submitted') }}>
-                <div className="form-group"><label>Leave Type</label><div className="custom-select-wrapper"><select className="form-control form-select"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Unpaid Leave</option></select></div></div>
+              <form className="leave-form" onSubmit={submitLeave}>
+                <div className="form-group"><label>Leave Type</label><div className="custom-select-wrapper"><select className="form-control form-select" value={lf.leaveType} onChange={e => setLf(s => ({ ...s, leaveType: e.target.value }))}><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Unpaid Leave</option></select></div></div>
                 <div className="form-row">
-                  <div className="form-group"><label>Start Date</label><input type="date" className="form-control" /></div>
-                  <div className="form-group"><label>End Date</label><input type="date" className="form-control" /></div>
+                  <div className="form-group"><label>Start Date</label><input type="date" className="form-control" value={lf.startDate} onChange={e => setLf(s => ({ ...s, startDate: e.target.value }))} /></div>
+                  <div className="form-group"><label>End Date</label><input type="date" className="form-control" value={lf.endDate} onChange={e => setLf(s => ({ ...s, endDate: e.target.value }))} /></div>
                 </div>
-                <div className="form-group half-day-group" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><label>Applying for Half Day?</label><label className="toggle-switch"><input type="checkbox" /><span className="slider round" /></label></div>
-                <div className="form-group"><label>Reason for leave</label><textarea className="form-control" rows={3} placeholder="Enter reason for leave..." /></div>
-                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }}>Submit Leave Request</button></div>
+                <div className="form-group half-day-group" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><label>Applying for Half Day?</label><label className="toggle-switch"><input type="checkbox" checked={lf.halfDay} onChange={e => setLf(s => ({ ...s, halfDay: e.target.checked }))} /><span className="slider round" /></label></div>
+                <div className="form-group"><label>Reason for leave</label><textarea className="form-control" rows={3} placeholder="Enter reason for leave..." value={lf.reason} onChange={e => setLf(s => ({ ...s, reason: e.target.value }))} /></div>
+                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }} disabled={busy}>{busy ? 'Submitting…' : 'Submit Leave Request'}</button></div>
               </form>
             ) : (
-              <form className="leave-form" onSubmit={e => { e.preventDefault(); toast('Permission request submitted') }}>
-                <div className="form-group"><label>Permission Type</label><div className="custom-select-wrapper"><select className="form-control form-select"><option>Personal</option><option>Medical</option><option>Official</option><option>Other</option></select></div></div>
-                <div className="form-group"><label>Permission Date</label><input type="date" className="form-control" /></div>
+              <form className="leave-form" onSubmit={submitPerm}>
+                <div className="form-group"><label>Permission Type</label><div className="custom-select-wrapper"><select className="form-control form-select" value={pf.permissionType} onChange={e => setPf(s => ({ ...s, permissionType: e.target.value }))}><option>Personal</option><option>Medical</option><option>Official</option><option>Other</option></select></div></div>
+                <div className="form-group"><label>Permission Date</label><input type="date" className="form-control" value={pf.date} onChange={e => setPf(s => ({ ...s, date: e.target.value }))} /></div>
                 <div className="form-row">
-                  <div className="form-group"><label>Start Time</label><input type="time" className="form-control" /></div>
-                  <div className="form-group"><label>End Time</label><input type="time" className="form-control" /></div>
+                  <div className="form-group"><label>Start Time</label><input type="time" className="form-control" value={pf.startTime} onChange={e => setPf(s => ({ ...s, startTime: e.target.value }))} /></div>
+                  <div className="form-group"><label>End Time</label><input type="time" className="form-control" value={pf.endTime} onChange={e => setPf(s => ({ ...s, endTime: e.target.value }))} /></div>
                 </div>
-                <div className="form-group"><label>Reason for permission</label><textarea className="form-control" rows={3} placeholder="Enter reason for permission..." /></div>
-                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }}>Submit Permission Request</button></div>
+                <div className="form-group"><label>Reason for permission</label><textarea className="form-control" rows={3} placeholder="Enter reason for permission..." value={pf.reason} onChange={e => setPf(s => ({ ...s, reason: e.target.value }))} /></div>
+                <div className="form-actions"><button type="submit" className="btn-submit-green" style={{ backgroundColor: '#16A34A' }} disabled={busy}>{busy ? 'Submitting…' : 'Submit Permission Request'}</button></div>
               </form>
             )}
           </div>
@@ -185,6 +213,17 @@ export function ErmLeave() {
 const PinIcon = ({ stroke }) => <svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.5"><circle cx="12" cy="12" r="3" /><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" /></svg>
 export function ErmAllowance() {
   const [type, setType] = useState('travel')
+  const [busy, setBusy] = useState(false)
+  const [f, setF] = useState({ from: '', to: '', date: '2026-12-22', amount: '', notes: '' })
+  const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.value }))
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!f.from.trim() || !f.to.trim() || !f.amount) return toast('From, To and Amount are required', 'info')
+    setBusy(true)
+    const res = await createAt('/erm/allowances', { type, from: f.from.trim(), to: f.to.trim(), date: f.date, amount: Number(f.amount) || 0, notes: f.notes.trim(), status: 'Pending' })
+    setBusy(false)
+    if (res.ok) { toast('Allowance submitted'); setF({ from: '', to: '', date: '2026-12-22', amount: '', notes: '' }); refreshLive() } else toast(res.error || 'Could not submit', 'info')
+  }
   return (
     <div className="al-page">
       <div className="al-layout">
@@ -194,13 +233,13 @@ export function ErmAllowance() {
             <button type="button" className={`al-type-btn ${type === 'travel' ? 'active' : ''}`} onClick={() => setType('travel')}><Icon name="truck" size={22} /><span className="al-type-name">Travel</span><span className="al-type-sub">Official Meetings</span></button>
             <button type="button" className={`al-type-btn ${type === 'petrol' ? 'active' : ''}`} onClick={() => setType('petrol')}><Icon name="receipt" size={22} /><span className="al-type-name">Petrol</span><span className="al-type-sub">Daily Commute</span></button>
           </div>
-          <form className="al-form" onSubmit={e => { e.preventDefault(); toast('Allowance submitted') }}>
-            <div className="al-form-group"><label>From</label><div className="al-input-wrap"><PinIcon stroke="#4CAA17" /><input className="al-input" placeholder="e.g. Office HQ" /></div></div>
-            <div className="al-form-group"><label>To</label><div className="al-input-wrap"><PinIcon stroke="#9CA3AF" /><input className="al-input" placeholder="Enter Destination" /></div></div>
-            <div className="al-form-group"><label>Date</label><div className="al-input-wrap"><svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg><input type="date" className="al-input" defaultValue="2026-12-22" /></div></div>
-            <div className="al-form-group"><label>Amount (₹)</label><input className="al-input no-icon" placeholder="Enter Amount" type="number" min="0" /></div>
-            <div className="al-form-group"><label>Notes</label><textarea className="al-input no-icon al-textarea" rows={3} placeholder="Add details about the visit..." /></div>
-            <button type="submit" className="al-submit-btn" style={{ backgroundColor: '#16A34A' }}>Submit</button>
+          <form className="al-form" onSubmit={submit}>
+            <div className="al-form-group"><label>From</label><div className="al-input-wrap"><PinIcon stroke="#4CAA17" /><input className="al-input" placeholder="e.g. Office HQ" value={f.from} onChange={set('from')} /></div></div>
+            <div className="al-form-group"><label>To</label><div className="al-input-wrap"><PinIcon stroke="#9CA3AF" /><input className="al-input" placeholder="Enter Destination" value={f.to} onChange={set('to')} /></div></div>
+            <div className="al-form-group"><label>Date</label><div className="al-input-wrap"><svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg><input type="date" className="al-input" value={f.date} onChange={set('date')} /></div></div>
+            <div className="al-form-group"><label>Amount (₹)</label><input className="al-input no-icon" placeholder="Enter Amount" type="number" min="0" value={f.amount} onChange={set('amount')} /></div>
+            <div className="al-form-group"><label>Notes</label><textarea className="al-input no-icon al-textarea" rows={3} placeholder="Add details about the visit..." value={f.notes} onChange={set('notes')} /></div>
+            <button type="submit" className="al-submit-btn" style={{ backgroundColor: '#16A34A' }} disabled={busy}>{busy ? 'Submitting…' : 'Submit'}</button>
           </form>
         </div>
         <div className="al-right">
@@ -233,7 +272,7 @@ export function ErmPayslip() {
               : slips.map((s, i) => (
                 <div className="ps-hist-item card" key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', marginBottom: 10 }}>
                   <div><div style={{ fontWeight: 700 }}>{s[0]}</div><div style={{ fontSize: 12, color: '#64748b' }}>{s[2]}</div></div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ fontWeight: 800 }}>{s[1]}</span><button className="ps-btn-download" onClick={() => toast('Payslip download started')}><Icon name="download" size={14} /> Download</button></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ fontWeight: 800 }}>{s[1]}</span><button className="ps-btn-download" onClick={() => exportCsv(`payslip-${s[0]}`, ['Period', 'Net Pay', 'Status'], [[s[0], s[1], s[2]]])}><Icon name="download" size={14} /> Download</button></div>
                 </div>
               ))}
           </div>
@@ -254,7 +293,7 @@ export function ErmPayslip() {
           <h4 className="ps-section-title mt-6">Deductions</h4>
           <div className="ps-detail-card"><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>PF</span><span>₹0</span></div><div className="ps-detail-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span>Professional Tax</span><span>₹0</span></div></div>
           <div className="ps-actions" style={{ display: 'flex', gap: 10, marginTop: 20 }}>
-            <button className="ps-btn-request ps-btn-request-styled" onClick={() => toast('Payslip requested')}>Request</button>
+            <button className="ps-btn-request ps-btn-request-styled" onClick={async () => { const res = await createAt('/erm/payslips', { period: 'December 2026', month: 12, year: 2026, status: 'Requested' }); if (res.ok) { toast('Payslip requested from HR'); refreshLive() } else toast(res.error || 'Could not request', 'info') }}>Request</button>
             <button className="ps-btn-download" disabled><Icon name="download" size={14} /> Download</button>
           </div>
         </div>
@@ -300,13 +339,23 @@ const PRIORITIES = [['Low', '#4CAA17'], ['Medium', '#FACC15'], ['High', '#F97316
 export function ErmComplaint() {
   const [pri, setPri] = useState('Medium')
   const [desc, setDesc] = useState('')
+  const [subject, setSubject] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!subject.trim() || !desc.trim()) return toast('Subject and description are required', 'info')
+    setBusy(true)
+    const res = await createAt('/erm/complaints', { subject: subject.trim(), priority: pri, description: desc.trim(), status: 'Open' })
+    setBusy(false)
+    if (res.ok) { toast('Complaint submitted'); setSubject(''); setDesc(''); setPri('Medium'); refreshLive() } else toast(res.error || 'Could not submit', 'info')
+  }
   return (
     <div className="complaint-page">
       <div className="complaint-content">
         <h1 className="complaint-title">We're listening.</h1>
         <p className="complaint-desc">Your feedback helps us create a better workplace for everyone. Please provide the details below.</p>
-        <form className="complaint-form" onSubmit={e => { e.preventDefault(); toast('Complaint submitted') }}>
-          <div className="form-group"><label>Subject</label><input className="form-control" placeholder="e.g. Broken AC in Floor 3" /></div>
+        <form className="complaint-form" onSubmit={submit}>
+          <div className="form-group"><label>Subject</label><input className="form-control" placeholder="e.g. Broken AC in Floor 3" value={subject} onChange={e => setSubject(e.target.value)} /></div>
           <div className="form-group">
             <label>Priority Level</label>
             <div className="priority-options" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -317,7 +366,7 @@ export function ErmComplaint() {
             <div className="label-row" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Detailed Description</label><span className="char-count">{desc.length} / 500</span></div>
             <textarea className="form-control" rows={6} maxLength={500} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Describe the issue in detail..." />
           </div>
-          <div className="complaint-actions"><button type="submit" className="btn-submit-complaint" style={{ backgroundColor: '#16A34A', color: '#fff' }}>Submit Complaint <Icon name="send" size={15} color="#fff" /></button></div>
+          <div className="complaint-actions"><button type="submit" className="btn-submit-complaint" style={{ backgroundColor: '#16A34A', color: '#fff' }} disabled={busy}>{busy ? 'Submitting…' : <>Submit Complaint <Icon name="send" size={15} color="#fff" /></>}</button></div>
         </form>
       </div>
     </div>
@@ -334,7 +383,13 @@ const TEAM = [
 const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 export function ErmManagerAccess() {
   const [tab, setTab] = useState('team')
+  const leaves = useLiveRows('/erm/leaves', raw, [])
   const TABS = [['team', 'Team Members'], ['approvals', 'Approvals'], ['tracking', 'Live Tracking'], ['reports', 'Team Attendance Report'], ['announcements', 'Announcement']]
+  const PILL = { Approved: ['#DFF5D3', '#1E5F00'], Rejected: ['#fee2e2', '#b91c1c'], Pending: ['#fef3c7', '#92400e'] }
+  const decide = async (r, decision) => {
+    const res = await postAt(`/erm/leaves/${r._id}/decision`, { decision })
+    if (res.ok) { toast(decision === 'Approved' ? 'Approved' : 'Rejected', decision === 'Approved' ? 'success' : 'info'); refreshLive() } else toast(res.error || 'Action failed', 'info')
+  }
   return (
     <div className="manager-access-page">
       <div className="manager-top-nav">
@@ -362,16 +417,28 @@ export function ErmManagerAccess() {
           </div>
         )}
         {tab === 'approvals' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: 16 }}>
-            {[['Suganya S', 'TES032', 'Sick Leave', '04-09-2026 → 05-09-2026', 'I have some emergency so I want to leave'], ['Suganya S', 'TES032', 'Casual Leave', '18-08-2026', 'Some personal work i want to leave']].map((r, i) => (
-              <div className="card" key={i} style={{ padding: 18 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}><div><b>{r[0]}</b><div style={{ fontSize: 12, color: '#64748b' }}>{r[1]}</div></div><span style={{ background: '#DFF5D3', color: '#1E5F00', fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>APPROVED</span></div>
-                <div style={{ fontWeight: 700 }}>{r[2]}</div><div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>{r[3]}</div>
-                <div style={{ borderTop: '1px solid #E7EAF0', paddingTop: 8 }}><b>Reason:</b> <span style={{ color: '#334155' }}>{r[4]}</span></div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Manager decision logged — HR will finalise.</div>
-              </div>
-            ))}
-          </div>
+          leaves.length === 0
+            ? <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No leave or permission requests to review.</div>
+            : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: 16 }}>
+              {leaves.map((r, i) => {
+                const status = r.managerStatus || 'Pending'
+                const [bg, fg] = PILL[status] || PILL.Pending
+                const range = r.dateRange || r.date || (r.startDate ? (r.endDate && r.endDate !== r.startDate ? `${r.startDate} → ${r.endDate}` : r.startDate) : '—')
+                return (
+                  <div className="card" key={r._id || i} style={{ padding: 18 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}><div><b>{r.employeeName || '—'}</b><div style={{ fontSize: 12, color: '#64748b' }}>{r.employeeId || '—'}</div></div><span style={{ background: bg, color: fg, fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>{status.toUpperCase()}</span></div>
+                    <div style={{ fontWeight: 700 }}>{r.leaveType || 'Leave'}</div><div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>{range}</div>
+                    <div style={{ borderTop: '1px solid #E7EAF0', paddingTop: 8 }}><b>Reason:</b> <span style={{ color: '#334155' }}>{r.reason || '—'}</span></div>
+                    {!r.managerStatus
+                      ? <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                        <button className="btn-submit-green" style={{ background: '#16A34A', color: '#fff', flex: 1, padding: '8px 0', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }} onClick={() => decide(r, 'Approved')}>Approve</button>
+                        <button style={{ background: '#fff', color: '#dc2626', flex: 1, padding: '8px 0', border: '1px solid #fecaca', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }} onClick={() => decide(r, 'Rejected')}>Reject</button>
+                      </div>
+                      : <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Decision by {r.managerStatusBy || 'manager'} — HR will finalise.</div>}
+                  </div>
+                )
+              })}
+            </div>
         )}
         {tab === 'tracking' && <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No employees are assigned to you in HRMS yet.</div>}
         {tab === 'reports' && <div className="card" style={{ textAlign: 'center', padding: 50, color: '#334155' }}>No employees are assigned to you, or no attendance data for December 2026.</div>}

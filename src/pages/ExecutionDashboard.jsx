@@ -87,7 +87,7 @@ export default function ExecutionDashboard() {
           <div className="panel-body" style={{ padding: 0 }}>
             {PENDING.map(([p, e], i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 18px', borderBottom: i < PENDING.length - 1 ? '1px solid var(--line2)' : 'none' }}>
-                <button className="link" style={{ background: 'none', border: 0 }} onClick={() => toast('Opening update')}>{p}</button>
+                <button className="link" style={{ background: 'none', border: 0 }} onClick={() => nav('/execution/daily-updates')}>{p}</button>
                 <span style={{ fontWeight: 700, color: 'var(--mut)' }}>{e}</span>
               </div>
             ))}
@@ -97,7 +97,7 @@ export default function ExecutionDashboard() {
           <div className="panel-body" style={{ padding: 0 }}>
             {MATERIAL.map(([p, m, meta], i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '14px 18px', borderBottom: i < MATERIAL.length - 1 ? '1px solid var(--line2)' : 'none' }}>
-                <div><button className="link" style={{ background: 'none', border: 0, display: 'block' }} onClick={() => toast('Opening requirement')}>{p}</button><span className="cell-sub">{m}</span></div>
+                <div><button className="link" style={{ background: 'none', border: 0, display: 'block' }} onClick={() => nav('/execution/material-requests')}>{p}</button><span className="cell-sub">{m}</span></div>
                 <div style={{ textAlign: 'right' }}><span className="tag t-red" style={{ fontSize: 11 }}>Required</span><div className="cell-sub" style={{ marginTop: 4 }}>{meta}</div></div>
               </div>
             ))}

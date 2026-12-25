@@ -1,5 +1,18 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../lib/icons.jsx'
+import { api } from '../lib/api.js'
+import { toast } from '../lib/toast.jsx'
+
+const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+const inr = (n) => '₹' + Number(String(n).replace(/[^\d.]/g, '') || 0).toLocaleString('en-IN')
+// Map a backend quotation (awaiting approval) to the card shape this page renders.
+const mapApproval = (q) => ({
+  id: q.id, leadId: q.leadId || '—', type: 'quotation', title: q.description || `Quotation — ${q.client || ''}`,
+  requester: { name: q.manager || '—', avatar: initials(q.manager || '—'), role: 'Sales Manager', team: '' },
+  age: '', dateRaised: q.updatedAt ? new Date(q.updatedAt).toLocaleString('en-IN') : '',
+  amount: inr(q.amount), priority: 'medium', status: String(q.approvalStatus || 'pending').toLowerCase(),
+  current: inr(q.amount), next: inr(q.amount),
+})
 
 const TYPE_COLOR = { quotation: '#F59E0B', discount: '#4F46E5', payment: '#DC2626', lead: '#22C55E' }
 const PRIORITY = { high: { bg: '#fee2e2', c: '#b91c1c' }, medium: { bg: '#fef3c7', c: '#d97706' }, low: { bg: '#f1f5f9', c: '#475569' } }
@@ -19,9 +32,32 @@ export default function SalesApprovals() {
   const [tab, setTab] = useState('All')
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(null)
+  const [rows, setRows] = useState(DATA)
+  const [busy, setBusy] = useState(false)
 
-  const pendingCount = DATA.filter(r => r.status === 'pending').length
-  const filtered = DATA.filter(r => {
+  // Load real pending approvals from the backend; keep static sample if unreachable / not permitted.
+  useEffect(() => {
+    let active = true
+    api.get('/sales/approvals')
+      .then(r => { if (active && r && r.success && Array.isArray(r.data) && r.data.length) setRows(r.data.map(mapApproval)) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  async function decide(decision) {
+    if (!sel) return
+    setBusy(true)
+    try {
+      await api.post(`/sales/approvals/${encodeURIComponent(sel.id)}`, { decision })
+      setRows(rs => rs.map(r => r.id === sel.id ? { ...r, status: decision.toLowerCase() } : r))
+      toast(decision === 'Approved' ? 'Approved successfully' : 'Request rejected', decision === 'Approved' ? 'success' : 'info')
+      setSel(null)
+    } catch (e) { toast(`Could not ${decision.toLowerCase()}: ${e.message}`, 'error') }
+    finally { setBusy(false) }
+  }
+
+  const pendingCount = rows.filter(r => r.status === 'pending').length
+  const filtered = rows.filter(r => {
     if (tab === 'Pending') return r.status === 'pending'
     if (tab === 'Approved') return r.status === 'approved'
     if (tab === 'Rejected') return r.status === 'rejected'
@@ -93,8 +129,8 @@ export default function SalesApprovals() {
             </div>
             {sel.status === 'pending' && (
               <div className="ap-dacts">
-                <button className="ap-reject">Reject</button>
-                <button className="ap-approve">Approve</button>
+                <button className="ap-reject" disabled={busy} onClick={() => decide('Rejected')}>Reject</button>
+                <button className="ap-approve" disabled={busy} onClick={() => decide('Approved')}>{busy ? 'Saving…' : 'Approve'}</button>
               </div>
             )}
           </div>

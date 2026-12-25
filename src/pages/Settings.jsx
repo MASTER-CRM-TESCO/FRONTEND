@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
+import { api } from '../lib/api.js'
 
 const TABS = [
   ['General', 'gear'], ['Profile', 'id'], ['Notifications', 'bell'],
@@ -28,6 +29,17 @@ function FieldRow({ label, value, type = 'text' }) {
 
 export default function Settings() {
   const [tab, setTab] = useState(0)
+  const [prof, setProf] = useState({ name: 'Vimal R', desig: 'Managing Director', phone: '+91 98xxxxxxxx' })
+  const [busy, setBusy] = useState(false)
+  const pset = (k) => (e) => setProf(s => ({ ...s, [k]: e.target.value }))
+  const saveGeneral = () => { try { localStorage.setItem('mcrm-workspace-prefs', '1') } catch { /* noop */ } toast('Settings saved') }
+  const updateProfile = async () => {
+    if (!prof.name.trim()) return toast('Full name is required', 'error')
+    setBusy(true)
+    try { await api.patch('/auth/profile', { name: prof.name.trim(), designation: prof.desig.trim(), phone: prof.phone.trim() }); toast('Profile updated') }
+    catch (e) { toast(e.message || 'Could not update profile', 'error') }
+    setBusy(false)
+  }
   return (
     <>
       <div className="page-head">
@@ -60,7 +72,7 @@ export default function Settings() {
               </div>
               <Row l="Compact tables" d="Reduce row height for denser data views." on={false} />
               <Row l="Auto-refresh dashboards" d="Pull fresh figures from the API every 5 minutes." on={true} />
-              <div className="form-foot"><button className="btn pri" onClick={() => toast("Settings saved")}>Save changes</button></div>
+              <div className="form-foot"><button className="btn pri" onClick={saveGeneral}>Save changes</button></div>
             </div>
           )}
 
@@ -68,14 +80,14 @@ export default function Settings() {
             <div className="panel" style={{ padding: 22 }}>
               <div className="form-sec-title"><Icon name="id" size={15} /> My profile</div>
               <div className="form-grid">
-                <FieldRow label="Full name" value="Vimal R" />
-                <FieldRow label="Designation" value="Managing Director" />
+                <div className="field"><label>Full name</label><input value={prof.name} onChange={pset('name')} /></div>
+                <div className="field"><label>Designation</label><input value={prof.desig} onChange={pset('desig')} /></div>
                 <FieldRow label="Email" value="vimal@tescostructures.com" />
-                <FieldRow label="Phone" value="+91 98xxxxxxxx" />
+                <div className="field"><label>Phone</label><input value={prof.phone} onChange={pset('phone')} /></div>
                 <FieldRow label="Department" value="Management" type="select" />
                 <FieldRow label="Employee ID" value="TES001" />
               </div>
-              <div className="form-foot"><button className="btn">Cancel</button><button className="btn pri" onClick={() => toast("Profile updated")}>Update profile</button></div>
+              <div className="form-foot"><button className="btn">Cancel</button><button className="btn pri" onClick={updateProfile} disabled={busy}>{busy ? 'Saving…' : 'Update profile'}</button></div>
             </div>
           )}
 

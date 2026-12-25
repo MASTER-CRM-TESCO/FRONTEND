@@ -6,20 +6,27 @@
 import { useState, useEffect } from 'react'
 import { api } from '../lib/api.js'
 
+// Tell every live list to reload (call after a create / update / delete).
+export function refreshLive() { try { window.dispatchEvent(new Event('mcrm-refresh')) } catch { /* ssr */ } }
+
 export function useLiveRows(path, transform, fallback) {
   const [rows, setRows] = useState(fallback)
+  const [tick, setTick] = useState(0)
   useEffect(() => {
     let alive = true
-    api.get(path)
+    const load = () => api.get(path)
       .then((r) => {
         if (!alive) return
-        if (r && r.success && Array.isArray(r.data) && r.data.length) {
-          try { setRows(transform(r.data)) } catch { /* keep fallback */ }
+        if (r && r.success && Array.isArray(r.data)) {
+          try { setRows(r.data.length ? transform(r.data) : fallback) } catch { /* keep fallback */ }
         }
       })
       .catch(() => { /* backend down → keep static fallback */ })
-    return () => { alive = false }
-  }, [path])
+    load()
+    const onRefresh = () => load()
+    window.addEventListener('mcrm-refresh', onRefresh)
+    return () => { alive = false; window.removeEventListener('mcrm-refresh', onRefresh) }
+  }, [path, tick])
   return rows
 }
 

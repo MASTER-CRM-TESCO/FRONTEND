@@ -3,6 +3,9 @@ import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { api } from '../lib/api.js'
+import { createAt } from '../lib/crudApi.js'
+import { refreshLive } from '../live/useLive.js'
+import { exportCsv } from '../lib/exportCsv.js'
 
 const PRIORITY_COLOR = { Urgent: 'red', High: 'amber', Medium: 'gray', Low: 'blue' }
 
@@ -26,6 +29,16 @@ function Detail({ p, onBack }) {
     { name: 'fabrication', desc: 'dfghj', start: '2026-12-13', end: '2026-12-15', days: '2', rem: 'Sun – Tue' },
   ])
   const setAct = (i, k, v) => setActs(a => a.map((x, j) => j === i ? { ...x, [k]: v } : x))
+  const [mat, setMat] = useState({ category: '', material: '', spec: '', qty: '', unit: '', neededBy: '', notes: '' })
+  const mset = (k) => (e) => setMat(s => ({ ...s, [k]: e.target.value }))
+  const [matBusy, setMatBusy] = useState(false)
+  const requestMaterial = async () => {
+    if (!mat.material.trim()) return toast('Material / item is required', 'info')
+    setMatBusy(true)
+    const res = await createAt('/execution/materials', { projectName: p.name, engineerName: p.eng, category: mat.category, material: mat.material.trim(), specification: mat.spec, qty: mat.qty, unit: mat.unit, requiredDate: mat.neededBy, notes: mat.notes, status: 'Pending Approval' })
+    setMatBusy(false)
+    if (res.ok) { toast('Material requested to Procurement'); setMat({ category: '', material: '', spec: '', qty: '', unit: '', neededBy: '', notes: '' }); refreshLive() } else toast(res.error || 'Could not request', 'info')
+  }
   return (
     <>
       <div style={{ marginBottom: 16 }}><button className="btn" onClick={onBack}><Icon name="chev" size={14} style={{ transform: 'rotate(180deg)' }} /> Back to Projects</button></div>
@@ -122,15 +135,15 @@ function Detail({ p, onBack }) {
           <>
             <div style={{ fontWeight: 800, marginBottom: 14 }}><Icon name="doc" size={15} /> Material Requirements <span className="cell-sub">· to Procurement</span></div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr 1fr .6fr .6fr 1fr auto', gap: 12, alignItems: 'end', marginBottom: 14 }}>
-              <div className="field"><label>Category</label><select style={inp}><option>— Select —</option><option>Steel</option><option>Cement</option><option>Sheet Material</option></select></div>
-              <div className="field"><label>Material / item<span className="req">*</span></label><input placeholder="e.g. PU insulated roof sheet" /></div>
-              <div className="field"><label>Specification</label><input placeholder="e.g. 40mm, Blue" /></div>
-              <div className="field"><label>Qty</label><input /></div>
-              <div className="field"><label>Unit</label><input placeholder="nos / sqft" /></div>
-              <div className="field"><label>Needed by</label><input type="date" onClick={e => e.currentTarget.showPicker?.()} /></div>
-              <button className="btn pri" onClick={() => toast('Material requested')}><Icon name="plus" size={14} color="#fff" /> Request</button>
+              <div className="field"><label>Category</label><select style={inp} value={mat.category} onChange={mset('category')}><option value="">— Select —</option><option>Steel</option><option>Cement</option><option>Sheet Material</option></select></div>
+              <div className="field"><label>Material / item<span className="req">*</span></label><input placeholder="e.g. PU insulated roof sheet" value={mat.material} onChange={mset('material')} /></div>
+              <div className="field"><label>Specification</label><input placeholder="e.g. 40mm, Blue" value={mat.spec} onChange={mset('spec')} /></div>
+              <div className="field"><label>Qty</label><input value={mat.qty} onChange={mset('qty')} /></div>
+              <div className="field"><label>Unit</label><input placeholder="nos / sqft" value={mat.unit} onChange={mset('unit')} /></div>
+              <div className="field"><label>Needed by</label><input type="date" onClick={e => e.currentTarget.showPicker?.()} value={mat.neededBy} onChange={mset('neededBy')} /></div>
+              <button className="btn pri" onClick={requestMaterial} disabled={matBusy}><Icon name="plus" size={14} color="#fff" /> {matBusy ? 'Requesting…' : 'Request'}</button>
             </div>
-            <div className="field" style={{ marginBottom: 12 }}><label>Notes (optional)</label><input placeholder="Any detail for the purchase team" /></div>
+            <div className="field" style={{ marginBottom: 12 }}><label>Notes (optional)</label><input placeholder="Any detail for the purchase team" value={mat.notes} onChange={mset('notes')} /></div>
             <div className="tbl-wrap"><table className="tbl">
               <thead><tr>{['Ref', 'Category', 'Material', 'Qty', 'Needed By', 'BOQ', 'Status', 'PO'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
               <tbody><tr>
@@ -143,7 +156,7 @@ function Detail({ p, onBack }) {
         )}
         {tab === 'project-history' && (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}><div style={{ fontWeight: 800 }}><Icon name="clock" size={15} /> Project History <span className="cell-sub">· 1 update(s) over 1 day(s)</span></div><button className="btn" onClick={() => toast('Downloading PDF')}><Icon name="download" size={13} /> Download PDF</button></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}><div style={{ fontWeight: 800 }}><Icon name="clock" size={15} /> Project History <span className="cell-sub">· 1 update(s) over 1 day(s)</span></div><button className="btn" onClick={() => exportCsv(`project-history-${p.name}`, ['Date', 'Engineer', 'Status', 'Progress', "Today's Work", 'Tomorrow', 'Material'], [['17-11-2026', 'MUGESH', 'Work In Progress', '25%', 'Construction work', 'continuation of basemant', 'Cement (Required)']])}><Icon name="download" size={13} /> Download PDF</button></div>
             <div style={{ fontWeight: 700, marginBottom: 10 }}>17-11-2026 <span className="cell-sub">· 1 update</span></div>
             <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 16 }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><b>MUGESH</b><Tag text="Work In Progress" kind="blue" /><span className="tag t-gray">25%</span><span className="cell-sub">07:17 pm</span></div>
@@ -191,8 +204,8 @@ function Detail({ p, onBack }) {
               </tbody>
             </table></div>
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-              <button className="btn pri" onClick={() => toast('Work schedule saved')}><Icon name="doc" size={14} color="#fff" /> Save Schedule</button>
-              <button className="btn" onClick={() => toast('Preparing print', 'info')}><Icon name="download" size={14} /> Download / Print Work Schedule</button>
+              <button className="btn pri" onClick={() => { try { localStorage.setItem(`exec-schedule-${p.name}`, JSON.stringify(acts)) } catch { /* noop */ } toast('Work schedule saved') }}><Icon name="doc" size={14} color="#fff" /> Save Schedule</button>
+              <button className="btn" onClick={() => exportCsv(`work-schedule-${p.name}`, ['#', 'Activity', 'Description', 'Start', 'End', 'Days', 'Remarks'], acts.map((a, i) => [i + 1, a.name, a.desc, a.start, a.end, a.days, a.rem]))}><Icon name="download" size={14} /> Download / Print Work Schedule</button>
             </div>
           </>
         )}
