@@ -5,28 +5,34 @@ import { MODULES, ORDER, navIcons, slug } from '../data.js'
 import { logout, useUser, canOpen, initials, roleLabel } from '../lib/auth.js'
 import { Toaster } from '../lib/toast.jsx'
 import { Dropdown } from '../lib/ui.jsx'
-import { DialogHost, closeDialog } from '../lib/dialog.jsx'
+import { DialogHost, closeDialog, confirmDialog } from '../lib/dialog.jsx'
 import { useApi, refreshLive } from '../live/useLive.js'
 import { pref } from '../lib/prefs.js'
 import Search from './Search.jsx'
 import Bell from './Bell.jsx'
 import { useLocationPing } from '../lib/location.js'
+import { useErmSession, ermLogout } from '../lib/ermAuth.js'
 import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
 export default function Layout() {
   const nav = useNavigate()
   const { moduleId } = useParams()
   const loc = useLocation()
-  const user = useUser()
+  const user = useUser(), erm = useErmSession()
   useEffect(() => { document.documentElement.setAttribute('data-theme', 'light') }, [])
   const [sideOpen, setSideOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [, setRoleTick] = useState(0) // re-render after a role switch
   const salesRole = getSalesRole(), designRole = getDesignRole(), execRole = getExecRole()
   const mod = moduleId && MODULES[moduleId]
+  const side = mod && (moduleId !== 'erm' || erm) // ERM has no menu until someone has signed in
   const navItems = mod ? navFor(moduleId, mod.nav) : []
 
   function doLogout() { logout(); nav('/login', { replace: true }) }
+
+  async function leaveErm() {
+    if (await confirmDialog({ title: 'Log out of ERM?', message: 'You stay signed in to Master CRM. To open ERM again, sign in with your ERM Employee ID and password.', confirmLabel: 'Log out' })) { ermLogout(); nav('/erm', { replace: true }) }
+  }
 
   // set accent to active module
   useEffect(() => {
@@ -36,6 +42,7 @@ export default function Layout() {
   }, [mod])
 
   useEffect(() => { setSideOpen(false); closeDialog() }, [loc.pathname])
+  useEffect(() => { closeDialog() }, [erm?.token])
 
   useLocationPing()
 
@@ -56,7 +63,8 @@ export default function Layout() {
     const t = setInterval(() => { if (Date.now() - last > 30 * 60000) doLogout() }, 30000)
     return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, seen)) }
   }, [idle])
-  const stats = useApi('/overview').data?.modules[moduleId]
+  const overview = useApi('/overview').data?.modules[moduleId], ermStats = useApi(moduleId === 'erm' && erm ? '/erm/stats' : null).data
+  const stats = moduleId === 'erm' ? ermStats : overview
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
@@ -77,13 +85,19 @@ export default function Layout() {
         <div className="av" title={user.name}>{initials(user)}</div>
       </nav>
 
-      {mod && (
+      {side && (
         <>
           <aside className={'side' + (sideOpen ? ' open' : '')}>
             <div className="side-head">
               <span className="side-badge"><Icon name={mod.icon} size={13} /> Module</span>
               <div className="side-name">{mod.name}</div>
               <div className="side-sub">{stats ? stats.map(s => s[0] + ' ' + s[1].toLowerCase()).join(' · ') : ' '}</div>
+              {erm && moduleId === 'erm' && (
+                <div className="role-switch">
+                  <span className="role-lbl">Signed in to ERM</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{erm.user.name}</span><span className="cell-sub">{erm.user.employeeId}</span></span><button className="btn sm" onClick={leaveErm}><Icon name="logout" size={13} /> Log out</button></div>
+                </div>
+              )}
               {moduleId === 'sales' && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>

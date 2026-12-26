@@ -23,6 +23,8 @@ let user = readUser()
 let endedBy = null // 'logout' | 'expired' | null
 const subs = new Set()
 const emit = () => subs.forEach((f) => f())
+// For lib/ermAuth.js, whose session belongs to the signed-in user.
+export const onUserChange = (f) => { subs.add(f) }
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
 
 function saveUser(u) {

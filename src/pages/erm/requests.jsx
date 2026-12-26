@@ -3,9 +3,9 @@ import { useState } from 'react'
 import Icon from '../../lib/icons.jsx'
 import { api } from '../../lib/api.js'
 import { act } from '../../lib/act.js'
-import { getUser, firstName } from '../../lib/auth.js'
+import { firstName } from '../../lib/auth.js'
+import { ermSession } from '../../lib/ermAuth.js'
 import { confirmDialog } from '../../lib/dialog.jsx'
-import { pickAndUpload, openFile } from '../../lib/files.js'
 import { useApi } from '../../live/useLive.js'
 import { printPayslip, linesOf } from '../../lib/payslip.js'
 import { dmy, inr, todayISO, monthName, fmtRange, words } from '../../lib/format.js'
@@ -87,7 +87,7 @@ export function ErmLeave() {
 
 /* ============================ ALLOWANCE ============================ */
 const PinIcon = ({ stroke }) => <svg className="al-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.5"><circle cx="12" cy="12" r="3" /><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" /></svg>
-const blankClaim = () => ({ fromLocation: '', toLocation: '', date: todayISO(), distance: '', amount: '', notes: '', receipt: null })
+const blankClaim = () => ({ fromLocation: '', toLocation: '', date: todayISO(), distance: '', amount: '', notes: '' })
 export function ErmAllowance() {
   const [type, setType] = useState('travel'), [f, setF] = useState(blankClaim), [bad, setBad] = useState({}), [busy, setBusy] = useState(false), [m, setM] = useState(monthNow())
   const res = useApi('/erm/allowances'), petrol = type === 'petrol'
@@ -122,7 +122,6 @@ export function ErmAllowance() {
           {petrol && <div className="al-form-group"><label htmlFor="distance">Distance (Km)</label><input className="al-input no-icon" placeholder="Enter Distance" type="number" min="0" step="any" {...bind('distance')} />{bad.distance ? <Err>{bad.distance}</Err> : <span style={{ fontSize: 12, color: '#64748b' }}>If your location was recorded that day, the recorded distance is used.</span>}</div>}
           <div className="al-form-group"><label htmlFor="amount">Amount (₹)</label><input className="al-input no-icon" placeholder="Enter Amount" type="number" min="0" step="any" {...bind('amount')} /><Err>{bad.amount}</Err></div>
           <div className="al-form-group"><label htmlFor="notes">Notes</label><textarea className="al-input no-icon al-textarea" rows={3} maxLength={500} placeholder="Add details about the visit..." {...bind('notes')} /></div>
-          <div className="al-form-group"><label>Bill (optional)</label><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><button type="button" className="btn sm" onClick={async () => { const r = await pickAndUpload('erm', { accept: 'image/*,.pdf' }); if (r) setF((s) => ({ ...s, receipt: r })) }}><Icon name="upload" size={13} /> {f.receipt ? 'Change' : 'Upload'}</button>{f.receipt && <><span style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{f.receipt.name}</span><button type="button" className="link" onClick={() => setF((s) => ({ ...s, receipt: null }))}>Remove</button></>}</div></div>
           <button type="submit" className="al-submit-btn" style={green} disabled={busy}>{busy ? 'Submitting…' : 'Submit'}</button>
         </form>
       </div>
@@ -135,7 +134,7 @@ export function ErmAllowance() {
             <CardTop s={r.status}><b>{r.fromLocation} → {r.toLocation}</b><div style={{ fontSize: 13, color: '#64748b', marginTop: 3 }}>{dmy(r.date)}{r.distance ? ` · ${r.distance} km` : ''}</div></CardTop>
             <div style={{ fontWeight: 800, fontSize: 17 }}>{inr(r.amount)}{r.status === 'approved' && r.approvedAmount !== r.amount && <span style={{ fontSize: 13, fontWeight: 600, color: '#15803d' }}> · {inr(r.approvedAmount)} approved</span>}</div>
             {r.notes && <p style={{ fontSize: 13, margin: '6px 0' }}>{r.notes}</p>}
-            {r.receipt?.id && <button className="link" onClick={() => openFile(r.receipt)}>View bill</button>}
+            {r.receiptUrl && <a className="link" href={r.receiptUrl} target="_blank" rel="noreferrer">View bill</a>}
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-end', marginTop: 6 }}><Progress r={r} /><CancelBtn path="allowances" r={r} /></div>
           </div>
         ))}
@@ -157,7 +156,7 @@ export function ErmPayslip() {
   return (
     <div className="ps-page"><div className="ps-layout">
       <div className="ps-left">
-        <div className="ps-greeting"><h1 className="ps-hey">Hey {firstName(getUser())} 👋</h1><p className="ps-sub">Welcome to your pay summary</p></div>
+        <div className="ps-greeting"><h1 className="ps-hey">Hey {firstName(ermSession()?.user)} 👋</h1><p className="ps-sub">Welcome to your pay summary</p></div>
         <div className="ps-hist-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><h3 className="ps-hist-title">Payslip History</h3><MonthYear value={m} onChange={setM} /></div>
         <div className="ps-hist-list">
           {slips.map((s) => (

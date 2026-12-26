@@ -46,7 +46,7 @@ export default function Login() {
     setBusy(true)
     const target = ROLE_HOME.find(([roles]) => roles.includes(role))
     try {
-      await login(u.trim(), p, { remember, role: target ? role : null })
+      await login(u.trim(), p, { remember, role: target && target[1] !== '/erm' ? role : null })
       if (target?.[2]) target[2](role)
       nav(target ? target[1] : dest(), { replace: true })
     } catch (err) {

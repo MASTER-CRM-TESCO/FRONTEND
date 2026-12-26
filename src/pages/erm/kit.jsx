@@ -17,7 +17,7 @@ export function Tag({ s, text }) {
 }
 // Where a request stands: the manager first, then HR.
 export function Progress({ r }) {
-  const line = r.status === 'pending' ? (r.managerStatus === 'Approved' ? `Approved by ${r.managerStatusBy || 'your manager'}, waiting for HR` : 'Waiting for your manager') : r.reviewedBy ? `${words(r.status)} by ${r.reviewedBy}` : words(r.status)
+  const line = r.status === 'pending' ? (r.managerStatus === 'Rejected' ? `Rejected by ${r.managerStatusBy || 'your manager'}, waiting for HR` : r.managerStatus === 'Approved' ? `Approved by ${r.managerStatusBy || 'your manager'}, waiting for HR` : 'Waiting for your manager') : r.reviewedBy ? `${words(r.status)} by ${r.reviewedBy}` : words(r.status)
   const note = [r.managerComment || r.amountComment, r.hrComment].filter(Boolean)
   return <div style={{ fontSize: 12.5, color: '#64748b' }}>{line}{note.map((n, i) => <div key={i}>“{n}”</div>)}</div>
 }

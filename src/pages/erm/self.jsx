@@ -4,12 +4,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../../lib/icons.jsx'
 import { api } from '../../lib/api.js'
 import { act, saved } from '../../lib/act.js'
-import { getUser, firstName, refreshUser } from '../../lib/auth.js'
+import { firstName } from '../../lib/auth.js'
+import { ermSession } from '../../lib/ermAuth.js'
 import { confirmDialog, formDialog } from '../../lib/dialog.jsx'
 import { toast } from '../../lib/toast.jsx'
 import { useApi } from '../../live/useLive.js'
 import { useInbox } from '../../lib/inbox.js'
-import { openFile, fileUrl } from '../../lib/files.js'
 import { whereAmI, setOnDuty } from '../../lib/location.js'
 import { clock, hhmm, dmy, todayISO, monthName, words } from '../../lib/format.js'
 import { monthNow, shiftMonth, monthGrid, DAY } from '../hrms/kit.jsx'
@@ -37,7 +37,7 @@ export function ErmDashboard() {
   }
   return (
     <div className="mobile-dashboard-container">
-      <div className="mobile-header-bg"><div className="mobile-greeting"><h1>Hey {firstName(getUser())} 👋</h1><p>{greeting()}! Here's your day at a glance 👊</p></div></div>
+      <div className="mobile-header-bg"><div className="mobile-greeting"><h1>Hey {firstName(ermSession()?.user)} 👋</h1><p>{greeting()}! Here's your day at a glance 👊</p></div></div>
       <div className="attendance-overlap-card card">
         <div className="shift-pill-wrapper"><span className="shift-pill">GENERAL SHIFT</span></div>
         <div className="time-action-row">
@@ -135,7 +135,7 @@ export function ErmNotifications() {
   const box = useInbox('erm'), news = useApi('/erm/announcements')
   const open = async (n) => { await box.markOne(n); if (n.link && !n.link.startsWith('/erm/notifications')) nav(n.link); else if (n.link) setParams({ tab: 'announcements' }) }
   const notes = tab === 'announcements' ? [] : box.items.filter((n) => tab === 'notifications' || n.type !== 'announcement').map((n) => ({ key: n.id, title: n.title, text: n.message, date: n.at, when: n.when, type: n.type || 'info', at: n.createdAt, n }))
-  const posts = tab === 'notifications' ? [] : (news.data || []).map((a) => ({ key: a._id, title: a.title, text: a.description, date: dmy(a.at), when: `by ${a.postedBy}`, type: 'announcement', at: a.at, files: a.attachments }))
+  const posts = tab === 'notifications' ? [] : (news.data || []).map((a) => ({ key: a._id, title: a.title, text: a.description, date: dmy(a.at), when: `by ${a.postedBy}`, type: 'announcement', at: a.at }))
   const list = [...notes, ...posts].sort((a, b) => new Date(b.at) - new Date(a.at))
   return (
     <div className="notif-page-new">
@@ -150,7 +150,6 @@ export function ErmNotifications() {
             <div className="notif-content">
               <div className="notif-header-row"><div className="notif-title-wrap"><h3 className="notif-title">{x.title}</h3>{x.n && !x.n.read && <span className="notif-unread-dot" />}</div><span className="notif-date">{x.date}</span></div>
               <p className="notif-message" style={{ whiteSpace: 'pre-wrap' }}>{x.text}</p>
-              {(x.files || []).map((f) => <button key={f.id} className="link" onClick={() => openFile(f)}>{f.name}</button>)}
               <div className="notif-footer-row"><span className="notif-rel-time">{x.type.toUpperCase()} · {x.when}</span></div>
             </div>
           </div>
@@ -163,40 +162,28 @@ export function ErmNotifications() {
 
 /* ============================ PROFILE ============================ */
 export function ErmProfile() {
-  const res = useApi('/erm/profile'), p = res.data, [photo, setPhoto] = useState('')
-  const photoId = p?.photo?.id
-  useEffect(() => {
-    if (!photoId) { setPhoto(''); return undefined }
-    let url = '', live = true
-    fileUrl(p.photo).then((u) => { if (live) { url = u; setPhoto(u) } else URL.revokeObjectURL(u) }).catch(() => {})
-    return () => { live = false; if (url) URL.revokeObjectURL(url) }
-  }, [photoId])
+  const res = useApi('/erm/profile'), p = res.data
   if (!p) return <Empty res={res} />
-  const address = ['street', 'city', 'state', 'zipCode', 'country'].map((k) => p.address?.[k]).filter(Boolean).join(', ')
   const edit = () => formDialog({
-    title: 'Edit Profile', submitLabel: 'Save Changes', width: 700, module: 'erm', values: { ...p, ...p.address }, message: 'Ask HR to change your department, designation, manager or salary.',
-    fields: [{ k: 'firstName', label: 'First Name', required: true }, { k: 'lastName', label: 'Last Name' }, { k: 'email', label: 'Email', type: 'email', required: true, help: 'You sign in with this address.' }, { k: 'phone', label: 'Mobile No', type: 'phone', required: true }, { k: 'dob', label: 'Date of Birth', type: 'date', check: (v) => (v > todayISO() ? 'This date is in the future' : '') }, { k: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other', 'Prefer not to say'] }, { k: 'bloodGroup', label: 'Blood Group', type: 'select', options: ['A+', 'A-', 'A1+', 'A1-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] }, { k: 'street', label: 'Street' }, { k: 'city', label: 'City' }, { k: 'state', label: 'State' }, { k: 'zipCode', label: 'PIN Code' }, { k: 'country', label: 'Country' }, { k: 'photo', label: 'Photo', type: 'file', accept: 'image/*', wide: true }],
-    onSubmit: async (v) => {
-      const pick = (keys) => Object.fromEntries(keys.map((k) => [k, v[k] || '']))
-      await api.patch('/erm/profile', { ...pick(['firstName', 'lastName', 'email', 'phone', 'dob', 'gender', 'bloodGroup']), address: pick(['street', 'city', 'state', 'zipCode', 'country']), photo: v.photo || null })
-      await refreshUser(); saved('Profile updated')
-    },
+    title: 'Edit Profile', submitLabel: 'Save Changes', width: 560, values: p, message: 'Ask HR to change your name, email, address or work details.',
+    fields: [{ k: 'phone', label: 'Mobile No', type: 'phone', required: true }, { k: 'dob', label: 'Date of Birth', type: 'date', check: (v) => (v > todayISO() ? 'This date is in the future' : '') }, { k: 'gender', label: 'Gender', type: 'select', options: [...new Set(['Male', 'Female', 'Other', 'Prefer not to say', p.gender].filter(Boolean))] }, { k: 'bloodGroup', label: 'Blood Group', type: 'select', options: [...new Set(['A+', 'A-', 'A1+', 'A1-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', p.bloodGroup].filter(Boolean))] }],
+    // Only what was changed is sent, so other fields stay exactly as ERM has them.
+    onSubmit: async (v) => { const diff = Object.fromEntries(['phone', 'dob', 'gender', 'bloodGroup'].filter((k) => (v[k] || '') !== (p[k] || '')).map((k) => [k, v[k] || ''])); if (Object.keys(diff).length) await api.patch('/erm/profile', diff); saved('Profile updated') },
   })
-  const INFO = [['EMPLOYEE ID', p.employeeId, 'id'], ['MOBILE NO', p.phone, 'phone'], ['EMAIL ID', p.email, 'mail'], ['DATE OF BIRTH', dmy(p.dob), 'cal'], ['GENDER', p.gender, 'users'], ['BLOOD GROUP', p.bloodGroup, 'drop'], ['DESIGNATION', p.designation, 'wallet'], ['MANAGER', p.manager, 'people'], ['JOINING DATE', dmy(p.joiningDate), 'cal'], ['DEPARTMENT', p.department, 'org'], ['ADDRESS', address, 'pin', true]]
+  const INFO = [['EMPLOYEE ID', p.employeeId, 'id'], ['MOBILE NO', p.phone, 'phone'], ['EMAIL ID', p.email, 'mail'], ['DATE OF BIRTH', dmy(p.dob), 'cal'], ['GENDER', p.gender, 'users'], ['BLOOD GROUP', p.bloodGroup, 'drop'], ['DESIGNATION', p.designation, 'wallet'], ['MANAGER', p.manager, 'people'], ['JOINING DATE', dmy(p.joiningDate), 'cal'], ['DEPARTMENT', p.department, 'org'], ['ADDRESS', p.address, 'pin', true]]
   const q = p.policy
   return (
     <div className="profile-page-modern page-enter">
       <div className="profile-banner-card">
         <div className="banner-green-bg" />
         <div className="banner-content">
-          <div className="profile-avatar-container">{photo ? <img className="profile-img-real" src={photo} alt={p.name} /> : <div className="profile-avatar-modern">{p.name[0]}</div>}<div className="verified-badge"><Icon name="checkcircle" size={16} color="#fff" /></div></div>
-          <div className="profile-identity-modern"><h1>{p.name}</h1><p>{[p.designation.toUpperCase(), p.department].filter(Boolean).join(' · ')}</p></div>
+          <div className="profile-avatar-container">{p.photo ? <img className="profile-img-real" src={p.photo} alt={p.name} /> : <div className="profile-avatar-modern">{p.name[0] || '?'}</div>}<div className="verified-badge"><Icon name="checkcircle" size={16} color="#fff" /></div></div>
+          <div className="profile-identity-modern"><h1>{p.name}</h1><p>{[(p.designation || '').toUpperCase(), p.department].filter(Boolean).join(' · ')}</p></div>
         </div>
       </div>
       <div className="profile-main-grid">
         <div className="profile-left-col">
-          <div className="section-header-modern" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2>Personal Information</h2>{p.linked && <button className="btn sm" onClick={edit}><Icon name="pencil" size={13} /> Edit</button>}</div>
-          {!p.linked && <p style={{ color: '#92400e', fontSize: 13 }}>HR has not added your employee record yet. These details come from your login.</p>}
+          <div className="section-header-modern" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2>Personal Information</h2><button className="btn sm" onClick={edit}><Icon name="pencil" size={13} /> Edit</button></div>
           <div className="info-cards-grid">{INFO.map(([l, v, ic, wide]) => <div className={`info-card${wide ? ' full-width' : ''}`} key={l}><div className="info-text"><label>{l}</label><p style={{ overflowWrap: 'anywhere' }}>{v || '—'}</p></div><Icon name={ic} size={20} className="info-icon" /></div>)}</div>
           <div className="section-header-modern"><h2>This Month</h2></div>
           <div className="info-cards-grid">{[['LEAVE LEFT', `${q.leaveBalance} of ${q.leaveAllowed}`, 'sun'], ['PERMISSIONS LEFT', `${q.permissionBalance} of ${q.permissionsAllowed}`, 'clock'], ['LATE ARRIVALS', q.lateCount, 'clock'], ['LOSS OF PAY DAYS', q.lopDays, 'wallet']].map(([l, v, ic]) => <div className="info-card" key={l}><div className="info-text"><label>{l}</label><p>{v}</p></div><Icon name={ic} size={20} className="info-icon" /></div>)}</div>

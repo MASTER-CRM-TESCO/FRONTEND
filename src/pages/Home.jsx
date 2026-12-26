@@ -3,6 +3,7 @@ import Icon from '../lib/icons.jsx'
 import { MODULES, ORDER } from '../data.js'
 import { StatCards, Panel, Feed } from '../lib/ui.jsx'
 import { useUser, canOpen, firstName } from '../lib/auth.js'
+import { useErmSession } from '../lib/ermAuth.js'
 import { BarChart, Donut, Legend } from '../lib/charts.jsx'
 import { useApi } from '../live/useLive.js'
 import { short, timeAgo } from '../lib/format.js'
@@ -13,6 +14,7 @@ export default function Home() {
   const user = useUser()
   const md = user.isSuperAdmin // company-wide figures are for Managing Directors only
   const { data, error, loading, reload } = useApi('/overview')
+  const erm = useErmSession(), ermStats = useApi(erm ? '/erm/stats' : null).data
   const c = data?.company
   const growth = c?.lastMonth ? Math.round(((c.month - c.lastMonth) / c.lastMonth) * 100) : null
   const activity = c ? ORDER.filter((id) => c.activity[id]).map((id) => ({ label: MODULES[id].short, value: c.activity[id], color: MODULES[id].accent })) : []
@@ -49,7 +51,7 @@ export default function Home() {
               </div>
               <h3>{a.name}</h3>
               <p>{a.desc}</p>
-              <div className="ac-stats">{(data?.modules[id] || a.stats.map((s) => ['…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
+              <div className="ac-stats">{((id === 'erm' ? ermStats : data?.modules[id]) || a.stats.map((s) => [id === 'erm' && !erm ? '—' : '…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
               <div className="ac-open" style={{ color: a.accent }}>Open module <Icon name="chev" size={14} color={a.accent} /></div>
             </div>
           )

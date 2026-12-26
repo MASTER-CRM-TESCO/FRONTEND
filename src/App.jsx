@@ -8,6 +8,7 @@ import Settings from './pages/Settings.jsx'
 import Login from './pages/Login.jsx'
 import { useUser, refreshUser, canOpen, sessionEndedBy } from './lib/auth.js'
 import { navFor } from './lib/role.js'
+import { useErmSession } from './lib/ermAuth.js'
 import { MODULES, slug } from './data.js'
 
 function Guard({ children }) {
@@ -25,10 +26,11 @@ function Guard({ children }) {
 // Opens only modules the user has access to, and only the sidebar sections of their role.
 function ModuleGuard() {
   const { moduleId, section } = useParams()
-  const user = useUser()
+  const user = useUser(), erm = useErmSession()
   const mod = MODULES[moduleId]
   if (!mod || !canOpen(moduleId, user)) return <Navigate to="/" replace />
-  if (section && !user.isSuperAdmin) {
+  // Manager Access in ERM depends on the ERM account, which is known after signing in there.
+  if (section && (moduleId === 'erm' ? erm : !user.isSuperAdmin)) {
     const isSection = (n) => slug(n) === section
     if (mod.nav.some(isSection) && !navFor(moduleId, mod.nav).some(isSection)) return <Navigate to={'/' + moduleId} replace />
   }

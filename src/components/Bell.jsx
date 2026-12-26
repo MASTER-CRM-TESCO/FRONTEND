@@ -1,17 +1,24 @@
 // Top bar bell: the latest notifications from every module the user can open.
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { MODULES } from '../data.js'
 import { pref } from '../lib/prefs.js'
 import { useInbox } from '../lib/inbox.js'
+import { useErmSession } from '../lib/ermAuth.js'
 
 export default function Bell() {
   const nav = useNavigate()
   const box = useRef(null)
   const known = useRef(null) // ids already seen in this tab, so a browser alert is shown once
   const [open, setOpen] = useState(false)
-  const { items, unread, loading, error, reload, markAll, markOne } = useInbox('all')
+  // The ERM ones come from the original ERM, for whoever is signed in there.
+  const erm = useErmSession()?.token, crm = useInbox('all'), own = useInbox(erm ? 'erm' : null)
+  const items = useMemo(() => [...crm.items, ...own.items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [crm.items, own.items])
+  const unread = crm.unread + own.unread, loading = crm.loading || own.loading, { error, markOne } = crm
+  const reload = useCallback(() => { crm.reload(); own.reload() }, [crm.reload, own.reload])
+  const markAll = () => { if (crm.unread) crm.markAll(); if (own.unread) own.markAll() }
+  useEffect(() => { known.current = null }, [erm])
 
   useEffect(() => { const t = setInterval(() => { if (!document.hidden || pref('browserAlerts')) reload() }, 60000); return () => clearInterval(t) }, [reload])
   useEffect(() => {

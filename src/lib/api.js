@@ -16,13 +16,18 @@ export const setToken = (t, remember = true) => {
 // lib/auth.js registers here to end the session when the backend rejects the token.
 let unauthorized = () => {}
 export const onUnauthorized = (fn) => { unauthorized = fn }
+// lib/ermAuth.js registers here: the ERM token, sent to /erm paths only, and what to do when ERM
+// no longer accepts it. That ends the ERM sign-in, not the Master CRM session.
+export const ermHooks = { token: () => null, ended: () => {} }
 // These answer 401 for a wrong password, which says nothing about the session.
-const PASSWORD_PATHS = ['/auth/login', '/auth/change-password']
+const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login']
 
 async function req(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   const tok = getToken()
   if (tok) headers.Authorization = `Bearer ${tok}`
+  const ermTok = path.startsWith('/erm/') && path !== '/erm/login' ? ermHooks.token() : null
+  if (ermTok) headers['X-ERM-Token'] = ermTok
   let res
   try {
     res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
@@ -31,6 +36,7 @@ async function req(path, { method = 'GET', body } = {}) {
   }
   const json = await res.json().catch(() => ({}))
   if (res.status === 401 && tok && tok === getToken() && !PASSWORD_PATHS.includes(path)) unauthorized()
+  if (json.code === 'ERM_LOGIN' && ermTok) ermHooks.ended(ermTok)
   if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status })
   return json
 }

@@ -18,7 +18,7 @@ import ExecutionTeamDashboard from './ExecutionTeamDashboard.jsx'
 import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
 import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
-import { ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
+import { ErmGate, ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
 import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
 import { ProcVendors, ProcFabricators, ProcProjects, ProcPurchaseOrders, ProcMaterialRequests, ProcSalesHandovers, ProcDeliveryChallan, ProcPaymentProgress } from './ProcurementPages.jsx'
 import SalesAppointments from './SalesAppointments.jsx'
@@ -56,14 +56,14 @@ export default function Section() {
   if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
   if (moduleId === 'execution' && section === 'account') return <AccountPage key={key} />
-  if (moduleId === 'erm' && section === 'attendance') return <div className="erm-scope" key={key}><ErmAttendance /></div>
-  if (moduleId === 'erm' && section === 'leave-management') return <div className="erm-scope" key={key}><ErmLeave /></div>
-  if (moduleId === 'erm' && section === 'allowance') return <div className="erm-scope" key={key}><ErmAllowance /></div>
-  if (moduleId === 'erm' && section === 'payslip') return <div className="erm-scope" key={key}><ErmPayslip /></div>
-  if (moduleId === 'erm' && section === 'notifications') return <div className="erm-scope" key={key}><ErmNotifications /></div>
-  if (moduleId === 'erm' && section === 'raise-complaint') return <div className="erm-scope" key={key}><ErmComplaint /></div>
-  if (moduleId === 'erm' && section === 'manager-access') return <div className="erm-scope" key={key}><ErmManagerAccess /></div>
-  if (moduleId === 'erm' && section === 'profile') return <div className="erm-scope" key={key}><ErmProfile /></div>
+  if (moduleId === 'erm' && section === 'attendance') return <ErmGate key={key}><ErmAttendance /></ErmGate>
+  if (moduleId === 'erm' && section === 'leave-management') return <ErmGate key={key}><ErmLeave /></ErmGate>
+  if (moduleId === 'erm' && section === 'allowance') return <ErmGate key={key}><ErmAllowance /></ErmGate>
+  if (moduleId === 'erm' && section === 'payslip') return <ErmGate key={key}><ErmPayslip /></ErmGate>
+  if (moduleId === 'erm' && section === 'notifications') return <ErmGate key={key}><ErmNotifications /></ErmGate>
+  if (moduleId === 'erm' && section === 'raise-complaint') return <ErmGate key={key}><ErmComplaint /></ErmGate>
+  if (moduleId === 'erm' && section === 'manager-access') return <ErmGate key={key}><ErmManagerAccess /></ErmGate>
+  if (moduleId === 'erm' && section === 'profile') return <ErmGate key={key}><ErmProfile /></ErmGate>
   if (moduleId === 'hrms' && section === 'employees') return <HrmsEmployees key={key} />
   if (moduleId === 'hrms' && section === 'department') return <HrmsDepartment key={key} />
   if (moduleId === 'hrms' && section === 'designation') return <HrmsDesignation key={key} />

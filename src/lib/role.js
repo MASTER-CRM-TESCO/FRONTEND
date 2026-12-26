@@ -1,4 +1,5 @@
 import { heldRoles } from './auth.js'
+import { ermSession } from './ermAuth.js'
 
 // The role a user is working in: their last choice if they hold it, else the first they hold.
 function activeRole(key, moduleId, all, preferred) {
@@ -51,7 +52,7 @@ export function navFor(moduleId, nav) {
   if (menu) return nav.filter((n) => menu.includes(n))
   // Client money and vendor payments belong to the Purchase Admin.
   if (moduleId === 'procurement' && !heldRoles('procurement', ['Purchase Admin']).length) return nav.filter((n) => n !== 'Payment Progress')
-  if (moduleId === 'erm' && !heldRoles('erm', ['Manager']).length) return nav.filter((n) => n !== 'Manager Access')
+  if (moduleId === 'erm' && !ermSession()?.isManager) return nav.filter((n) => n !== 'Manager Access')
   return nav
 }
 

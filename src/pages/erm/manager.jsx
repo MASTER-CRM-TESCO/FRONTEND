@@ -6,7 +6,6 @@ import { api } from '../../lib/api.js'
 import { act, saved } from '../../lib/act.js'
 import { formDialog, confirmDialog } from '../../lib/dialog.jsx'
 import { exportCsv } from '../../lib/exportCsv.js'
-import { openFile } from '../../lib/files.js'
 import { useApi } from '../../live/useLive.js'
 import { dmy, inr, clock, hhmm, timeAgo, fmtRange, words, monthName } from '../../lib/format.js'
 import { TrackMap, monthNow, initials, mapLink, useEvery } from '../hrms/kit.jsx'
@@ -28,13 +27,13 @@ function Team() {
         {rows.map((m) => (
           <div className="card" key={m._id} style={{ padding: 18 }}>
             <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}><Avatar name={m.name} /><div style={{ flex: 1, minWidth: 0 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{m.name}</b><Tag s={m.checkIn && !m.checkOut ? 'active' : 'offline'} text={m.checkIn && !m.checkOut ? 'Checked in' : m.checkOut ? 'Checked out' : 'Not in'} /></div><div style={{ fontSize: 12, color: '#64748b' }}>{m.employeeId} · {m.designation}</div></div></div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{m.department || '—'}{m.level > 1 && <span style={{ color: '#64748b', fontWeight: 500 }}> · reports to {m.manager}</span>}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{m.department || '—'}{m.level > 1 && <span style={{ color: '#64748b', fontWeight: 500 }}> · reports to someone in your team</span>}{m.inactive && <span style={{ color: '#b91c1c' }}> · Inactive</span>}</div>
             {m.phone && <a href={`tel:${m.phone}`} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, fontSize: 13, color: 'inherit' }}><Icon name="phone" size={14} color="#4caa17" />{m.phone}</a>}
             {m.email && <a href={`mailto:${m.email}`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#334155', overflowWrap: 'anywhere' }}><Icon name="mail" size={14} color="#3B82F6" />{m.email}</a>}
           </div>
         ))}
       </div>
-      {!rows.length && <Empty res={res} className="card">{q ? 'Nobody matches.' : 'No employees are assigned to you in HRMS yet.'}</Empty>}
+      {!rows.length && <Empty res={res} className="card">{q ? 'Nobody matches.' : 'No employees are assigned to you in ERM yet.'}</Empty>}
     </>
   )
 }
@@ -46,8 +45,8 @@ function decide(kind, r, decision) {
   const ok = decision === 'Approved', claim = kind === 'allowances'
   formDialog({
     title: `${ok ? 'Approve' : 'Reject'}: ${r.employeeName}`, submitLabel: ok ? 'Approve' : 'Reject', danger: !ok, width: 480, values: { amount: String(r.amount ?? '') },
-    message: `${titleOf(kind, r)}, ${claim ? `${dmy(r.date)}, ${inr(r.amount)}` : fmtRange(r)}. ${ok ? 'HR makes the final decision after you.' : 'Rejecting is final, HR does not review it.'}`,
-    fields: [...(ok && claim ? [{ k: 'amount', label: 'Approved amount (₹)', type: 'amount', required: true, wide: true, check: (v) => (Number(v) > r.amount ? `At most ${inr(r.amount)}` : '') }] : []), { k: 'comment', label: 'Comment', type: 'textarea', wide: true }],
+    message: `${titleOf(kind, r)}, ${claim ? `${dmy(r.date)}, ${inr(r.amount)}` : fmtRange(r)}. ${ok ? 'HR makes the final decision after you.' : claim ? 'HR sees your decision and closes the claim.' : 'Rejecting is final, HR does not review it.'}`,
+    fields: [...(ok && claim ? [{ k: 'amount', label: 'Approved amount (₹)', type: 'amount', required: true, wide: true, check: (v) => (Number(v) > r.amount ? `At most ${inr(r.amount)}` : '') }] : []), ...(kind === 'leaves' ? [] : [{ k: 'comment', label: 'Comment', type: 'textarea', wide: true }])],
     onSubmit: async (v) => { await api.post(`/erm/team/${kind}/${r._id}/decision`, { decision, comment: v.comment || '', ...(ok && claim ? { approvedAmount: Number(v.amount) } : {}) }); saved(ok ? 'Approved and sent to HR' : 'Rejected') },
   })
 }
@@ -64,7 +63,7 @@ function Approvals() {
             <CardTop s={r.managerStatus ? r.managerStatus : r.status}><b>{r.employeeName}</b><div style={{ fontSize: 12, color: '#64748b' }}>{r.employeeId}</div></CardTop>
             <div style={{ fontWeight: 700 }}>{titleOf(kind, r)}</div>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>{fmtRange(r)}{r.requestType === 'permission' ? `, ${r.startTime} to ${r.endTime}` : r.daysCount ? ` · ${r.isHalfDay ? 'Half day' : `${r.daysCount} ${r.daysCount === 1 ? 'day' : 'days'}`}` : ''}</div>
-            {kind === 'allowances' && <div style={{ fontSize: 13.5, marginBottom: 8 }}>{r.fromLocation} → {r.toLocation}{r.distance ? ` · ${r.distance} km` : ''}<div style={{ fontWeight: 800, fontSize: 17 }}>{inr(r.amount)}{r.managerStatus === 'Approved' && r.approvedAmount !== r.amount ? ` (approved ${inr(r.approvedAmount)})` : ''}</div>{r.receipt?.id && <button className="link" onClick={() => openFile(r.receipt)}>View bill</button>}</div>}
+            {kind === 'allowances' && <div style={{ fontSize: 13.5, marginBottom: 8 }}>{r.fromLocation} → {r.toLocation}{r.distance ? ` · ${r.distance} km` : ''}<div style={{ fontWeight: 800, fontSize: 17 }}>{inr(r.amount)}{r.managerStatus === 'Approved' && r.approvedAmount !== r.amount ? ` (approved ${inr(r.approvedAmount)})` : ''}</div>{r.receiptUrl && <a className="link" href={r.receiptUrl} target="_blank" rel="noreferrer">View bill</a>}</div>}
             {kind === 'attendance-requests' && (r.expectedCheckIn || r.expectedCheckOut) && <div style={{ fontSize: 13, marginBottom: 8 }}>Actual times: {[r.expectedCheckIn, r.expectedCheckOut].filter(Boolean).join(' to ')}</div>}
             <div style={{ borderTop: '1px solid #E7EAF0', paddingTop: 8, fontSize: 13.5 }}><b>{kind === 'allowances' ? 'Notes' : 'Reason'}:</b> <span style={{ color: '#334155' }}>{r.reason || r.notes || '—'}</span></div>
             {waiting(r)
@@ -85,7 +84,7 @@ function Approvals() {
 function Tracking() {
   const res = useApi('/erm/team/live'), people = res.data?.people || [], pins = people.filter((p) => p.lat != null)
   useEvery(30000, useCallback(() => res.reload(), [res.reload]))
-  if (!people.length) return <Empty res={res} className="card">No employees are assigned to you in HRMS yet.</Empty>
+  if (!people.length) return <Empty res={res} className="card">No employees are assigned to you in ERM yet.</Empty>
   return (
     <>
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>{Object.entries(STATE).map(([k, l]) => <Tag key={k} s={k} text={`${people.filter((p) => p.state === k).length} ${l}`} />)}<button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => res.reload()}><Icon name="refresh" size={13} /> Refresh</button></div>
@@ -121,7 +120,7 @@ function Announce() {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}><button className="btn pri" onClick={add}><Icon name="plus" size={14} color="#fff" /> New Announcement</button></div>
-      {(res.data || []).map((a) => <div className="card" key={a._id} style={{ padding: 18, marginBottom: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{a.title}</b><button className="link" style={{ color: '#dc2626' }} onClick={() => remove(a)}>Delete</button></div><div style={{ fontSize: 12.5, color: '#64748b', margin: '3px 0 8px' }}>{a.category} · {dmy(a.publishDate || a.createdAt)} · {a.audienceIds.length} {a.audienceIds.length === 1 ? 'person' : 'people'}</div><p style={{ margin: 0, fontSize: 13.5, whiteSpace: 'pre-wrap' }}>{a.description}</p></div>)}
+      {(res.data || []).map((a) => <div className="card" key={a._id} style={{ padding: 18, marginBottom: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{a.title}</b><button className="link" style={{ color: '#dc2626' }} onClick={() => remove(a)}>Delete</button></div><div style={{ fontSize: 12.5, color: '#64748b', margin: '3px 0 8px' }}>{a.category} · {dmy(a.publishDate || a.createdAt)} · {a.audience} {a.audience === 1 ? 'person' : 'people'}</div><p style={{ margin: 0, fontSize: 13.5, whiteSpace: 'pre-wrap' }}>{a.description}</p></div>)}
       {!res.data?.length && <Empty res={res} className="card">No announcements yet.</Empty>}
     </>
   )

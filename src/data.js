@@ -29,7 +29,7 @@ export const MODULES = {
   erm: {
     name: 'ERP / ERM', short: 'ERM', icon: 'layers', accent: '#4caa17', soft: 'rgba(76,170,23,.12)',
     desc: 'Employee self-service — attendance, leave, allowance, payslip and manager access.',
-    stats: ['Users', 'Util.', 'Pending'], // figures come from /api/overview
+    stats: ['Present', 'Absent', 'Pending'], // figures come from /api/erm/stats, after signing in to ERM
     nav: ['Dashboard', 'Attendance', 'Leave Management', 'Allowance', 'Payslip', 'Notifications', 'Raise Complaint', 'Manager Access', 'Profile'],
   },
   procurement: {

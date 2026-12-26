@@ -21,7 +21,7 @@ export function useLocationPing() {
       const ok = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null)
       if (ok?.state !== 'granted') return
       const p = await whereAmI()
-      if (p) api.post('/erm/attendance/ping', p).catch((e) => { if (e.status === 409) setOnDuty(false) })
+      if (p) api.post('/erm/attendance/ping', p).catch((e) => { if (e.status === 409 || e.status === 403) setOnDuty(false) })
     }, 120000)
     return () => clearInterval(t)
   }, [])
