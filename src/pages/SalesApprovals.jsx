@@ -3,7 +3,7 @@ import Icon from '../lib/icons.jsx'
 import { useApi } from '../live/useLive.js'
 import { exportCsv } from '../lib/exportCsv.js'
 import { inr, dmyt, timeAgo } from '../lib/format.js'
-import { openFile } from '../lib/files.js'
+import { openFile, downloadFile } from '../lib/files.js'
 import { decideQuotation } from '../lists/sales.jsx'
 import { ListState } from '../components/ListPage.jsx'
 
@@ -104,10 +104,20 @@ export default function SalesApprovals() {
             <div className="ap-sgrid">
               <div className="ap-sitem"><label>Requested by</label><div className="ap-reqinfo"><span className="ap-av lg">{sel.requester.avatar}</span><div><div className="ap-sval">{sel.requester.name}</div></div></div></div>
               <div className="ap-sitem"><label>Date raised</label><div className="ap-sval">{sel.dateRaised}</div></div>
-              <div className="ap-sitem full"><label>Quotation file</label><div className="ap-sval">{sel.q.file ? <button className="link" onClick={() => openFile(sel.q.file)}>{sel.q.file.name}</button> : sel.q.fileName || 'No file'}</div></div>
+              <div className="ap-sitem full"><label>Request</label><div className="ap-sval">{[sel.q.quotationType || 'Quotation', sel.q.services || sel.q.project, sel.q.client].filter(Boolean).join(' · ')}</div></div>
               {sel.q.rejectionReason && <div className="ap-sitem full"><label>Reason</label><div className="ap-sval">{sel.q.rejectionReason}</div></div>}
               <div className="ap-sitem"><label>Amount</label><div className="ap-sval">{sel.amount}</div></div>
               <div className="ap-sitem"><label>Priority</label><div><span className="ap-chip" style={{ background: (PRIORITY[sel.priority] || PRIORITY.medium).bg, color: (PRIORITY[sel.priority] || PRIORITY.medium).c }}>{sel.priority}</span></div></div>
+            </div>
+            <div className="ap-sitem full" style={{ marginTop: 18 }}><label>Attachments</label>
+              {[sel.q.file, ...(sel.q.attachments || [])].filter(Boolean).map((f) => (
+                <div key={f.id} className="drawer-row"><span className="dr-k">{f.name}</span><span className="dr-v"><button className="link" onClick={() => openFile(f)}>Open</button> · <button className="link" onClick={() => downloadFile(f)}>Download</button></span></div>
+              ))}
+              {!sel.q.file && !sel.q.attachments?.length && <div className="ap-sval">{sel.q.fileName || 'No file was attached to this quotation.'}</div>}
+            </div>
+            <div className="ap-sitem full" style={{ marginTop: 18 }}><label>Approval chain</label>
+              <div className="drawer-row"><span className="dr-k">{sel.requester.name} (requested)</span><span className="dr-v">{sel.dateRaised}</span></div>
+              <div className="drawer-row"><span className="dr-k">{sel.q.reviewedBy || 'Sales Head'} ({sel.status})</span><span className="dr-v">{sel.q.reviewedAt ? dmyt(sel.q.reviewedAt) : 'Waiting for a decision'}</span></div>
             </div>
             {sel.status === 'pending' && (
               <div className="ap-dacts">

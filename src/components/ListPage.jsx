@@ -4,9 +4,15 @@
 //   tiles(recs), tabs [[label, test]]         figures and tabs worked out from the records
 //   filters [{ label, options(recs), match(rec, value) }], 'From', 'To' with dateOf(rec)
 //   lookup                                    second path; its records are in cfg.look
+//     a tile is [label, value, sub, colour, icon, test]; one with a test filters the table when clicked
+//   hidden(rec, fvals)                        leaves records out until a filter asks for them
+//   notice(recs, showTab)                     a message above the table
+//   panes(rec) [[label, jsx | rows]]          tabs inside the record drawer, instead of details + extra
+//   status(rec) → tag cell                    the drawer's status, when it is not the first tag of the row
 //   newLabel + newTo / onNew, editTo(rec), canDelete(rec), actions(rec), extra(rec)
 // A cell is text or one of: { av, sub } { two, sub } { tag, k } { bar, c } { links: [[label, fn]] }
-//   { sel, opts, save } { date, save } { file, open } { upload } { acts: [[name, fn]] }
+//   { sel, opts, save } { date, save } { file, open } { upload } { acts: [[name, fn]] } { tel }
+//   { stack: [cells] } { note, edit, view } { btn, run }
 import { useState, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
@@ -28,6 +34,9 @@ export function plain(v) {
   if (v.av) return v.av + (v.sub ? ` (${v.sub})` : '')
   if (v.two) return v.two + (v.sub ? ` (${v.sub})` : '')
   if (v.tag) return v.tag
+  if (v.tel) return v.tel
+  if (v.stack) return v.stack.map(plain).filter((x) => x && x !== '—').join(' ') || '—'
+  if (v.edit) return v.note || '—'
   if ('sel' in v) return v.sel || '—'
   if (v.bar != null) return v.bar + '%'
   if ('date' in v) return v.date ? toISO(v.date).split('-').reverse().join('-') : '—'
@@ -37,7 +46,7 @@ export function plain(v) {
 }
 export const colorOf = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || 'gray'
 
-const ACT = { view: ['eye', 'View'], edit: ['pencil', 'Edit'], download: ['download', 'Download'], delete: ['trash', 'Delete'], upload: ['upload', 'Upload'], money: ['money', 'Log payment'], bell: ['bell', 'Send reminder'], clock: ['clock', 'Follow-up'], print: ['doc', 'Print'], check: ['check', 'Approve'], history: ['clock', 'History'] }
+const ACT = { view: ['eye', 'View'], edit: ['pencil', 'Edit'], download: ['download', 'Download'], delete: ['trash', 'Delete'], upload: ['upload', 'Upload'], money: ['money', 'Log payment'], bell: ['bell', 'Send reminder'], clock: ['clock', 'Follow-up'], print: ['doc', 'Print'], check: ['check', 'Approve'], history: ['clock', 'History'], timeline: ['activity', 'Timeline & Notes'], junk: ['trash', 'Move to Junk'] }
 
 export function Cell({ v }) {
   const [busy, setBusy] = useState(false)
@@ -48,7 +57,13 @@ export function Cell({ v }) {
   if (v.two) return <span className="u-txt"><span className="u-nm">{v.two}</span><span className="cell-sub">{v.sub}</span></span>
   if (v.tag) return <Tag text={v.tag} kind={v.k} />
   if (v.bar != null) return <Bar pct={v.bar} color={v.c} />
-  if (v.links) return <span onClick={stop}>{v.links.map(([l, fn], i) => <span key={l}>{i > 0 && ' · '}<button type="button" className="link" onClick={fn}>{l}</button></span>)}</span>
+  if (v.tel) return <a className="link" href={`tel:${v.tel.replace(/[^\d+]/g, '')}`} onClick={stop}>{v.tel}</a>
+  if (v.stack) return <span className="cell-stack">{v.stack.filter(Boolean).map((x, i) => <Cell key={i} v={x} />)}</span>
+  if (v.btn) return <button type="button" className="btn sm" title={v.title} onClick={(e) => { stop(e); v.run() }}>{v.btn}</button>
+  if (v.edit) return v.note
+    ? <span className="cell-stack" onClick={stop}><span className="cell-note" title={v.note}>{v.note}</span><span><button type="button" className="link" onClick={v.edit}>Edit</button> · <button type="button" className="link" onClick={v.view}>View More</button></span></span>
+    : <button type="button" className="btn sm" title="Add remarks" onClick={(e) => { stop(e); v.edit() }}><Icon name="pencil" size={12} /> Add</button>
+  if (v.links) return <span onClick={stop}>{v.links.map(([l, fn], i) => <span key={l}>{i > 0 && ' · '}{fn ? <button type="button" className="link" onClick={fn}>{l}</button> : <span className="mut">{l}</span>}</span>)}</span>
   if ('sel' in v) {
     if (!v.save) return <Tag text={v.sel} kind={colorOf(v.opts, v.sel)} />
     const opts = v.opts.some((o) => o[0] === v.sel) ? v.opts : [[v.sel, 'gray'], ...v.opts]
@@ -71,7 +86,7 @@ export function Cell({ v }) {
   if (v.acts) return (
     <span className="act-icons" onClick={stop}>
       {v.acts.filter(Boolean).map(([a, fn, title]) => (
-        <button key={a} className={'act-ic' + (a === 'delete' ? ' danger' : '')} title={title || ACT[a][1]} onClick={fn}><Icon name={ACT[a][0]} size={15} /></button>
+        <button key={a} className={'act-ic' + (a === 'delete' || a === 'junk' ? ' danger' : '')} title={title || ACT[a][1]} onClick={fn}><Icon name={ACT[a][0]} size={15} /></button>
       ))}
     </span>
   )
@@ -98,14 +113,15 @@ function tileStyle(label, i) {
   if (/total|projects|po|assets|laptop|sim|id card/.test(l)) return { c: '#64748b', icon: 'grid' }
   return { c: TILE_PAL[i % TILE_PAL.length], icon: 'grid' }
 }
-export function Tiles({ items }) {
+export function Tiles({ items, on, onPick }) {
   return (
-    <div className="stat-grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, marginBottom: 18 }}>
-      {items.map(([l, v, sub, ck, ic], i) => {
+    <div className="stat-grid" style={{ gridTemplateColumns: `repeat(${items.length > 6 ? 6 : items.length}, 1fr)`, marginBottom: 18 }}>
+      {items.map(([l, v, sub, ck, ic, test], i) => {
         const base = tileStyle(l, i)
         const c = (ck && CKEY[ck]) || base.c
         return (
-          <div className="statc" key={l} style={{ background: c + '12', borderColor: c + '24' }}>
+          <div className={'statc' + (test ? ' pick' : '')} key={l} style={{ background: c + '12', borderColor: on === l ? c : c + '24' }}
+            {...(test ? { role: 'button', tabIndex: 0, 'aria-pressed': on === l, title: on === l ? 'Show all' : `Show ${l}`, onClick: () => onPick(l), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(l) } } } : {})}>
             <div className="statc-top"><span className="statc-l">{l}</span><span className="statc-i" style={{ color: c }}><Icon name={ic || base.icon} size={18} color={c} /></span></div>
             <div className="statc-v">{v}</div>
             {sub && <div className="statc-s">{sub}</div>}
@@ -139,9 +155,11 @@ export function ListState({ loading, error, onRetry, text }) {
 
 export function RecordDrawer({ cfg, rec, cells, onClose, onEdit, onDelete }) {
   const head = cfg.name ? cfg.name(rec) : plain(cells.find((c) => c?.av) || cells.find((c) => typeof c === 'string'))
-  const status = cells.find((c) => c?.tag || c?.sel)
+  const status = cfg.status?.(rec) || cells.find((c) => c?.tag || c?.sel)
   const actions = (cfg.actions?.(rec) || []).filter(Boolean)
-  const rows = cfg.details ? cfg.details(rec) : cfg.cols.map((c, i) => [c, cells[i]]).filter(([, v]) => !v?.acts && !v?.links)
+  const [pane, setPane] = useState(0)
+  const panes = cfg.panes?.(rec)
+  const rows = panes ? (Array.isArray(panes[pane][1]) ? panes[pane][1] : []) : cfg.details ? cfg.details(rec) : cfg.cols.map((c, i) => [c, cells[i]]).filter(([, v]) => !v?.acts && !v?.links)
   return (
     <>
       <div className="drawer-back" onClick={onClose} />
@@ -155,8 +173,9 @@ export function RecordDrawer({ cfg, rec, cells, onClose, onEdit, onDelete }) {
           <button className="icon-btn" title="Close" onClick={onClose}><Icon name="x" size={18} /></button>
         </div>
         <div className="drawer-body">
+          {panes && <div className="tabrow">{panes.map(([l], i) => <button key={l} className={'tab' + (i === pane ? ' on' : '')} onClick={() => setPane(i)}>{l}</button>)}</div>}
           {rows.map(([c, v], i) => <div className="drawer-row" key={i}><span className="dr-k">{c}</span><span className="dr-v">{v?.sel != null ? <Tag text={v.sel} kind={colorOf(v.opts || [], v.sel)} /> : 'date' in Object(v) ? plain(v) : <Cell v={v} />}</span></div>)}
-          {cfg.extra?.(rec)}
+          {panes ? !Array.isArray(panes[pane][1]) && panes[pane][1] : cfg.extra?.(rec)}
         </div>
         <div className="drawer-foot" style={{ flexWrap: 'wrap' }}>
           {actions.map((a) => <button key={a.label} className={`btn ${a.kind || ''}`} onClick={() => a.run(onClose)}>{a.label}</button>)}
@@ -181,6 +200,7 @@ export default function ListPage({ cfg: make }) {
   const recs = useMemo(() => (Array.isArray(data) ? (cfg.prepare ? cfg.prepare(data) : data) : []), [data, cfg])
   const [tab, setTab] = useState(0)
   const [fvals, setFvals] = useState({})
+  const [tile, setTile] = useState('') // label of the clicked tile
   const [q, setQ] = useState(params.get('q') || '')
   const [page, setPage] = useState(0)
   // The open record is kept in the address, so a search result or notification can link to it.
@@ -188,10 +208,13 @@ export default function ListPage({ cfg: make }) {
   const sel = openId && recs.find((r) => String(idOf(r)) === openId || String(r._id) === openId)
   const open = (r) => setParams((p) => { r ? p.set('open', idOf(r)) : p.delete('open'); return p }, { replace: true })
 
+  const tiles = cfg.tiles?.(recs)
+  const tileTest = tiles?.find((t) => t[0] === tile)?.[5]
   const rows = useMemo(() => {
     const text = q.trim().toLowerCase()
     return recs
       .filter((r) => !cfg.tabs || !tab || cfg.tabs[tab][1](r))
+      .filter((r) => (tileTest ? tileTest(r) : !cfg.hidden?.(r, fvals)))
       .filter((r) => (cfg.filters || []).every((f) => {
         if (f === 'From') return !fvals.From || (cfg.dateOf(r) && cfg.dateOf(r) >= fvals.From)
         if (f === 'To') return !fvals.To || (cfg.dateOf(r) && cfg.dateOf(r) <= fvals.To)
@@ -199,7 +222,7 @@ export default function ListPage({ cfg: make }) {
       }))
       .map((r, i) => ({ r, cells: cfg.row(r, i) }))
       .filter(({ r, cells }) => !text || (cells.map(plain).join(' ') + ' ' + idOf(r)).toLowerCase().includes(text))
-  }, [recs, tab, fvals, q, cfg])
+  }, [recs, tab, fvals, q, cfg, tile]) // eslint-disable-line react-hooks/exhaustive-deps
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
   const cur = Math.min(page, pages - 1)
   const shown = rows.slice(cur * PAGE, cur * PAGE + PAGE)
@@ -218,13 +241,14 @@ export default function ListPage({ cfg: make }) {
     const skip = new Set(rows[0].cells.map((c, i) => (c?.acts || c?.links ? i : -1)))
     exportCsv(slug(cfg.title), cfg.cols.filter((_, i) => !skip.has(i)), rows.map(({ cells }) => cells.filter((_, i) => !skip.has(i)).map(plain)))
   }
-  const active = Object.values(fvals).some(Boolean)
+  const active = tile || Object.values(fvals).some(Boolean)
 
   return (
     <>
       <PageHead title={cfg.title} sub={typeof cfg.sub === 'function' ? cfg.sub(recs) : cfg.sub} newLabel={cfg.newLabel}
         onNew={cfg.onNew || (cfg.newTo ? () => nav(cfg.newTo) : undefined)} onExport={csv} />
-      {cfg.tiles && <Tiles items={cfg.tiles(recs)} />}
+      {cfg.notice?.(recs, (i) => { setTab(i); setPage(0) })}
+      {tiles && <Tiles items={tiles} on={tile} onPick={(l) => { setTile(tile === l ? '' : l); setPage(0) }} />}
       {cfg.tabs && (
         <div className="tabrow">
           {cfg.tabs.map(([l, test], i) => {
@@ -245,7 +269,7 @@ export default function ListPage({ cfg: make }) {
               </label>
             : <Dropdown key={f.label} options={[f.label, ...f.options(recs)]} value={fvals[f.label] || f.label} onChange={(v) => setF(f.label, v === f.label ? '' : v)} />
           ))}
-          {active && <button className="btn sm" onClick={() => { setFvals({}); setPage(0) }}><Icon name="x" size={13} /> Clear</button>}
+          {active && <button className="btn sm" onClick={() => { setFvals({}); setTile(''); setPage(0) }}><Icon name="x" size={13} /> Clear</button>}
         </div>
         {shown.length ? (
           <div className="tbl-wrap">
@@ -257,7 +281,7 @@ export default function ListPage({ cfg: make }) {
         ) : <ListState loading={loading} error={recs.length ? '' : error} onRetry={reload} text={recs.length ? 'No records match your search or filters.' : cfg.empty || 'Nothing here yet.'} />}
         {rows.length > 0 && <Pager total={rows.length} page={cur} size={PAGE} onPage={setPage} />}
       </div>
-      {sel && <RecordDrawer cfg={cfg} rec={sel} cells={cfg.row(sel, recs.indexOf(sel))} onClose={() => open(null)}
+      {sel && <RecordDrawer key={idOf(sel)} cfg={cfg} rec={sel} cells={cfg.row(sel, recs.indexOf(sel))} onClose={() => open(null)}
         onEdit={cfg.editTo?.(sel) ? () => nav(cfg.editTo(sel)) : undefined}
         onDelete={cfg.canDelete?.(sel) ? () => remove(sel) : undefined} />}
     </>

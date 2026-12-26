@@ -18,7 +18,7 @@ function Site({ p, onOpen, onUpdate }) {
         <button className="link" style={{ background: 'none', border: 0, padding: 0, fontWeight: 800, fontSize: 17, textAlign: 'left' }} onClick={onOpen}>{p.projectName}</button><Tag text={p.priority} kind={colorOf(PRIORITY, p.priority)} />
       </div>
       {p.location && <div className="page-sub"><Icon name="pin" size={13} /> {p.location}</div>}
-      <div><Tag text={p.status} kind={colorOf(X_STATUS, p.status)} />{p.overdue && <span style={{ color: '#dc2626', fontSize: 12.5, fontWeight: 600, marginLeft: 8 }}>Past expected completion date</span>}</div>
+      <div><Tag text={p.status} kind={colorOf(X_STATUS, p.status)} />{p.overdue && <span style={{ color: '#dc2626', fontSize: 12.5, fontWeight: 600, marginLeft: 8 }}>Overdue · due {dmy(p.dueDate)}</span>}</div>
       {p.instructions && <div style={{ background: '#fdf6e3', color: '#3f3a2a', border: '1px solid #f1e3b6', borderRadius: 10, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>📌 {p.instructions}</div>}
       {onUpdate && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>

@@ -1,5 +1,6 @@
 // Form fields shared by full-page forms and dialogs. A field is
-//   { k, label, type, options, required, wide, accept, module, min, max, help, show }
+//   { k, label, type, options, required, wide, accept, module, min, max, help, show, suffix }
+// type 'head' is a heading between fields and holds no value.
 // `options` is a list of values or [value, label] pairs, or a function (vals, ctx) => list.
 import { useState, useRef, useEffect } from 'react'
 import Icon from './icons.jsx'
@@ -24,7 +25,7 @@ const RULES = {
 export function validateFields(fields, vals, ctx) {
   const bad = {}
   for (const f of fields) {
-    if (!isShown(f, vals, ctx) || f.type === 'readonly') continue
+    if (!isShown(f, vals, ctx) || f.type === 'readonly' || f.type === 'head') continue
     const v = vals[f.k]
     if (isBlank(v)) { if (f.required === true || (typeof f.required === 'function' && f.required(vals, ctx))) bad[f.k] = `${f.label} is required`; continue }
     const ok = RULES[f.type]?.(String(v)) ?? true
@@ -122,6 +123,7 @@ function Milestones({ value, onChange, total }) {
 
 export function Field({ f, vals, ctx, error, onChange, module: moduleId }) {
   if (!isShown(f, vals, ctx)) return null
+  if (f.type === 'head') return <div className="dlg-sec">{f.label}</div>
   const v = vals[f.k]
   const set = (x) => onChange(f.k, x)
   const ph = f.placeholder || f.label
@@ -135,22 +137,26 @@ export function Field({ f, vals, ctx, error, onChange, module: moduleId }) {
       break
     }
     case 'picker': c = <Picker options={optionsOf(f, vals, ctx)} value={v} onChange={set} placeholder={f.placeholder} />; break
+    // a list to choose from that also takes a new value
+    case 'combo': c = <><input list={`dl-${f.k}`} placeholder={f.placeholder || 'Choose or type a new one'} value={v || ''} onChange={(e) => set(e.target.value)} /><datalist id={`dl-${f.k}`}>{optionsOf(f, vals, ctx).map(([o]) => <option key={o} value={o} />)}</datalist></>; break
     case 'chips': c = <div className="chip-row">{optionsOf(f, vals, ctx).map(([o, l]) => <button type="button" key={o} className={'chip-opt' + (v === o ? ' on' : '')} onClick={() => set(v === o && !f.required ? '' : o)}>{l}</button>)}</div>; break
     case 'toggle': c = <div className="seg">{optionsOf(f, vals, ctx).map(([o, l]) => <button type="button" key={o} className={'seg-b' + (v === o ? ' on' : '')} onClick={() => set(o)}>{l}</button>)}</div>; break
-    case 'readonly': c = <input disabled value={(f.value ? f.value(vals, ctx) : v) || ''} placeholder={f.placeholder} />; break
+    case 'readonly': c = <input disabled value={(f.value ? f.value(vals, ctx) : v) || ''} placeholder={f.placeholder} />; if (f.suffix) c = <span className="with-suffix">{c}<i>{f.suffix}</i></span>; break
     case 'file': case 'files': c = <FileInput f={f} value={v} onChange={set} module={moduleId} />; break
     case 'milestone': c = <Milestones value={v} onChange={set} total={num(vals[f.of])} />; break
     case 'sign': c = <input className="sign-input" placeholder="Sign here…" value={v || ''} onChange={(e) => set(e.target.value)} />; break
     case 'check': return (
       <div className={'field' + (f.wide ? ' wide' : '') + (error ? ' invalid' : '')}>
         <label className="chk" style={{ textTransform: 'none', letterSpacing: 0 }}><input type="checkbox" checked={!!v} onChange={(e) => set(e.target.checked)} /> <span>{f.text || f.label}{f.required && <span className="req">*</span>}</span></label>
-        {error && <span className="req" style={{ marginLeft: 0 }}>{error}</span>}
+        {error ? <span className="req" style={{ marginLeft: 0 }}>{error}</span> : f.help && <small style={{ color: 'var(--mut)' }}>{f.help}</small>}
       </div>
     )
     default: {
       const type = { date: 'date', datetime: 'datetime-local', time: 'time', password: 'password', email: 'email', phone: 'tel', month: 'month' }[f.type] || 'text'
       const min = typeof f.min === 'function' ? f.min(vals) : f.min
       c = <input type={type} inputMode={f.type === 'amount' ? 'decimal' : undefined} placeholder={ph} min={min} value={v ?? ''} autoComplete={type === 'password' ? 'new-password' : 'off'} disabled={f.disabled?.(vals, ctx)} onChange={(e) => set(e.target.value)} />
+      if (f.suffix) c = <span className="with-suffix">{c}<i>{f.suffix}</i></span>
+      if (f.now) c = <span className="with-suffix">{c}<button type="button" className="btn sm" onClick={() => set(new Date().toTimeString().slice(0, 5))}>Current Time</button></span>
     }
   }
   return (

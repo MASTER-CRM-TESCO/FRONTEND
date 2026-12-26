@@ -12,7 +12,7 @@ export const MODULES = {
     name: 'Design CRM', short: 'Design', icon: 'compass', accent: '#7c3aed', soft: 'rgba(124,58,237,.12)',
     desc: 'Design requirements, drawings, revisions, approvals and file submittals.',
     stats: ['Active', 'Review', 'Approved'], // figures come from /api/overview
-    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Assigned Tasks', 'Head Feedback', 'Notifications', 'Team Accounts'],
+    nav: ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications', 'Team Accounts'],
   },
   execution: {
     name: 'Execution CRM', short: 'Exec', icon: 'build', accent: '#2563eb', soft: 'rgba(37,99,235,.12)',
@@ -24,7 +24,7 @@ export const MODULES = {
     name: 'HRMS', short: 'HRMS', icon: 'users', accent: '#0d9488', soft: 'rgba(13,148,136,.12)',
     desc: 'Employees, payroll, attendance, allowance, live tracking and assets.',
     stats: ['Staff', 'Present', 'Payroll'], // figures come from /api/overview
-    nav: ['Dashboard', 'Employees', 'New Employee', 'Department', 'Designation', 'Payroll', 'Allowance', 'Attendance', 'Leave & Permission', 'Approvals', 'Reports', 'Live Tracking', 'Daily Routes', 'Announcements', 'Complaint Register', 'Assets', 'Settings'],
+    nav: ['Dashboard', 'Employees', 'New Employee', 'Access Management', 'Department', 'Designation', 'Manager', 'Payroll', 'Allowance', 'Attendance', 'Leave & Permission', 'Approvals', 'Attendance Requests', 'Reports', 'Live Tracking', 'Daily Routes', 'Announcements', 'Complaint Register', 'Assets', 'Settings'],
   },
   erm: {
     name: 'ERP / ERM', short: 'ERM', icon: 'layers', accent: '#4caa17', soft: 'rgba(76,170,23,.12)',
@@ -53,7 +53,7 @@ export const navIcons = {
   'Handovers':'hand','Daily Reports':'doc','Team & Logins':'people','Design Requests':'ruler',
   'Employees':'people','New Employee':'plus','Department':'org','Designation':'tie',
   'Employees':'people','Payroll':'wallet','Allowance':'receipt','Attendance':'clock','Reports':'chart',
-  'Leave & Permission':'sun','Approvals':'check',
+  'Leave & Permission':'sun','Approvals':'check','Attendance Requests':'clock','Access Management':'shield','Manager':'people',
   'Live Tracking':'pin','Daily Routes':'route','Announcements':'bell','Complaint Register':'doc','Assets':'cube',
   'Leave':'sun','Payslip':'wallet','Raise Complaint':'shield','Manager Access':'people','Profile':'id',
   'Vendors':'vendor','Fabricators':'wrench','Projects':'build','Purchase Orders':'receipt',

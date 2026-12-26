@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getUser } from '../lib/auth.js'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
@@ -27,13 +27,13 @@ function Chips({ value, onToggle }) {
 }
 
 export default function ExecutionSubmitUpdate() {
-  const nav = useNavigate()
   const [params] = useSearchParams()
   const { data, loading, error, reload } = useApi('/execution/projects')
   const sites = (data || []).filter((p) => mine(p.engineerName) && p.status !== 'Completed')
   const [f, setF] = useState({ ...EMPTY, projectId: params.get('project') || '' })
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [sent, setSent] = useState(null)
   const site = sites.find((p) => p.id === f.projectId)
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }))
   const bind = (k) => ({ value: f[k], onChange: (e) => set(k, e.target.value) })
@@ -58,21 +58,29 @@ export default function ExecutionSubmitUpdate() {
     setBusy(true)
     const ok = await act(() => api.post('/execution/daily-reports', { ...f, status: f.status || site.status }), 'Daily update submitted')
     setBusy(false)
-    if (ok) nav('/execution/my-updates')
+    if (ok) { setSent({ id: ok.data.id, site: site.projectName, photos: f.photos.length, projectId: site.id }); setF(EMPTY); window.scrollTo(0, 0) }
   }
 
+  const left = sites.filter((p) => !p.updatedToday && p.id !== sent?.projectId)
   return (
     <>
       <div className="page-head">
         <div><div className="page-title">Daily Site Update</div><div className="page-sub">You can submit updates for multiple sites today</div></div>
       </div>
+      {sent && (
+        <div role="status" style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', borderRadius: 12, padding: '14px 16px', marginBottom: 16, lineHeight: 1.7 }}>
+          <b>Update for {sent.site} submitted{sent.photos ? ` with ${sent.photos} photo(s)` : ''}.</b> <Link to={`/execution/my-updates?open=${sent.id}`} style={{ color: 'inherit', textDecoration: 'underline', fontWeight: 600 }}>View submitted update</Link>
+          {left.length > 0 && <div>Still pending today: {left.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<button style={{ background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }} onClick={() => set('projectId', p.id)}>{p.projectName}</button></span>)}</div>}
+        </div>
+      )}
       {!sites.length ? <div className="panel"><ListState loading={loading} error={error} onRetry={reload} text="No active site is assigned to you." /></div> : (
         <div className="panel"><div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={two}>
             <div className="field"><label>Engineer Name</label><input value={getUser()?.name || ''} disabled style={{ background: 'var(--soft)' }} /></div>
             <div className="field"><label>Report Date</label><input value={dmy(todayISO())} disabled style={{ background: 'var(--soft)' }} /></div>
           </div>
-          <div className="field"><label>Site / Project Name<span className="req">*</span></label><select style={inp} {...bind('projectId')}><option value="">— Select site —</option>{sites.map((p) => <option key={p.id} value={p.id}>{p.projectName}{p.clientName ? ` — ${p.clientName}` : ''}{p.updatedToday ? ' (updated today)' : ''}</option>)}</select></div>
+          <div className="field"><label>Site / Project Name<span className="req">*</span></label><select style={inp} {...bind('projectId')}><option value="">— Select site —</option>{sites.map((p) => <option key={p.id} value={p.id}>{p.projectName}{p.location ? ` – ${p.location}` : ''}{p.updatedToday ? ' ✓ updated today' : ''}</option>)}</select></div>
+          {site?.instructions && <div style={{ background: '#fdf6e3', color: '#3f3a2a', border: '1px solid #f1e3b6', borderRadius: 10, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>📌 <b>Instructions:</b> {site.instructions}</div>}
 
           <div><label className="auth-l">Today's Work<span className="req">*</span></label><Chips value={f.todaysWork} onToggle={tog('todaysWork')} /></div>
           <div className="field"><label>Today's Work – Notes (optional)</label><textarea rows={3} placeholder="Any extra detail about today's work" {...bind('notes')} /></div>
@@ -83,7 +91,7 @@ export default function ExecutionSubmitUpdate() {
 
           <div style={two}>
             <div className="field"><label>Material Required</label><input placeholder="e.g. MS Flat, Fabric" {...bind('materialRequired')} /></div>
-            <div className="field"><label>Material Status</label><select style={inp} {...bind('materialStatus')}>{MAT_STATUS.map(([s]) => <option key={s}>{s}</option>)}</select></div>
+            <div className="field"><label>Material Status</label><select style={inp} disabled={!f.materialRequired.trim()} {...bind('materialStatus')}>{MAT_STATUS.map(([s]) => <option key={s}>{s}</option>)}</select></div>
           </div>
           <div className="field" style={{ maxWidth: 420 }}><label>Project Status</label><select style={inp} value={f.status || site?.status || 'Work In Progress'} onChange={(e) => set('status', e.target.value)}>{X_STATUS.map(([s]) => <option key={s}>{s}</option>)}</select></div>
           <div className="field"><label>Issues or Challenges</label><textarea rows={3} {...bind('issues')} /></div>

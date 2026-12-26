@@ -5,6 +5,7 @@ import Icon from '../lib/icons.jsx'
 import { MODULES } from '../data.js'
 import { api } from '../lib/api.js'
 import { ermSession } from '../lib/ermAuth.js'
+import { hrmsSession } from '../lib/hrmsAuth.js'
 
 export default function Search() {
   const nav = useNavigate()
@@ -17,9 +18,9 @@ export default function Search() {
     if (text.length < 2) return undefined
     let alive = true
     const t = setTimeout(() => {
-      const q = encodeURIComponent(text), mine = ermSession() ? api.get(`/erm/search?q=${q}`).catch(() => ({ data: [] })) : null
+      const q = encodeURIComponent(text), portals = [hrmsSession() && 'hrms', ermSession() && 'erm'].filter(Boolean)
       api.get(`/search?q=${q}`)
-        .then((r) => { if (alive) setRes({ q: text, rows: r.data }); return mine?.then((e) => { if (alive && e.data.length) setRes({ q: text, rows: [...r.data, ...e.data] }) }) })
+        .then((r) => { if (alive) setRes({ q: text, rows: r.data }); portals.forEach((p) => api.get(`/${p}/search?q=${q}`).then((e) => { if (alive && e.data.length) setRes((s) => ({ q: text, rows: [...(s.rows || []), ...e.data] })) }).catch(() => {})) })
         .catch((e) => { if (alive) setRes({ q: text, error: e.message }) })
     }, 250)
     return () => { alive = false; clearTimeout(t) }

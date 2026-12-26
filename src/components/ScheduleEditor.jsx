@@ -57,7 +57,7 @@ export default function ScheduleEditor({ project, readOnly }) {
             {f.activities.map((a, i) => (
               <tr key={i}>
                 <td>{i + 1}</td>
-                <td><input value={a.activity} onChange={(e) => setAct(i, 'activity', e.target.value)} placeholder="Activity" style={{ ...inp, minWidth: 130 }} /></td>
+                <td><input value={a.activity} onChange={(e) => setAct(i, 'activity', e.target.value)} placeholder="Structure Erection" style={{ ...inp, minWidth: 130 }} /></td>
                 <td><input value={a.description} onChange={(e) => setAct(i, 'description', e.target.value)} placeholder="Erection, alignment & fixing…" style={{ ...inp, minWidth: 150 }} /></td>
                 <td><input type="date" value={a.start} onClick={pickDay} onChange={(e) => setAct(i, 'start', e.target.value)} style={inp} /></td>
                 <td><input type="date" value={a.end} onClick={pickDay} onChange={(e) => setAct(i, 'end', e.target.value)} style={inp} /></td>

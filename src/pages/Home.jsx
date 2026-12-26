@@ -4,6 +4,7 @@ import { MODULES, ORDER } from '../data.js'
 import { StatCards, Panel, Feed } from '../lib/ui.jsx'
 import { useUser, canOpen, firstName } from '../lib/auth.js'
 import { useErmSession } from '../lib/ermAuth.js'
+import { useHrmsSession } from '../lib/hrmsAuth.js'
 import { BarChart, Donut, Legend } from '../lib/charts.jsx'
 import { useApi } from '../live/useLive.js'
 import { short, timeAgo } from '../lib/format.js'
@@ -14,7 +15,9 @@ export default function Home() {
   const user = useUser()
   const md = user.isSuperAdmin // company-wide figures are for Managing Directors only
   const { data, error, loading, reload } = useApi('/overview')
-  const erm = useErmSession(), ermStats = useApi(erm ? '/erm/stats' : null).data
+  // ERM and HRMS figures come from the original portals, once someone has signed in there.
+  const erm = useErmSession(), hrms = useHrmsSession(), signedIn = { erm, hrms }
+  const own = { erm: useApi(erm ? '/erm/stats' : null).data, hrms: useApi(hrms ? '/hrms/stats' : null).data }, staff = own.hrms || (hrms ? [['…'], ['…']] : null)
   const c = data?.company
   const growth = c?.lastMonth ? Math.round(((c.month - c.lastMonth) / c.lastMonth) * 100) : null
   const activity = c ? ORDER.filter((id) => c.activity[id]).map((id) => ({ label: MODULES[id].short, value: c.activity[id], color: MODULES[id].accent })) : []
@@ -27,7 +30,7 @@ export default function Home() {
           <div className="hs"><b>{short(c.year)}</b><span>Orders confirmed this year</span></div>
           <div className="hs"><b>{short(c.pipeline)}</b><span>Active pipeline</span></div>
           <div className="hs"><b>{c.sites}</b><span>Live sites</span></div>
-          <div className="hs"><b>{c.employees}</b><span>Employees</span></div>
+          <div className="hs"><b>{staff ? staff[0][0] : '—'}</b><span>Employees</span></div>
         </div>}
       </div>
 
@@ -36,7 +39,7 @@ export default function Home() {
         { grad: 'greenbrand', icon: 'wallet', val: short(c.month), label: `Orders (${c.monthLabel})`, sub: growth == null ? 'No orders last month' : `${growth >= 0 ? '+' : ''}${growth}% MoM` },
         { grad: 'blue', icon: 'trend', val: short(c.pipeline), label: 'Sales Pipeline', sub: `${c.deals} open deals` },
         { grad: 'purple', icon: 'build', val: c.sites, label: 'Active Sites', sub: `${c.delayed} delayed` },
-        { grad: 'teal', icon: 'users', val: c.employees, label: 'Employees', sub: `${data.modules.hrms?.[1]?.[0] || '0%'} present today` },
+        { grad: 'teal', icon: 'users', val: staff ? staff[0][0] : '—', label: 'Employees', sub: staff ? `${staff[1][0]} checked in today` : 'Sign in to HRMS to see this' },
       ]} />}
 
       <div className="sec-hd"><span className="si"><Icon name="grid" size={15} /></span>Applications</div>
@@ -51,7 +54,7 @@ export default function Home() {
               </div>
               <h3>{a.name}</h3>
               <p>{a.desc}</p>
-              <div className="ac-stats">{((id === 'erm' ? ermStats : data?.modules[id]) || a.stats.map((s) => [id === 'erm' && !erm ? '—' : '…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
+              <div className="ac-stats">{((id in own ? own[id] : data?.modules[id]) || a.stats.map((s) => [id in own && !signedIn[id] ? '—' : '…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
               <div className="ac-open" style={{ color: a.accent }}>Open module <Icon name="chev" size={14} color={a.accent} /></div>
             </div>
           )

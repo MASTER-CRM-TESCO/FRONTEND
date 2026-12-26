@@ -178,3 +178,11 @@
   .proc-scope .p-grid { grid-template-columns: 1fr; }
   .proc-scope .p-drawer { padding: 22px 16px 30px; }
 }
+
+.proc-scope .p-menu > div button small { display: block; font-size: 12px; font-weight: 400; color: var(--p-muted); margin-top: 2px; }
+.proc-scope .p-check label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+.proc-scope .p-grid .fld select + input { margin-top: 8px; }
+.proc-scope .p-total { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 13.5px; padding: 4px 2px; }
+.proc-scope .p-total.bad { color: var(--p-bad); }
+.proc-scope td select { padding: 6px 10px; font-size: 12.5px; }
+.proc-scope .toolbar h2 select { font: 600 13px var(--p-fb); padding: 6px 10px; }

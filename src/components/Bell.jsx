@@ -6,19 +6,20 @@ import { MODULES } from '../data.js'
 import { pref } from '../lib/prefs.js'
 import { useInbox } from '../lib/inbox.js'
 import { useErmSession } from '../lib/ermAuth.js'
+import { useHrmsSession } from '../lib/hrmsAuth.js'
 
 export default function Bell() {
   const nav = useNavigate()
   const box = useRef(null)
   const known = useRef(null) // ids already seen in this tab, so a browser alert is shown once
   const [open, setOpen] = useState(false)
-  // The ERM ones come from the original ERM, for whoever is signed in there.
-  const erm = useErmSession()?.token, crm = useInbox('all'), own = useInbox(erm ? 'erm' : null)
-  const items = useMemo(() => [...crm.items, ...own.items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [crm.items, own.items])
-  const unread = crm.unread + own.unread, loading = crm.loading || own.loading, { error, markOne } = crm
-  const reload = useCallback(() => { crm.reload(); own.reload() }, [crm.reload, own.reload])
-  const markAll = () => { if (crm.unread) crm.markAll(); if (own.unread) own.markAll() }
-  useEffect(() => { known.current = null }, [erm])
+  // The ERM and HRMS ones come from the original portals, for whoever is signed in there.
+  const erm = useErmSession()?.token, hrms = useHrmsSession()?.token, crm = useInbox('all'), own = useInbox(erm ? 'erm' : null), hr = useInbox(hrms ? 'hrms' : null)
+  const items = useMemo(() => [...crm.items, ...own.items, ...hr.items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [crm.items, own.items, hr.items])
+  const unread = crm.unread + own.unread + hr.unread, loading = crm.loading || own.loading || hr.loading, { error, markOne } = crm
+  const reload = useCallback(() => [crm, own, hr].forEach((x) => x.reload()), [crm.reload, own.reload, hr.reload])
+  const markAll = () => [crm, own, hr].forEach((x) => x.unread && x.markAll())
+  useEffect(() => { known.current = null }, [erm, hrms])
 
   useEffect(() => { const t = setInterval(() => { if (!document.hidden || pref('browserAlerts')) reload() }, 60000); return () => clearInterval(t) }, [reload])
   useEffect(() => {

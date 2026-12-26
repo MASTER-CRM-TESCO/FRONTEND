@@ -37,6 +37,7 @@
 .hrms-scope .hbtn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 10px;
   border: 1px solid var(--h-mid); background: #fff; color: var(--h-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .2s; }
 .hrms-scope .hbtn:hover { border-color: var(--h-primary); color: var(--h-primary-dark); }
+.hrms-scope .hbtn:disabled { opacity: .5; cursor: not-allowed; }
 .hrms-scope .hbtn.pri { background: var(--h-primary); border-color: var(--h-primary); color: #fff; }
 .hrms-scope .hbtn.pri:hover { background: var(--h-primary-dark); color: #fff; }
 .hrms-scope .hbtn.sm { height: 32px; padding: 0 12px; font-size: 12.5px; border-radius: 8px; }

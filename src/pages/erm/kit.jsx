@@ -4,6 +4,7 @@ import { MONTHS, words } from '../../lib/format.js'
 import { api } from '../../lib/api.js'
 import { act } from '../../lib/act.js'
 import { confirmDialog } from '../../lib/dialog.jsx'
+import { monthNow } from '../hrms/kit.jsx'
 
 const card = { textAlign: 'center', color: '#334155', padding: 30 }
 // Loading, failed or empty.
@@ -18,7 +19,7 @@ export function Tag({ s, text }) {
 // Where a request stands: the manager first, then HR.
 export function Progress({ r }) {
   const line = r.status === 'pending' ? (r.managerStatus === 'Rejected' ? `Rejected by ${r.managerStatusBy || 'your manager'}, waiting for HR` : r.managerStatus === 'Approved' ? `Approved by ${r.managerStatusBy || 'your manager'}, waiting for HR` : 'Waiting for your manager') : r.reviewedBy ? `${words(r.status)} by ${r.reviewedBy}` : words(r.status)
-  const note = [r.managerComment || r.amountComment, r.hrComment].filter(Boolean)
+  const note = [r.managerComment || r.amountComment, r.hrComment && `HR: ${r.hrComment}`].filter(Boolean)
   return <div style={{ fontSize: 12.5, color: '#64748b' }}>{line}{note.map((n, i) => <div key={i}>“{n}”</div>)}</div>
 }
 export async function cancelRequest(path, r) {
@@ -26,12 +27,18 @@ export async function cancelRequest(path, r) {
 }
 export const CancelBtn = ({ path, r }) => (r.status === 'pending' && !r.managerStatus ? <button className="link" style={{ color: '#dc2626' }} onClick={() => cancelRequest(path, r)}>Cancel request</button> : null)
 
-export function MonthYear({ value, onChange }) {
-  const y = new Date().getFullYear(), years = [y + 1, y, y - 1, y - 2]
+// Month and year of a history. ERM started in June 2026; months ahead only where they can hold something.
+export function MonthYear({ value, onChange, floor = '2026-06', ahead }) {
+  const now = monthNow(), key = (y, m) => `${y}-${String(m).padStart(2, '0')}`, last = ahead ? key(now.year + 1, 12) : key(now.year, now.month)
+  const fits = (y, m) => key(y, m) >= floor && key(y, m) <= last
+  const years = []
+  for (let y = +floor.slice(0, 4); y <= +last.slice(0, 4); y++) years.push(y)
+  const months = MONTHS.map((m, i) => [i + 1, m]).filter(([n]) => fits(value.year, n))
+  const setYear = (year) => { const open = MONTHS.map((_, i) => i + 1).filter((n) => fits(year, n)); onChange({ year, month: open.includes(value.month) ? value.month : open[open.length - 1] }) }
   return (
     <div className="filters" style={{ display: 'flex', gap: 8 }}>
-      <select className="form-control" aria-label="Month" value={value.month} onChange={(e) => onChange({ ...value, month: +e.target.value })}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
-      <select className="form-control" aria-label="Year" value={value.year} onChange={(e) => onChange({ ...value, year: +e.target.value })}>{years.map((x) => <option key={x}>{x}</option>)}</select>
+      <select className="form-control" aria-label="Month" value={value.month} onChange={(e) => onChange({ ...value, month: +e.target.value })}>{months.map(([n, m]) => <option key={m} value={n}>{m}</option>)}</select>
+      <select className="form-control" aria-label="Year" value={value.year} onChange={(e) => setYear(+e.target.value)}>{years.map((x) => <option key={x}>{x}</option>)}</select>
     </div>
   )
 }

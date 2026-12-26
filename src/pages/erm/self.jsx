@@ -11,7 +11,7 @@ import { toast } from '../../lib/toast.jsx'
 import { useApi } from '../../live/useLive.js'
 import { useInbox } from '../../lib/inbox.js'
 import { whereAmI, setOnDuty } from '../../lib/location.js'
-import { clock, hhmm, dmy, todayISO, monthName, words } from '../../lib/format.js'
+import { clock, hhmm, dmy, todayISO, monthName, words, timeAgo } from '../../lib/format.js'
 import { monthNow, shiftMonth, monthGrid, DAY } from '../hrms/kit.jsx'
 import { Empty, MonthYear, HistHead, Tag } from './kit.jsx'
 
@@ -56,7 +56,7 @@ export function ErmDashboard() {
         <div className="section-header"><div className="header-title"><h2>Announcements</h2><Icon name="bell" size={18} /></div>{items.length > 0 && <button className="view-all-btn" onClick={() => nav('/erm/notifications?tab=announcements')}>View All</button>}</div>
         <p className="section-subtitle">Latest company updates and important notices</p>
         <div className="announcement-cards">
-          {items.map((a) => <div className="a-card" key={a._id}><h3>{a.title}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{a.description}</p><div className="a-card-footer"><span>{dmy(a.at)} · {a.postedBy}</span></div></div>)}
+          {items.map((a) => <div className="a-card" key={a._id}><h3>{a.title}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{(a.description || '').slice(0, 120)}{(a.description || '').length > 120 ? '…' : ''}</p><div className="a-card-footer"><span>Posted by {a.postedBy} • {timeAgo(a.at)}</span></div></div>)}
           {!items.length && <Empty res={news} className="a-card">No announcements yet.</Empty>}
         </div>
       </div>
@@ -74,7 +74,7 @@ function requestFor(date) {
   if (ago > 2) { toast(`Request window closed for this date (${ago} days ago). Requests can only be filed within 2 days of the attendance date.`, 'error'); return }
   formDialog({
     title: 'Request Regularization', submitLabel: 'Submit Request', width: 520, message: `For ${dmy(date)}. Your manager reviews it first, then HR.`, values: { requestType: 'regularize' },
-    fields: [{ k: 'requestType', label: 'What needs correcting?', type: 'select', required: true, wide: true, options: [['regularize', 'Mark me present'], ['late-justification', 'Reason for being late'], ['missing-checkout', 'I forgot to check out'], ['other', 'Something else']] }, { k: 'expectedCheckIn', label: 'Actual check-in', type: 'time' }, { k: 'expectedCheckOut', label: 'Actual check-out', type: 'time' }, { k: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true, check: (v) => (v.length > 500 ? 'At most 500 characters' : '') }],
+    fields: [{ k: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true, placeholder: 'Enter your reason, e.g. forgot to check out, joined a client meeting outside, …', check: (v) => (v.trim().length < 3 ? 'At least 3 characters' : v.length > 500 ? 'At most 500 characters' : '') }, { k: 'requestType', label: 'What needs correcting?', type: 'select', required: true, wide: true, options: [['regularize', 'Mark me present'], ['late-justification', 'Reason for being late'], ['missing-checkout', 'I forgot to check out'], ['other', 'Something else']] }, { k: 'expectedCheckIn', label: 'Actual check-in (optional)', type: 'time' }, { k: 'expectedCheckOut', label: 'Actual check-out (optional)', type: 'time' }],
     onSubmit: async (v) => { await api.post('/erm/attendance-requests', { ...v, date }); saved('Request sent to your manager') },
   })
 }
@@ -92,8 +92,8 @@ export function ErmAttendance() {
       <div className="dashboard-left">
         <div className="calendar-card card">
           <div className="calendar-header"><h2>{monthName(m.month, m.year)}</h2><div className="calendar-nav">
-            <button className="icon-btn-minimal" aria-label="Previous month" onClick={() => change(shiftMonth(m, -1))}><Icon name="chev" size={20} style={{ transform: 'rotate(180deg)' }} /></button>
-            <button className="icon-btn-minimal" aria-label="Next month" onClick={() => change(shiftMonth(m, 1))}><Icon name="chev" size={20} /></button>
+            <button className="icon-btn-minimal" aria-label="Previous month" disabled={m.year === 2026 && m.month <= 6} onClick={() => change(shiftMonth(m, -1))}><Icon name="chev" size={20} style={{ transform: 'rotate(180deg)' }} /></button>
+            <button className="icon-btn-minimal" aria-label="Next month" disabled={m.month === monthNow().month && m.year === monthNow().year} style={m.month === monthNow().month && m.year === monthNow().year ? { opacity: .4, cursor: 'not-allowed' } : undefined} onClick={() => change(shiftMonth(m, 1))}><Icon name="chev" size={20} /></button>
           </div></div>
           <div className="calendar-grid mt-6">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x) => <div key={x} className="weekday">{x}</div>)}
@@ -111,13 +111,13 @@ export function ErmAttendance() {
         <HistHead title={sel ? `History, ${dmy(sel)}` : 'History'}>{sel && <button className="link" onClick={() => setSel('')}>Show all days</button>}</HistHead>
         <div className="history-cards-container">
           {days.map((h) => {
-            const req = asked.find((r) => r.date === h.date)
+            const req = asked.find((r) => r.date === h.date), closed = daysAgo(h.date) > 2, state = req?.status === 'approved' ? 'Approved' : req?.status === 'pending' ? 'Requested' : closed ? 'Window Closed' : req ? 'Rejected, tap to re-file' : 'Request', note = req && (req.hrComment || req.managerComment)
             return (
               <div className="history-detail-card card" key={h.date}>
                 <div className="h-card-header mb-4"><span className="h-date">{dmy(h.date)}</span><span className={`h-badge badge-${h.status}`}>{DAY[h.status]}</span></div>
                 <div className="h-card-metrics mb-4">{[[clock(h.checkIn), 'Check In'], [clock(h.checkOut), 'Check Out'], [hhmm(h.workedHours), "Working HR's"]].map(([v, l]) => <div className="h-metric" key={l}><div className="h-metric-val text-green">{v}</div><div className="h-metric-lbl">{l}</div></div>)}</div>
-                {req ? <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#64748b' }}>Request {words(req.status).toLowerCase()}{req.status === 'pending' && req.managerStatus === 'Approved' ? ', waiting for HR' : ''}{req.hrComment || req.managerComment ? `: “${req.hrComment || req.managerComment}”` : ''}</div>
-                  : <button className="btn-request" type="button" style={daysAgo(h.date) > 2 ? { background: '#cbd5e1' } : undefined} onClick={() => requestFor(h.date)}>Request</button>}
+                {req && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#64748b', marginBottom: 8 }}>Request {words(req.status).toLowerCase()}{req.status === 'pending' && req.managerStatus === 'Approved' ? ', waiting for HR' : ''}{note ? `: “${note}”` : ''}</div>}
+                <button className="btn-request" type="button" disabled={closed || (req && req.status !== 'rejected')} style={closed || (req && req.status !== 'rejected') ? { background: '#E2E8F0', color: '#475569', cursor: 'not-allowed' } : undefined} onClick={() => requestFor(h.date)}>{state}</button>
               </div>
             )
           })}
@@ -141,7 +141,7 @@ export function ErmNotifications() {
     <div className="notif-page-new">
       <div className="notif-top-tabs" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {['all', 'notifications', 'announcements'].map((t) => <button key={t} className={`notif-tab ${tab === t ? 'active' : ''}`} onClick={() => setParams(t === 'all' ? {} : { tab: t }, { replace: true })}>{words(t)}</button>)}
-        {box.unread > 0 && <button className="link" style={{ marginLeft: 'auto' }} onClick={box.markAll}>Mark all as read</button>}
+        {box.unread > 0 && <button className="link" style={{ marginLeft: 'auto' }} onClick={box.markAll}>Mark all read ({box.unread})</button>}
       </div>
       <div className="notif-list-container">
         {list.map((x) => (

@@ -5,9 +5,10 @@ import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { useApi } from '../live/useLive.js'
 import { ListState } from '../components/ListPage.jsx'
-import { dmy, dmyt, toISO } from '../lib/format.js'
+import TaskDates, { useTaskDates } from '../components/TaskDates.jsx'
+import { dmy, dmyt } from '../lib/format.js'
 import { openFile } from '../lib/files.js'
-import { D_STATUS, PRIORITY, tag, isActive, isBack, isDone, submitDialog, TaskDrawer } from '../lists/design.jsx'
+import { statusTag, PRIORITY, tag, isActive, isBack, isDone, submitDialog, TaskDrawer } from '../lists/design.jsx'
 
 /* [label, value, sub (colored), note, icon, tint] */
 const cards = (l) => [
@@ -35,14 +36,11 @@ function Stat({ d }) {
 export default function DesignTeamDashboard() {
   const nav = useNavigate()
   const [q, setQ] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [every, setEvery] = useState(false) // all submittals, not only the latest four
+  const dates = useTaskDates()
   const [openId, setOpen] = useState(null)
   const { data, loading, error, reload } = useApi('/design/requests')
   const files = useApi('/design/submittals').data || []
-  const day = (r) => r.assignedDate || toISO(r.createdAt)
-  const all = (data || []).filter((r) => (!from || day(r) >= from) && (!to || day(r) <= to))
+  const all = (data || []).filter(dates.ofTask)
   const shown = all.filter((r) => [r.id, r.projectName, r.clientName, r.service].join(' ').toLowerCase().includes(q.trim().toLowerCase())).slice(0, 5)
   const open = (data || []).find((r) => r.id === openId)
   return (
@@ -54,16 +52,7 @@ export default function DesignTeamDashboard() {
         </div>
       </div>
 
-      {/* filter by date */}
-      <div className="panel" style={{ marginBottom: 18 }}>
-        <div className="panel-body" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <span className="statc-i" style={{ width: 42, height: 42, borderRadius: 11, background: 'var(--acc-soft)', color: 'var(--acc)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="cal" size={20} /></span>
-          <div style={{ flex: 1, minWidth: 180 }}><div style={{ fontWeight: 700 }}>Filter Tasks by Date</div><div className="page-sub">Select custom date range or use quick presets</div></div>
-          <label className="sd-date mini date-pick"><span className="sd-date-l">Start</span><span className="sd-date-v"><Icon name="cal" size={13} /><input type="date" className="sd-date-inp" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} /></span></label>
-          <label className="sd-date mini date-pick"><span className="sd-date-l">End</span><span className="sd-date-v"><Icon name="cal" size={13} /><input type="date" className="sd-date-inp" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} /></span></label>
-          {(from || to) && <button className="btn sm" onClick={() => { setFrom(''); setTo('') }}><Icon name="x" size={13} /> Clear</button>}
-        </div>
-      </div>
+      <TaskDates dates={dates} />
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(5,1fr)', marginBottom: 18 }}>
         {cards(all).map((d, i) => <Stat d={d} key={i} />)}
@@ -83,7 +72,7 @@ export default function DesignTeamDashboard() {
             <thead><tr>{['REQ ID / Project', 'Service / Scope', 'Priority', 'Due Date', 'Status', 'Actions'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
             <tbody>
               {shown.map((r) => {
-                const p = tag(PRIORITY, r.priority), s = tag(D_STATUS, r.status)
+                const p = tag(PRIORITY, r.priority), s = statusTag(r)
                 return (
                   <tr key={r.id}>
                     <td><span className="u-txt"><span className="u-nm">{r.id}</span><span className="cell-sub">{r.projectName}</span></span></td>
@@ -110,11 +99,11 @@ export default function DesignTeamDashboard() {
       <div className="panel">
         <div className="panel-head">
           <div className="panel-title">Recent File Submittals</div>
-          <button className="link" style={{ background: 'none', border: 0 }} onClick={() => setEvery(v => !v)}>{every ? 'Show latest' : `View All (${files.length}) ›`}</button>
+          <button className="link" style={{ background: 'none', border: 0 }} onClick={() => nav('/design/file-manager')}>View All ({files.length}) ›</button>
         </div>
         <div className="panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           {!files.length && <div style={{ gridColumn: '1 / -1' }}><ListState text="Nothing has been submitted yet." /></div>}
-          {(every ? files : files.slice(0, 4)).map((s) => (
+          {files.slice(0, 4).map((s) => (
             <div key={s.id} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 16, background: 'var(--soft)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><button className="link" style={{ fontWeight: 700, overflowWrap: 'anywhere', textAlign: 'left' }} onClick={() => openFile(s.file)}>{s.file?.name}</button><span className="tag t-gray">{s.version}</span></div>
               <div className="page-sub" style={{ margin: '6px 0' }}>{s.projectName} · {s.category}</div>

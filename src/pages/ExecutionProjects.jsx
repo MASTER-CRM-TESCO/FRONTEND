@@ -1,18 +1,18 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { api } from '../lib/api.js'
 import { act, saved } from '../lib/act.js'
 import { formDialog, confirmDialog } from '../lib/dialog.jsx'
-import { openFile, downloadFile } from '../lib/files.js'
+import { openFile, downloadFile, pickAndUpload } from '../lib/files.js'
 import { Field, validateFields } from '../lib/fields.jsx'
 import { dmy, dmyt, inr, toISO, todayISO } from '../lib/format.js'
 import { useApi } from '../live/useLive.js'
 import { ListState, Pager, colorOf } from '../components/ListPage.jsx'
 import ScheduleEditor from '../components/ScheduleEditor.jsx'
 import Photos from '../components/Photos.jsx'
-import { X_STATUS, PRIORITY, MAT_STATUS, MR_STATUS, isHead, mine, workOf, planOf, printReports, materialFields, boqDialog, handoverDialog } from '../lists/execution.jsx'
+import { X_STATUS, PRIORITY, MAT_STATUS, MR_STATUS, isHead, mine, mrTag, mrProgress, StatusCell, LastUpdate, workOf, planOf, printReports, materialFields, handoverDialog } from '../lists/execution.jsx'
 
 const inp = { border: '1px solid var(--line)', borderRadius: 8, height: 40, padding: '0 11px', background: 'var(--card)', width: '100%', color: 'var(--ink)', fontSize: 13.5 }
 const cols3 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 18, marginBottom: 16 }
@@ -25,17 +25,20 @@ const TASKS = [['To Do', 'gray'], ['In Progress', 'blue'], ['Done', 'green']]
 async function editProject(p) {
   let team
   try { team = (await api.get('/team/execution/names?role=Execution Team')).data } catch (e) { act(() => Promise.reject(e)); return }
-  const names = team.map((u) => u.name)
-  if (!nobody(p?.engineerName) && !names.includes(p.engineerName)) names.push(p.engineerName)
+  let sites = []
+  try { sites = (await api.get('/execution/projects')).data } catch { /* the names work without the counts */ }
+  const busy = (n) => sites.filter((x) => x.engineerName === n && x.status !== 'Completed').length
+  const names = team.map((u) => [u.name, `${u.name} (${busy(u.name)} active)`])
+  if (!nobody(p?.engineerName) && !names.some(([n]) => n === p.engineerName)) names.push([p.engineerName, `${p.engineerName} (no longer active)`])
   formDialog({
-    title: p ? 'Edit / Reassign Project' : 'Add Project', submitLabel: p ? 'Save Changes' : 'Add Project', width: 760,
+    title: p ? 'Edit / Reassign Project' : 'Assign New Project', submitLabel: p ? 'Save Changes' : 'Assign Project', width: 760,
     values: p ? { ...Object.fromEntries(['projectName', 'clientName', 'location', 'priority', 'status', 'scope', 'instructions'].map((k) => [k, p[k] || ''])), engineerName: p.engineerName || 'Unassigned', startDate: toISO(p.startDate), dueDate: toISO(p.dueDate) } : { priority: 'Medium', status: 'Not Started', engineerName: 'Unassigned' },
     fields: [
-      { k: 'projectName', label: 'Project Name', required: true }, { k: 'clientName', label: 'Client' }, { k: 'location', label: 'Location' },
-      { k: 'engineerName', label: 'Assign Team Member', type: 'select', options: ['Unassigned', ...names] },
-      { k: 'startDate', label: 'Start Date', type: 'date' }, { k: 'dueDate', label: 'Expected Completion', type: 'date', min: (v) => v.startDate || '', minMessage: 'This is before the start date' },
-      { k: 'priority', label: 'Priority', type: 'select', options: PRIORITY.map((x) => x[0]) }, { k: 'status', label: 'Status', type: 'select', options: X_STATUS.map((x) => x[0]) },
-      { k: 'scope', label: 'Scope of Work', type: 'textarea', wide: true }, { k: 'instructions', label: 'Work Instructions', type: 'textarea', wide: true },
+      { k: 'projectName', label: 'Project Name', required: true }, { k: 'clientName', label: 'Client Name' }, { k: 'location', label: 'Site Location' },
+      { k: 'engineerName', label: 'Assigned Engineer', type: 'select', options: [['Unassigned', '— Unassigned —'], ...names], help: p && !nobody(p.engineerName) ? 'Changing this reassigns the project and informs both people' : 'The engineer is informed right away' },
+      { k: 'startDate', label: 'Project Start Date', type: 'date' }, { k: 'dueDate', label: 'Expected Completion Date', type: 'date', min: (v) => v.startDate || '', minMessage: 'This is before the start date' },
+      { k: 'priority', label: 'Priority', type: 'select', options: PRIORITY.map((x) => x[0]) }, { k: 'status', label: 'Project Status', type: 'select', options: X_STATUS.map((x) => x[0]) },
+      { k: 'scope', label: 'Scope of Work', type: 'textarea', wide: true }, { k: 'instructions', label: 'Work Instructions', type: 'textarea', wide: true, placeholder: 'Instructions the engineer will see for this site' },
     ],
     onSubmit: async (v) => {
       if (p) await api.patch(`/execution/projects/${p.id}`, v); else await api.post('/execution/projects', v)
@@ -77,10 +80,11 @@ function Tasks({ p, head }) {
     onSubmit: async (v) => { await api.patch(`${url}/${t.id}`, v); saved('Task updated') },
   })
   const remove = async (t) => { if (await confirmDialog({ title: 'Delete this task?', message: t.title, confirmLabel: 'Delete', danger: true })) act(() => api.del(`${url}/${t.id}`), 'Task deleted') }
-  const list = p.dailyTasks || []
+  const list = (p.dailyTasks || []).filter((t) => head || mine(t.assignee))
+  const [hist, setHist] = useState(null)
   return (
     <>
-      <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="check" size={15} /> Daily Tasks</div>
+      <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="check" size={15} /> Daily Tasks {list.length > 0 && <span className="cell-sub">· {list.filter((t) => t.status === 'Done').length}/{list.length} done</span>}</div>
       {head && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, alignItems: 'end', marginBottom: 14 }}>
@@ -96,12 +100,13 @@ function Tasks({ p, head }) {
         <div className="tbl-wrap"><table className="tbl">
           <thead><tr>{['Task', 'Assigned to', 'Due', 'Status', ''].map((h) => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>{list.map((t) => (
-            <tr key={t.id}>
-              <td><span className="u-txt"><span className="u-nm">{t.title}</span><span className="cell-sub">{t.details}</span></span></td><td>{t.assignee}</td>
-              <td style={t.status !== 'Done' && t.dueDate && t.dueDate < todayISO() ? { color: '#dc2626', fontWeight: 700 } : undefined}>{dmy(t.dueDate)}</td>
+            <Fragment key={t.id}><tr>
+              <td><span className="u-txt"><span className="u-nm">{t.title}</span><span className="cell-sub">{t.details}</span></span></td>
+              <td>{t.assignee}{t.history?.length > 0 && <button className="link" style={{ background: 'none', border: 0, display: 'block', padding: 0, fontSize: 12 }} onClick={() => setHist(hist === t.id ? null : t.id)}>reassigned {t.history.length}×</button>}</td>
+              <td>{dmy(t.dueDate)} {t.status !== 'Done' && t.dueDate && t.dueDate < todayISO() && <Tag text="Overdue" kind="red" />}</td>
               <td>{head || mine(t.assignee) ? <select className={`tag-sel t-${colorOf(TASKS, t.status)}`} value={t.status} onChange={(e) => act(() => api.patch(`${url}/${t.id}`, { status: e.target.value }), 'Task updated')}>{TASKS.map(([s]) => <option key={s}>{s}</option>)}</select> : <Tag text={t.status} kind={colorOf(TASKS, t.status)} />}</td>
-              <td>{head && <span className="act-icons"><button className="act-ic" title="Edit" onClick={() => edit(t)}><Icon name="pencil" size={15} /></button><button className="act-ic danger" title="Delete" onClick={() => remove(t)}><Icon name="trash" size={15} /></button></span>}</td>
-            </tr>
+              <td>{head && <span className="act-icons"><button className="act-ic" title="Edit / Reassign" onClick={() => edit(t)}><Icon name="pencil" size={15} /></button><button className="act-ic danger" title="Delete" onClick={() => remove(t)}><Icon name="trash" size={15} /></button></span>}</td>
+            </tr>{hist === t.id && <tr><td colSpan={5}><div className="cell-sub" style={{ whiteSpace: 'normal' }}>{t.history.map((h, i) => <div key={i}>{h.from} → {h.to} · {dmyt(h.at)} by {h.by}</div>)}</div></td></tr>}</Fragment>
           ))}</tbody>
         </table></div>
       )}
@@ -122,6 +127,7 @@ function Materials({ p, head }) {
     if (await act(() => api.post('/execution/materials', { ...v, projectId: p.id }), head ? 'Material requested from Procurement' : 'Request sent to the Execution Head')) setV({})
     setBusy(false)
   }
+  const addBoq = async (m) => { const f = await pickAndUpload('execution', { accept: '.xls,.xlsx,.pdf' }); if (f) act(() => api.patch(`/execution/materials/${m.ref}`, { boq: [...(m.boq || []), f] }), 'BOQ added') }
   const withdraw = async (m) => { if (await confirmDialog({ title: 'Withdraw this request?', message: `${m.ref} · ${m.material}`, confirmLabel: 'Withdraw', danger: true })) act(() => api.del(`/execution/materials/${m.ref}`), 'Request withdrawn') }
   return (
     <>
@@ -140,8 +146,8 @@ function Materials({ p, head }) {
               <td style={{ fontWeight: 600 }}>{m.ref}</td><td>{m.category || '—'}</td>
               <td><span className="u-txt"><span className="u-nm">{m.material}</span><span className="cell-sub">{[m.spec, m.rejectReason && `Rejected: ${m.rejectReason}`, m.notes].filter(Boolean).join(' · ')}</span></span></td>
               <td>{m.qty || '—'} {m.unit}</td><td>{dmy(m.neededBy)}</td>
-              <td>{m.boq?.length ? <button className="link" style={{ background: 'none', border: 0 }} onClick={() => openFile(m.boq[0])}>{m.boq[0].name}</button> : head || mine(m.requestedBy) ? <button className="link" style={{ background: 'none', border: 0 }} onClick={() => boqDialog(m)}>Add</button> : '—'}</td>
-              <td><Tag text={m.deliveryStage || m.status} kind={colorOf(MR_STATUS, m.status)} /></td><td>{m.poRef || '—'}</td>
+              <td>{(m.boq || []).map((f) => <div key={f.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}><button className="link" style={{ background: 'none', border: 0 }} title="View" onClick={() => openFile(f)}>{f.name}</button><button className="act-ic" title="Download" onClick={() => downloadFile(f)}><Icon name="download" size={13} /></button></div>)}{head || mine(m.requestedBy) ? <button className="link" style={{ background: 'none', border: 0 }} onClick={() => addBoq(m)}>+ Add</button> : !m.boq?.length && '—'}</td>
+              <td><Tag text={mrTag(m).tag} kind={mrTag(m).k} /><div className="cell-sub" style={{ marginTop: 4 }}>{mrProgress(m)}</div></td><td>{m.poRef || '—'}</td>
               <td>{(head || mine(m.requestedBy)) && ['Pending Head Approval', 'Pending Approval'].includes(m.status) && <button className="act-ic danger" title="Withdraw" onClick={() => withdraw(m)}><Icon name="trash" size={15} /></button>}</td>
             </tr>
           ))}</tbody>
@@ -153,20 +159,20 @@ function Materials({ p, head }) {
 
 function Timeline({ p, reports, open }) {
   const days = [...new Set(reports.map((r) => r.date))].sort().reverse()
-  const print = () => printReports(`Project History – ${p.projectName}`, [['Project', p.projectName], ['Client', p.clientName], ['Location', p.location], ['Status', p.status], ['Handover', p.handoverRef], ['Updates', String(reports.length)]], reports)
+  const print = (list = reports, day = '') => printReports(`Project History – ${p.projectName}${day && ` – ${dmy(day)}`}`, [['Project', p.projectName], ['Client', p.clientName], ['Location', p.location], ['Status', p.status], ['Handover', p.handoverRef], ['Updates', String(list.length)]], list)
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}><div style={{ fontWeight: 800 }}><Icon name="clock" size={15} /> Project History <span className="cell-sub">· {reports.length} update(s) over {days.length} day(s)</span></div><button className="btn" onClick={print}><Icon name="download" size={13} /> Download PDF</button></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}><div style={{ fontWeight: 800 }}><Icon name="clock" size={15} /> Project History <span className="cell-sub">· {reports.length} update(s) over {days.length} day(s)</span></div><button className="btn" onClick={() => print()}><Icon name="download" size={13} /> Download PDF</button></div>
       {!days.length && <Empty icon="clock" text="No history yet." />}
       {days.map((d) => {
         const list = reports.filter((r) => r.date === d)
         return (
           <div key={d} style={{ marginBottom: 16 }}>
-            <div style={{ fontWeight: 700, marginBottom: 10 }}>{dmy(d)} <span className="cell-sub">· {list.length} update(s)</span></div>
+            <div style={{ fontWeight: 700, marginBottom: 10, display: 'flex', gap: 10, alignItems: 'center' }}><span>{dmy(d)} <span className="cell-sub">· {list.length} update(s)</span></span><button className="btn sm" title={`PDF of ${dmy(d)}`} onClick={() => print(list, d)}><Icon name="download" size={12} /> PDF</button></div>
             {list.map((r) => (
               <div key={r.id} onClick={() => open(r)} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 16, marginBottom: 10, cursor: 'pointer' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><b>{r.engineerName}</b><Tag text={r.status} kind={colorOf(X_STATUS, r.status)} /><span className="cell-sub">{time(r.createdAt)}</span></div>
-                <div style={{ marginTop: 6 }}>{workOf(r)}</div>{planOf(r) && <div className="cell-sub">Tomorrow: {planOf(r)}</div>}<Material r={r} />
+                <div style={{ marginTop: 6 }}>{workOf(r) || <span className="mut">No written details</span>}</div>{planOf(r) && <div className="cell-sub">Tomorrow: {planOf(r)}</div>}<Material r={r} />
               </div>
             ))}
           </div>
@@ -190,7 +196,7 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
   const shots = reports.filter((r) => r.photos?.length)
   const openReport = (r) => nav(`/execution/${head ? 'daily-reports' : 'my-updates'}?open=${r.id}`)
   const tabs = [
-    ['daily-updates', `Daily Updates (${reports.length})`], ['site-photos', `Site Photos (${shots.reduce((s, r) => s + r.photos.length, 0)})`], ['daily-tasks', `Daily Tasks (${p.dailyTasks?.length || 0})`], ['materials', 'Materials'], ['project-history', 'Project History'],
+    ['daily-updates', `Daily Updates (${reports.length})`], ['site-photos', `Site Photos (${shots.reduce((s, r) => s + r.photos.length, 0)})`], ['daily-tasks', `Daily Tasks (${(p.dailyTasks || []).filter((t) => head || mine(t.assignee)).length})`], ['materials', 'Materials'], ['project-history', 'Project History'],
     head && ['assignment-history', 'Assignment History'], (head || p.workSchedule) && ['work-schedule', 'Work Schedule'],
   ].filter(Boolean)
   async function send() {
@@ -226,9 +232,10 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
           </div>
           <div style={cols3}><Fact label="Start Date">{dmy(p.startDate)}</Fact><Fact label="Expected Completion">{dmy(p.dueDate)}</Fact><Fact label="Total Updates">{String(reports.length)}</Fact></div>
           <div style={cols3}><Fact label="From Sales Handover">{p.handoverRef}</Fact><Fact label="Assigned On">{dmy(p.assignedAt)}</Fact><Fact label="Last Update">{dmy(p.lastUpdate)}</Fact></div>
+          {p.size && <div style={cols3}><Fact label="Dimensions">{p.size}</Fact></div>}
           <div style={{ fontWeight: 800, marginBottom: 6 }}>Scope of Work</div>
-          <div className="page-sub" style={{ marginBottom: 16, whiteSpace: 'pre-wrap' }}>{p.scope || '—'}</div>
-          {p.instructions && <><div style={{ fontWeight: 800, marginBottom: 6 }}>Work Instructions</div><div style={{ ...cream, whiteSpace: 'pre-wrap', marginBottom: 18 }}>{p.instructions}</div></>}
+          <div className="page-sub" style={{ marginBottom: 16, whiteSpace: 'pre-wrap' }}>{p.scope || 'Not specified'}</div>
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>Work Instructions</div><div style={{ ...cream, whiteSpace: 'pre-wrap', marginBottom: 18 }}>{p.instructions || 'No instructions'}</div>
           <div style={{ fontWeight: 800, marginBottom: 8 }}>Handover Attachments</div>
           {!p.handoverAttachments?.length && <div className="page-sub">No attachments.</div>}
           {(p.handoverAttachments || []).map((f, i) => (
@@ -246,10 +253,11 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
             <div key={i} style={{ ...(c.role === 'Head' ? cream : { border: '1px solid var(--line)', borderRadius: 12 }), padding: '12px 14px', marginBottom: 14 }}>
               <div style={{ fontSize: 13 }}><b>{c.by}</b> <span className="cell-sub">{dmyt(c.at)}</span></div>
               <div style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.text}</div>
+              {c.reportId && <button className="link" style={{ background: 'none', border: 0, padding: 0, marginTop: 4, fontSize: 12 }} onClick={() => openReport({ id: c.reportId })}>on a daily update</button>}
             </div>
           ))}
           <div style={{ display: 'flex', gap: 8 }}>
-            <input placeholder={head ? 'Add instruction for engineer…' : 'Reply to the Execution Head…'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} style={{ ...inp, flex: 1 }} />
+            <input placeholder={head ? 'Add instruction for engineer…' : 'Write a reply…'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} style={{ ...inp, flex: 1 }} />
             <button className="btn pri" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
           </div>
         </div></div>
@@ -285,15 +293,29 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
 }
 
 const PAGE = 10
+const FILTERS = ['Active', ...X_STATUS.map(([s]) => s)]
+const fits = (p, s) => !s || (s === 'Active' ? p.status !== 'Completed' : s === 'Delayed' ? p.status === 'Delayed' || p.overdue : p.status === s)
+// "3 activities · end date", or that no schedule was made yet.
+function Schedule({ ws }) {
+  const list = (ws?.activities || []).filter((a) => a.activity)
+  if (!list.length) return <span className="mut">Not set</span>
+  const end = ws.completion || list.map((a) => a.end).filter(Boolean).sort().pop()
+  return <span style={{ color: '#16a34a', fontWeight: 600 }}>✓ {list.length} activit{list.length > 1 ? 'ies' : 'y'}{end ? ` · ${dmy(end)}` : ''}</span>
+}
 export default function ExecutionProjects() {
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
+  const [moving, setMoving] = useState('')
   const { data, loading, error, reload } = useApi('/execution/projects')
-  const open = (id) => setParams(id ? { open: id } : {})
-  if (params.get('open')) return <ProjectDetail id={params.get('open')} onBack={() => open()} />
-  const rows = (data || []).filter((p) => `${p.projectName} ${p.clientName} ${p.location} ${p.engineerName} ${p.id}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const team = (useApi('/team/execution/names?role=Execution Team').data || []).map((u) => u.name)
+  const status = params.get('status') || '', engineer = params.get('engineer') || ''
+  const set = (k, v) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setPage(0); setParams(n) }
+  if (params.get('open')) return <ProjectDetail id={params.get('open')} onBack={() => set('open')} />
+  const assign = async (p, name) => { setMoving(p.id); await act(() => api.patch(`/execution/projects/${p.id}`, { engineerName: name }), nobody(name) ? 'Assignment removed' : `Assigned to ${name}`); setMoving('') }
+  const rows = (data || []).filter((p) => fits(p, status) && (!engineer || p.engineerName === engineer) && `${p.projectName} ${p.clientName} ${p.location} ${p.engineerName} ${p.id}`.toLowerCase().includes(q.trim().toLowerCase()))
   const cur = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE) - 1))
+  const pick = { ...inp, width: 'auto' }
   return (
     <>
       <div className="page-head">
@@ -303,24 +325,34 @@ export default function ExecutionProjects() {
       <div className="panel">
         <div className="toolbar">
           <div className="tb-search"><Icon name="search" size={15} /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder="Search project, client, location" /></div>
+          <select aria-label="Status" style={pick} value={status} onChange={(e) => set('status', e.target.value)}><option value="">All statuses</option>{FILTERS.map((s) => <option key={s}>{s}</option>)}</select>
+          <select aria-label="Engineer" style={pick} value={engineer} onChange={(e) => set('engineer', e.target.value)}><option value="">All engineers</option>{[...new Set([...team, engineer].filter(Boolean))].map((n) => <option key={n}>{n}</option>)}</select>
         </div>
         {rows.length ? (
           <div className="tbl-wrap"><table className="tbl">
-            <thead><tr>{['Project', 'Client', 'Assign Engineer', 'Priority', 'Status', 'Last Update', 'Due', 'Actions'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+            <thead><tr>{['Project', 'Client', 'Assign Engineer', 'Priority', 'Status', 'Work Schedule', 'Last Update', 'Due', 'Action'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
             <tbody>
-              {rows.slice(cur * PAGE, cur * PAGE + PAGE).map((p) => (
-                <tr key={p.id} className="row-click" onClick={() => open(p.id)}>
-                  <td><span className="u-txt"><span className="u-nm">{p.projectName}</span><span className="cell-sub">{p.location}</span></span></td>
-                  <td>{p.clientName || '—'}</td><td style={{ fontWeight: 600 }}>{p.engineerName || 'Unassigned'}</td>
-                  <td><Tag text={p.priority} kind={colorOf(PRIORITY, p.priority)} /></td>
-                  <td><Tag text={p.status} kind={colorOf(X_STATUS, p.status)} /></td>
-                  <td>{dmy(p.lastUpdate)}</td><td style={p.overdue ? { color: '#dc2626', fontWeight: 700 } : undefined}>{dmy(p.dueDate)}</td>
-                  <td><button className="btn sm" onClick={(e) => { e.stopPropagation(); open(p.id) }}><Icon name="pencil" size={13} /> Open / Edit</button></td>
-                </tr>
-              ))}
+              {rows.slice(cur * PAGE, cur * PAGE + PAGE).map((p) => {
+                const free = nobody(p.engineerName)
+                return (
+                  <tr key={p.id} className="row-click" onClick={() => set('open', p.id)}>
+                    <td><span className="u-txt"><span className="u-nm">{p.projectName}</span><span className="cell-sub">{p.location}</span></span></td>
+                    <td>{p.clientName || '—'}</td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <select className={`tag-sel t-${free ? 'amber' : 'green'}`} aria-label={`Engineer of ${p.projectName}`} value={free ? 'Unassigned' : p.engineerName} disabled={moving === p.id} onChange={(e) => assign(p, e.target.value)}>
+                        <option value="Unassigned">— Unassigned —</option>{[...new Set([...team, ...(free ? [] : [p.engineerName])])].map((n) => <option key={n}>{n}</option>)}
+                      </select>
+                    </td>
+                    <td><Tag text={p.priority} kind={colorOf(PRIORITY, p.priority)} /></td>
+                    <td><StatusCell p={p} /></td><td><Schedule ws={p.workSchedule} /></td>
+                    <td><LastUpdate p={p} /></td><td style={p.overdue ? { color: '#dc2626', fontWeight: 700 } : undefined}>{dmy(p.dueDate)}</td>
+                    <td><button className="btn sm" onClick={(e) => { e.stopPropagation(); editProject(p) }}><Icon name="pencil" size={13} /> Edit</button></td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table></div>
-        ) : <ListState loading={loading} error={error} onRetry={reload} text={data?.length ? 'No projects match your search.' : 'No projects yet. Accept a Sales handover to create one.'} />}
+        ) : <ListState loading={loading} error={error} onRetry={reload} text={data?.length ? 'No projects match your filters.' : 'Projects appear here once the Execution Head accepts a handover from Sales.'} />}
         {rows.length > PAGE && <Pager total={rows.length} page={cur} size={PAGE} onPage={setPage} />}
       </div>
     </>

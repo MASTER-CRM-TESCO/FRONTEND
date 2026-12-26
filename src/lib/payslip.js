@@ -1,7 +1,7 @@
 // The official payslip, printed or saved as PDF from the browser. HR and the employee get the
 // same document.
 import { printPage, kv, tableHtml, esc } from './files.js'
-import { inr, dmy } from './format.js'
+import { inr, dmy, amountInWords } from './format.js'
 
 const EARNINGS = [['basicSalary', 'Basic + DA'], ['hraAllowance', 'HRA'], ['performanceBonus', 'Performance bonus'], ['otherEarnings', 'Other earnings']]
 const DEDUCTIONS = [['providentFund', 'Provident Fund'], ['otherDeductions', 'Professional Tax'], ['incomeTax', 'Income Tax'], ['healthInsurance', 'Health insurance'], ['lopDeduction', 'Loss of pay']]
@@ -15,5 +15,5 @@ export function printPayslip(slip, emp) {
   ])}
   <h2>Earnings</h2>${tableHtml(['Component', 'Amount'], [...linesOf('earnings', slip.earnings).map(([l, v]) => [l, inr(v)]), ['Gross earnings', inr(slip.totalGross)]])}
   <h2>Deductions</h2>${tableHtml(['Component', 'Amount'], [...linesOf('deductions', slip.deductions).map(([l, v]) => [l, inr(v)]), ['Total deductions', inr(slip.totalDeductions)]])}
-  <h2>Net pay: ${esc(inr(slip.netPay))}</h2><p class="mut">This is a computer-generated payslip and needs no signature.</p>`)
+  <h2>Net pay: ${esc(inr(slip.netPay))}</h2><p>Amount in words: ${esc(amountInWords(slip.netPay))}</p><p class="mut">This is a computer-generated payslip and needs no signature.</p>`)
 }

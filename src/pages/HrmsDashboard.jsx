@@ -40,7 +40,7 @@ export default function HrmsDashboard() {
   const at = (show) => `attendance?date=${day}&show=${show}`
   const STAT = [
     { label: 'Total Employees', value: d.totalEmployees, trend: `+${d.joinedThisMonth} this month`, up: true, sub: 'active roster', icon: 'users', color: '#43a047', bg: '#e8f5e9', to: 'employees' },
-    { label: 'Present', value: c.present, trend: label, up: true, sub: d.holiday ? 'holiday' : 'checked in', icon: 'checkcircle', color: '#16a34a', bg: '#f0fdf4', to: at('present') },
+    { label: 'Present', value: c.present, trend: label, up: true, sub: d.holiday ? 'holiday' : isToday ? 'checked in today' : 'checked in', icon: 'checkcircle', color: '#16a34a', bg: '#f0fdf4', to: at('present') },
     { label: 'Absent', value: c.absent, trend: label, up: false, sub: 'not checked in', icon: 'xcircle', color: '#dc2626', bg: '#fef2f2', to: at('absent') },
     { label: 'Late', value: c.late, trend: label, up: false, sub: 'after cut-off', icon: 'clock', color: '#d97706', bg: '#fffbeb', to: at('late') },
     { label: 'Half Day', value: c.halfDay, trend: label, up: false, sub: 'worked < 6.5 h', icon: 'clock', color: '#7c3aed', bg: '#f5f3ff', to: `attendance?date=${day}` },
@@ -92,7 +92,7 @@ export default function HrmsDashboard() {
             <MonthSelect value={month} onChange={setMonth} count={2} style={{ height: 34 }} aria-label="Month" />
           </div>
           <CalGrid month={month} selected={day} onSelect={(x) => x <= todayISO() && setDay(x)} />
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', margin: '18px 0 2px', textTransform: 'uppercase', letterSpacing: .4 }}>{isToday ? 'Live · Today' : label}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', margin: '18px 0 2px', textTransform: 'uppercase', letterSpacing: .4 }}>{isToday ? 'Live · Today' : <>{label} <button type="button" className="link" style={{ textTransform: 'none', marginLeft: 6 }} onClick={() => { setDay(todayISO()); setMonth(monthNow()) }}>Back to today</button></>}</div>
           <div className="cal-stats">
             {CAL.map(s => (
               <div className="cal-stat" key={s.lbl} style={{ background: s.bg }}>

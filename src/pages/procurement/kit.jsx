@@ -21,18 +21,11 @@ export const isAdmin = () => heldRoles('procurement', ['Purchase Admin']).length
 
 export const money = (v) => inr(Math.round(num(v)))
 export const qty = (v) => num(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })
-export function amountInWords(amount) {
-  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
-  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
-  const small = (n) => (n < 20 ? ones[n] : n < 100 ? `${tens[Math.floor(n / 10)]} ${ones[n % 10]}`.trim() : `${ones[Math.floor(n / 100)]} Hundred ${small(n % 100)}`.trim())
-  const words = (n) => (n >= 1e7 ? `${words(Math.floor(n / 1e7))} Crore ${words(n % 1e7)}` : n >= 1e5 ? `${small(Math.floor(n / 1e5))} Lakh ${words(n % 1e5)}` : n >= 1000 ? `${small(Math.floor(n / 1000))} Thousand ${words(n % 1000)}` : small(n)).trim()
-  const total = Math.max(0, num(amount)), rupees = Math.floor(total), paise = Math.round((total - rupees) * 100)
-  return `Rupees ${words(rupees) || 'Zero'}${paise ? ` and ${words(paise)} Paise` : ''} Only`
-}
+export { amountInWords } from '../../lib/format.js'
 
 export function Scope({ children }) { return <div className="proc-scope">{children}</div> }
-export function Toolbar({ title, chip, children }) {
-  return <div className="toolbar"><h2>{title}{chip}</h2><div className="right">{children}</div></div>
+export function Toolbar({ title, sub, chip, children }) {
+  return <div className="toolbar"><div><h2>{title}{chip}</h2>{sub && <div className="p-sub">{sub}</div>}</div><div className="right">{children}</div></div>
 }
 const KIND = {
   'p-ok': ['Ongoing', 'Active', 'Approved', 'Received', 'Completed', 'Paid', 'Accepted', 'Submitted to Client'],
@@ -69,6 +62,8 @@ export function Table({ heads, list, empty, foot, rows, children }) {
 export const Info = ({ rows }) => <div className="p-info">{rows.filter(([, v]) => v !== '' && v != null && v !== false).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
 export const Card = ({ title, right, children }) => <div className="p-card"><div className="p-card-h"><h4>{title}</h4>{right}</div>{children}</div>
 
+export const Note = ({ children }) => <p className="p-hint" style={{ margin: 0 }}>{children}</p>
+
 // ?open=… in the address keeps a record open after a refresh and lets notifications link to it.
 export function useOpen(key = 'open') {
   const [params, setParams] = useSearchParams()
@@ -78,12 +73,34 @@ export function useOpen(key = 'open') {
 
 /* ---- forms ----
    Field: { k, label, type, options, full, req, ph, list, max, help, show(vals) }
-   type: text number date tel email textarea select picker projects check file files */
+   type: text number date tel email textarea select picker projects check radio file files
+         other (a list with "Other", which opens a box to type in), gst, show (read-only text) */
 function Input({ f, vals, set }) {
   const v = vals[f.k], options = typeof f.options === 'function' ? f.options(vals) : f.options || []
   const on = (x) => set(f.k, x, f)
   if (f.type === 'textarea') return <textarea rows={f.rows || 3} value={v || ''} placeholder={f.ph} onChange={(e) => on(e.target.value)} />
   if (f.type === 'select') return <Select value={v ?? ''} onChange={on} label={f.label} options={options.some((o) => (Array.isArray(o) ? o[0] : o) === (v ?? '')) ? options : [[v ?? '', v || 'Select…'], ...options]} />
+  if (f.type === 'other') {
+    const known = options.filter((o) => o !== 'Other'), other = v === 'Other' || (!!v && !known.includes(v))
+    return (
+      <>
+        <Select value={other ? 'Other' : v || ''} onChange={on} label={f.label} options={[['', f.ph || 'Select…'], ...known, 'Other']} />
+        {other && <input value={v === 'Other' ? '' : v} placeholder={f.otherPh || `Enter ${f.label.toLowerCase()}`} aria-label={`${f.label} (other)`} onChange={(e) => on(e.target.value || 'Other')} />}
+      </>
+    )
+  }
+  if (f.type === 'gst') {
+    const n = Number(v), custom = v === '' || v == null || ![0, 5, 18].includes(n)
+    const pick = (x) => { if (x === 'igst') { on(18); f.setIgst(true) } else { on(x === 'custom' ? '' : Number(x)); if (x === '18') f.setIgst(false) } }
+    return (
+      <>
+        <Select value={custom ? 'custom' : n === 18 && f.igst ? 'igst' : String(n)} onChange={pick} label={f.label} options={[['0', '0%'], ['5', '5%'], ['18', '18%'], ['custom', 'Custom'], ['igst', 'IGST - 18%']]} />
+        {custom && <input type="number" min="0" step="any" value={v ?? ''} placeholder="Custom %" aria-label="Custom GST %" onChange={(e) => on(e.target.value)} />}
+      </>
+    )
+  }
+  if (f.type === 'radio') return <span className="p-check">{options.map((o) => <label key={o}><input type="radio" checked={v === o} onChange={() => on(o)} /> {o}</label>)}</span>
+  if (f.type === 'show') return <input value={f.text(vals)} disabled readOnly />
   if (f.type === 'picker') return <Picker options={options} value={v} onChange={on} placeholder={f.ph} />
   if (f.type === 'file' || f.type === 'files') return <FileInput f={f} value={v} onChange={on} module="procurement" />
   if (f.type === 'check') return <span className="p-check"><input type="checkbox" checked={!!v} onChange={(e) => on(e.target.checked)} /> {f.text || f.label}</span>
@@ -104,7 +121,7 @@ function Input({ f, vals, set }) {
 export function Fields({ fields, vals, set }) {
   return fields.filter((f) => !f.show || f.show(vals)).map((f) => {
     // A <label> would pass clicks on a list or a file name to the input inside it.
-    const Tag = ['picker', 'file', 'files', 'projects'].includes(f.type) ? 'div' : 'label'
+    const Tag = ['picker', 'file', 'files', 'projects', 'radio'].includes(f.type) ? 'div' : 'label'
     return f.head ? <div key={f.head} className="p-sec full">{f.head}</div>
       : <Tag key={f.k} className={`fld ${f.full ? 'full' : ''}`} data-k={f.k}><span>{f.label}{f.req ? ' *' : ''}</span><Input f={f} vals={vals} set={set} />{f.help && <small>{f.help}</small>}</Tag>
   })
@@ -112,11 +129,12 @@ export function Fields({ fields, vals, set }) {
 export const missing = (fields, vals) => { const f = fields.find((x) => x.req && (!x.show || x.show(vals)) && (Array.isArray(vals[x.k]) ? !vals[x.k].length : !String(vals[x.k] ?? '').trim())); return f && `${f.label} is required.` }
 
 // Rows of the same few fields: order items, challan lines, terms and so on.
-export function Rows({ title, rows, cols, blank, onChange, add = '+ Add line', note, min = 1 }) {
+export function Rows({ title, rows, cols, blank, onChange, add = '+ Add line', note, min = 1, empty }) {
   const put = (i, k, v, f) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v, ...(f?.fill?.(v, r) || {}) } : r)))
   return (
     <div className="p-rows full">
       <div className="p-rows-h"><span>{title}</span><button type="button" className="link" onClick={() => onChange([...rows, blank(rows)])}>{add}</button></div>
+      {!rows.length && empty && <p className="p-note">{empty}</p>}
       {rows.map((r, i) => (
         <div className="p-row" key={i}>
           <div className="p-row-h"><span>#{i + 1}</span><span>{note?.(r)}</span>{rows.length > min && <button type="button" className="iact danger" title="Remove line" onClick={() => onChange(rows.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button>}</div>

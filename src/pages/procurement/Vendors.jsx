@@ -22,7 +22,7 @@ export function VendorForm({ fab, vendor, onClose }) {
     ...(fab ? [] : [{ k: 'email', label: 'Email', type: 'email', full: true }]),
     { k: 'address', label: 'Address', full: true },
     ...(fab ? [] : [{ k: 'gst', label: 'GST Number', max: 15, upper: true, ph: '15-character GSTIN' }]),
-    { k: 'material', label: fab ? 'Service' : 'Material / Service', list: fab ? SERVICES : MATERIALS, ph: fab ? 'Enter service' : 'Enter material / service', full: fab },
+    fab ? { k: 'material', label: 'Service', type: 'other', options: SERVICES, ph: 'Select service', full: true } : { k: 'material', label: 'Material / Service', list: MATERIALS, ph: 'Enter material / service' },
     ...(fab ? [] : [{ k: 'creditLimit', label: 'Credit Limit (₹)', type: 'number' }, { k: 'terms', label: 'Payment Terms', type: 'select', options: TERMS }]),
   ]
   const values = vendor ? Object.fromEntries(fields.map((f) => [f.k, vendor[f.k] ?? ''])) : { status: 'Ongoing', ...(fab ? {} : { terms: '30 Days' }) }
@@ -55,7 +55,8 @@ function Master({ fab }) {
   const [open, setOpen] = useOpen()
   const cur = all.find((v) => v.vid === open)
   const rows = all.filter((v) => (!status || v.status === status) && hit(q, v.vid, v.name, v.contact, v.mobile, v.email, v.gst, v.material))
-  const value = short(all.reduce((s, v) => s + v.value, 0))
+  const admin = isAdmin(), sum = (k) => all.reduce((s, v) => s + v[k], 0), value = short(sum('value'))
+  const setState = (v, s) => act(() => api.patch(`/procurement/vendors/${v.vid}`, { status: s }), `${v.name}: ${s}`)
   const remove = async (v) => { if (await confirmDialog({ title: `Delete ${v.name}?`, message: `${v.vid} will be removed permanently.`, confirmLabel: 'Delete', danger: true })) act(() => api.del(`/procurement/vendors/${v.vid}`), `${word} deleted`) }
   const acts = (v) => <Acts items={[['eye', () => setOpen(v.vid)], ['pencil', () => setForm({ vendor: v })], ['trash', () => remove(v)]]} />
   const name = (v) => <td style={{ fontWeight: 600 }}>{v.name}</td>
@@ -63,21 +64,22 @@ function Master({ fab }) {
     <Scope>
       {form && <VendorForm fab={fab} vendor={form.vendor} onClose={() => setForm(null)} />}
       {cur && !form && <VendorView v={cur} fab={fab} onClose={() => setOpen('')} onEdit={() => setForm({ vendor: cur })} />}
-      <Kpis items={[[`Total ${word}s`, all.length, fab ? 'wrench' : 'vendor'], [`Active ${word}s`, all.filter((v) => v.status === 'Ongoing').length, 'checkcircle'], ['Total Purchase Value', value, 'money'], ...(isAdmin() ? [['Outstanding', short(all.reduce((s, v) => s + v.out, 0)), 'wallet']] : [])]} />
+      <Kpis items={[[`Total ${word}s`, all.length, fab ? 'wrench' : 'vendor'], [`Active ${word}s`, all.filter((v) => v.status === 'Ongoing').length, 'checkcircle'], ['Total Purchase Value', value, 'money'], ...(admin ? [['Paid Amount', short(sum('paid')), 'hand'], ['Outstanding', short(sum('out')), 'wallet'], ['Pending Payments', sum('unpaidOrders'), 'clock']] : [])]} />
       <Toolbar title={`${word} Registration`}>
         <Search q={q} setQ={setQ} ph={`Search ${word.toLowerCase()}s…`} />
         <Select value={status} onChange={setStatus} label="Status" options={[['', 'All statuses'], ...VENDOR_STATUS]} />
         <button className="btn primary" onClick={() => setForm({})}>+ Add {word}</button>
       </Toolbar>
-      <Table list={list} rows={rows} empty={all.length ? `No ${word.toLowerCase()}s match your search.` : `No ${word.toLowerCase()}s yet.`}
-        heads={fab ? ['Fabricator ID', 'Fabricator Name', 'Contact', 'Mobile', 'Service', 'Status', ''] : ['Vendor ID', 'Vendor Name', 'Contact', 'Mobile', 'Email', 'GST Number', 'Material / Service', '#Credit Limit', 'Terms', 'Status', '']}>
+      <Table list={list} rows={rows} empty={all.length ? `No ${word.toLowerCase()}s match your search.` : `No ${word.toLowerCase()}s yet. Add your first ${word.toLowerCase()} to start raising purchase orders.`}
+        heads={fab ? ['Fabricator ID', 'Fabricator Name', 'Contact', 'Mobile', 'Service', 'Status', ...(admin ? ['#Outstanding'] : []), ''] : ['Vendor ID', 'Vendor Name', 'Contact', 'Mobile', 'Email', 'GST Number', 'Material / Service', '#Credit Limit', 'Terms', 'Status', ...(admin ? ['#Outstanding', '#Available Credit'] : []), '']}>
         {rows.map((v) => (
           <tr key={v.vid} className="row-click" onClick={() => setOpen(v.vid)}>
             <td className="id">{v.vid}</td>{name(v)}<td>{v.contact || '—'}</td><td className="id">{v.mobile || '—'}</td>
             {!fab && <><td className="sub">{v.email || '—'}</td><td className="id">{v.gst || '—'}</td></>}
             <td>{v.material || '—'}</td>
             {!fab && <><td className="num">{v.creditLimit ? money(v.creditLimit) : '—'}</td><td>{v.terms || '—'}</td></>}
-            <td><Pill text={v.status} /></td><td>{acts(v)}</td>
+            <td onClick={(e) => e.stopPropagation()}><Select value={v.status} onChange={(s) => setState(v, s)} label={`Status of ${v.name}`} options={VENDOR_STATUS} /></td>
+            {admin && <><td className="num">{money(v.out)}</td>{!fab && <td className={'num' + (v.creditLimit - v.out < 0 ? ' overdue' : '')}>{money(v.creditLimit - v.out)}{v.creditLimit - v.out < 0 ? ' ⚠' : ''}</td>}</>}<td>{acts(v)}</td>
           </tr>
         ))}
       </Table>

@@ -4,6 +4,7 @@
 //   sources { name: apiPath }                     lists the fields choose from → ctx.name
 //   init(ctx) → vals, fromRec(rec, ctx) → vals    starting values (new / edit with ?id=)
 //   onChange(k, v, vals, ctx) → patch             auto-fill
+//   also { label, next(rec) → path }              second submit button that continues elsewhere
 //   toBody(vals, ctx) → payload, check(vals, step, ctx) → message, saved(rec, ctx) → toast text
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -84,7 +85,7 @@ export default function FormPage({ def }) {
     else if (m) toast(m, 'error')
     return !Object.keys(b).length && !m
   }
-  async function next() {
+  async function next(_e, then) {
     if (saving) return
     if (!last) { if (validate(step)) { setStep(step + 1); setErr('') } return }
     for (let i = 0; i < total; i++) if (!validate(i)) { setStep(i); return }
@@ -95,7 +96,7 @@ export default function FormPage({ def }) {
       try { localStorage.removeItem(draftKey(def)) } catch { /* storage off */ }
       refreshLive()
       toast(def.saved ? def.saved(r.data, ctx) : id ? 'Changes saved' : 'Saved')
-      nav(def.next?.(r.data, ctx) || def.back, { replace: true })
+      nav((then || def.next)?.(r.data, ctx) || def.back, { replace: true })
     } catch (e) { setErr(e.message); toast(`Could not save: ${e.message}`, 'error'); setSaving(false) }
   }
   function saveDraft() {
@@ -138,8 +139,9 @@ export default function FormPage({ def }) {
           {def.steps && !id && <button className="btn" onClick={saveDraft}>Save Draft</button>}
           <div style={{ flex: 1 }} />
           {step > 0 && <button className="btn" onClick={() => { setStep(step - 1); setBad({}); setErr('') }}><Icon name="chev" size={14} /> Back</button>}
+          {last && !id && def.also && <button className="btn" onClick={(e) => next(e, def.also.next)} disabled={saving}>{def.also.label}</button>}
           <button className="btn pri" onClick={next} disabled={saving}>
-            {last ? (saving ? 'Saving…' : id ? 'Save Changes' : def.submitLabel || 'Submit') : 'Next'}{!last && <Icon name="chev" size={15} color="#fff" />}
+            {last ? (saving ? 'Saving…' : id ? def.updateLabel || 'Save Changes' : def.submitLabel || 'Submit') : 'Next'}{!last && <Icon name="chev" size={15} color="#fff" />}
           </button>
         </div>
       </div>

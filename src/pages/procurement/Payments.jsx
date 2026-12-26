@@ -9,18 +9,21 @@ import { useApi, refreshLive } from '../../live/useLive.js'
 import { toast } from '../../lib/toast.jsx'
 import { printPage, kv, tableHtml } from '../../lib/files.js'
 import { dmy, dmyt, todayISO, num } from '../../lib/format.js'
-import { Scope, Toolbar, Kpis, Search, Select, Table, Acts, Pill, Drawer, FormDrawer, Info, Card, useOpen, hit, money, amountInWords, METHODS } from './kit.jsx'
+import { Scope, Toolbar, Kpis, Search, Select, Table, Acts, Pill, Drawer, FormDrawer, Info, Card, useOpen, hit, money, amountInWords, METHODS, Note } from './kit.jsx'
 import { company, right } from './orderPrint.js'
 import { orderLink } from './Orders.jsx'
 
-const PAY = [{ k: 'amount', label: 'Amount (₹)', type: 'amount', required: true, positive: true }, { k: 'date', label: 'Payment Date', type: 'date', required: true }, { k: 'method', label: 'Payment Method', type: 'select', options: METHODS }, { k: 'refNo', label: 'Reference No.', placeholder: 'UTR / cheque number' }, { k: 'remarks', label: 'Remarks', wide: true }]
-const start = (left) => ({ amount: left > 0 ? String(Math.round(left)) : '', date: todayISO(), method: 'Bank Transfer' })
+const PAY = [{ k: 'amount', label: 'Amount (₹)', type: 'amount', required: true, positive: true }, { k: 'date', label: 'Payment Date', type: 'date', required: true }, { k: 'method', label: 'Payment Method', type: 'select', options: [['', '— Select —'], ...METHODS] }, { k: 'refNo', label: 'Transaction / Ref No', placeholder: 'UTR / cheque / txn id' }, { k: 'remarks', label: 'Remarks', wide: true, placeholder: 'Any note for this payment' }]
+const start = () => ({ amount: '', date: todayISO(), method: '' })
 const send = async (call, text) => { await call; refreshLive(); toast(text) }
 
-const addReceipt = (r) => formDialog({ title: `Receipt · ${r.project || r.clientName}`, submitLabel: 'Add receipt', fields: PAY, values: start(0), message: `Outstanding ${money(r.out)}`, onSubmit: (v) => send(api.post(`/procurement/client-payments/${r.id}/receipts`, { ...v, amount: num(v.amount) }), 'Receipt recorded') })
-const dueField = { k: 'dueDate', label: 'Next Due Date', type: 'date' }
+const addReceipt = (r) => formDialog({ title: `Receipt · ${r.project || r.clientName}`, submitLabel: 'Record receipt', fields: PAY, values: start(0), message: `Outstanding ${money(r.out)}`, onSubmit: (v) => send(api.post(`/procurement/client-payments/${r.id}/receipts`, { ...v, amount: num(v.amount) }), 'Receipt recorded') })
+const dueField = { k: 'dueDate', label: 'Payment Due Date', type: 'date' }
 const addPayment = (r) => formDialog({ title: `Payment · ${r.po}`, submitLabel: 'Record payment', fields: [...PAY, dueField], values: start(r.out), message: `${r.vendorName} · ${r.project} · outstanding ${money(r.out)}`, onSubmit: (v) => send(api.post('/procurement/vendor-payments', { ...v, amount: num(v.amount), po: r.po, project: r.split ? r.project : undefined }), 'Payment recorded') })
 const editPayment = (r, p) => formDialog({ title: `Edit ${p.id}`, fields: [...PAY, dueField], values: { ...p, amount: String(p.amount) }, onSubmit: (v) => send(api.patch(`/procurement/vendor-payments/${p.id}`, { ...Object.fromEntries([...PAY, dueField].map((f) => [f.k, v[f.k] ?? ''])), amount: num(v.amount) }), 'Payment saved') })
+// Paid on the order itself, before any payment entry.
+const editPaid = (r) => formDialog({ title: `Paid amount · ${r.po}`, fields: [{ k: 'paid', label: 'Paid amount (₹)', type: 'amount', required: true }], values: { paid: String(r.paid) }, onSubmit: (v) => send(api.post(`/procurement/orders/${encodeURIComponent(r.po)}/paid`, { paid: num(v.paid) }), 'Paid amount updated') })
+const count = (rows, status) => rows.filter((r) => r.status === status).length
 const sure = (title, message) => confirmDialog({ title, message, confirmLabel: 'Delete', danger: true })
 
 function printStatement(r) {
@@ -37,9 +40,9 @@ function printReceipt(r, p) {
 
 function OrderValueForm({ row, onClose }) {
   const projects = useApi('/procurement/projects').data || []
-  const fields = [{ k: 'project', label: 'Project', type: 'picker', full: true, ph: 'Search project…', options: [['', 'No project'], ...projects.map((p) => [p.name, p.name])] }, { k: 'clientName', label: 'Client Name', full: true }, { k: 'totalOrderValue', label: 'Order Value (₹)', type: 'number', req: true }, { k: 'dueDate', label: 'Payment Due Date', type: 'date' }, { k: 'paymentTerms', label: 'Payment Terms', full: true }, { k: 'notes', label: 'Notes', type: 'textarea', rows: 2, full: true }]
+  const fields = [{ k: 'project', label: 'Project', type: 'picker', full: true, ph: 'Link to a project', options: [['', 'No project'], ...projects.map((p) => [p.name, p.name])] }, { k: 'clientName', label: 'Client Name', full: true, ph: 'Customer / client' }, { k: 'totalOrderValue', label: 'Order Value (₹)', type: 'number', req: true }, { k: 'dueDate', label: 'Payment Due Date', type: 'date' }, { k: 'paymentTerms', label: 'Payment Terms', full: true, ph: 'e.g. 50% advance, balance on delivery' }, { k: 'notes', label: 'Notes', full: true, ph: 'Any note' }]
   return (
-    <FormDrawer title={row ? 'Edit client order' : 'Add client order'} hint="Choose a project, or enter a client name for an order without one." fields={fields} values={row ? Object.fromEntries(fields.map((f) => [f.k, row[f.k] ?? ''])) : {}} submitLabel={row ? 'Save changes' : 'Add order'} done="Client order saved" onClose={onClose}
+    <FormDrawer title={row ? 'Edit client order' : 'New client order'} hint="Record the client order, then collect receipts against it. Choose a project, or enter a client name for an order without one." fields={fields} values={row ? Object.fromEntries(fields.map((f) => [f.k, row[f.k] ?? ''])) : {}} submitLabel={row ? 'Save details' : 'Create order'} done="Client order saved" onClose={onClose}
       change={(k, x) => { const p = k === 'project' && projects.find((y) => y.name === x); return p ? { clientName: p.client || '', ...(p.quotedPrice ? { totalOrderValue: p.quotedPrice } : {}) } : {} }}
       onSave={(v) => (row ? api.patch(`/procurement/client-payments/${row.id}`, v) : api.post('/procurement/client-payments', v))} />
   )
@@ -57,24 +60,25 @@ function Clients({ q }) {
     <>
       {form && <OrderValueForm row={form.row} onClose={() => setForm(null)} />}
       {cur && !form && (
-        <Drawer title={cur.project || cur.clientName} hint={`${cur.id} · ${cur.clientName || ''}`} onClose={() => setOpen('')} foot={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn" onClick={() => setOpen('')}>Close</button><button className="btn" onClick={() => setForm({ row: cur })}>Edit</button><button className="btn" onClick={() => printStatement(cur)}>Print / PDF</button><button className="btn primary" onClick={() => addReceipt(cur)}>+ Add receipt</button></div>}>
-          <Info rows={[['Order Value', money(cur.totalOrderValue)], ['Received', `${money(cur.received)} · ${cur.paidPct}%`], ['Outstanding', money(cur.out)], ['Status', <Pill text={cur.condition} />], ['Due Date', cur.dueDate && `${dmy(cur.dueDate)}${cur.overdueDays > 0 ? ` · ${cur.overdueDays} day(s) overdue` : ''}`], ['Payment Terms', cur.paymentTerms], ['Notes', cur.notes]]} />
+        <Drawer title={`Client Payments · ${cur.project || cur.clientName}`} hint={`${cur.id} · ${cur.clientName || ''} · Money received from the client for this project order.`} onClose={() => setOpen('')} foot={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn" onClick={() => setOpen('')}>Close</button><button className="btn" onClick={() => setForm({ row: cur })}>Edit</button><button className="btn danger" onClick={() => remove(cur)}>Delete order</button><button className="btn" onClick={() => printStatement(cur)}>Print / PDF</button><button className="btn primary" onClick={() => addReceipt(cur)}>Record a receipt</button></div>}>
+          <Info rows={[['Order Value', money(cur.totalOrderValue)], ['Received', `${money(cur.received)} · ${cur.paidPct}%`], [cur.out < 0 ? 'Over-received' : 'Outstanding', money(cur.out)], ['Condition', <Pill text={cur.condition} />], ['Due Date', cur.dueDate && `${dmy(cur.dueDate)}${cur.overdueDays > 0 ? ` · ${cur.overdueDays} day(s) overdue` : ''}`], ['Payment Terms', cur.paymentTerms], ['Collection Amount', cur.collectionAmount > 0 && `${money(cur.collectionAmount)}${cur.collectionDate ? ` · ${dmy(cur.collectionDate)}` : ''}${cur.collectionMethod ? ` · ${cur.collectionMethod}` : ''}`], ['Update', cur.update], ['Notes', cur.notes]]} />
           <div style={{ height: 18 }} />
-          <Card title={`Receipts (${cur.payments.length})`}>
+          <Card title={`Payment History (${cur.payments.length})`}>
             {cur.payments.length ? cur.payments.map((p, i) => <div key={i} className="p-info"><div><span>{dmy(p.date)} · {[p.method, p.refNo, p.remarks].filter(Boolean).join(' · ') || '—'}</span><b>{money(p.amount)} <Acts items={[['trash', () => removeReceipt(cur, i), 'Delete receipt']]} /></b></div></div>) : <p className="p-note">No receipts recorded yet.</p>}
           </Card>
         </Drawer>
       )}
-      <Kpis items={[['Total Order Value', money(sum('totalOrderValue'))], ['Total Received', money(sum('received'))], ['Total Outstanding', money(sum('out'))]]} />
-      <div style={{ textAlign: 'right' }}><button className="btn primary" onClick={() => setForm({})}>+ Add client order</button></div>
-      <Table list={list} rows={rows} empty={all.length ? 'No client orders match your search.' : 'No client orders yet. One is created with every new project.'} heads={['Project', 'Client', '#Order Value', '#Paid %', '#Received', 'Last Payment', '#Outstanding', 'Status', '#Receipts', '']}
+      <Kpis items={[['Total Order Value', money(sum('totalOrderValue'))], ['Total Received', money(sum('received'))], ['Outstanding', money(rows.reduce((s, r) => s + Math.max(r.out, 0), 0))], ['Fully Received', count(rows, 'Paid')], ['Partially Received', count(rows, 'Partial')], ['Not Received', count(rows, 'Unpaid')], ['Overdue', rows.filter((r) => r.overdueDays > 0).length]]} />
+      <Note>Track payments received from clients for each project order. Open a row to record receipts and see history.</Note>
+      <div style={{ textAlign: 'right' }}><button className="btn primary" onClick={() => setForm({})}>+ New client order</button></div>
+      <Table list={list} rows={rows} empty={all.length ? 'No client orders match your search.' : 'No client orders yet. One is created with every new project, or add one here.'} heads={['Project', 'Client', '#Order Value', '#Paid %', '#Received', 'Last Payment', '#Outstanding', 'Status', '#Receipts', '']}
         foot={<tr><td colSpan={2}>Total</td><td className="num">{money(sum('totalOrderValue'))}</td><td /><td className="num">{money(sum('received'))}</td><td /><td className="num">{money(sum('out'))}</td><td colSpan={3} /></tr>}>
         {rows.map((r) => (
           <tr key={r.id} className="row-click" onClick={() => setOpen(r.id)}>
             <td style={{ fontWeight: 600 }}>{r.project || '—'}</td><td>{r.clientName || r.customerName || '—'}</td><td className="num">{money(r.totalOrderValue)}</td>
             <td className="num"><span className="bar pay"><i style={{ width: `${Math.min(r.paidPct, 100)}%` }} /></span>{r.paidPct}%</td>
-            <td className="num">{money(r.received)}</td><td className="sub">{dmy(r.lastDate)}</td><td className={'num' + (r.overdueDays > 0 ? ' overdue' : '')}>{r.out ? money(r.out) : '—'}</td>
-            <td><Pill text={r.condition} /></td><td className="num">{r.payments.length}</td><td><Acts items={[['eye', () => setOpen(r.id)], ['wallet', () => addReceipt(r), 'Add receipt'], ['download', () => printStatement(r)], ['trash', () => remove(r)]]} /></td>
+            <td className="num">{money(r.received)}</td><td className="sub">{dmy(r.lastDate)}{r.overdueDays > 0 && ` · ${r.overdueDays}d overdue`}</td><td className={'num' + (r.overdueDays > 0 ? ' overdue' : '')}>{money(r.out)}{r.out < 0 && <div className="sub">over</div>}</td>
+            <td><Pill text={r.status} /></td><td className="num">{r.payments.length}</td><td><Acts items={[['eye', () => setOpen(r.id)], ['wallet', () => addReceipt(r), 'Add receipt'], ['download', () => printStatement(r)], ['trash', () => remove(r)]]} /></td>
           </tr>
         ))}
       </Table>
@@ -92,22 +96,24 @@ function Vendors({ q }) {
   return (
     <>
       {cur && (
-        <Drawer title={cur.po} hint={`${cur.vendorName} · ${cur.project}`} onClose={() => setOpen('')} foot={<div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={() => setOpen('')}>Close</button><button className="btn" onClick={() => nav(orderLink(cur.po))}>Open order</button><button className="btn primary" onClick={() => addPayment(cur)}>+ Record payment</button></div>}>
+        <Drawer title={`Vendor Payments · ${cur.po}`} hint={cur.split ? `${cur.vendorName} · ${cur.project}. This order is shared by several projects; each keeps its own paid, outstanding and payment history.` : `${cur.vendorName} · ${cur.project}`} onClose={() => setOpen('')} foot={<div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={() => setOpen('')}>Close</button><button className="btn" onClick={() => nav(orderLink(cur.po))}>Open order</button><button className="btn primary" onClick={() => addPayment(cur)}>+ Record payment</button></div>}>
           <Info rows={[[cur.split ? 'Value for this project' : 'PO Value', money(cur.value)], ['Paid', money(cur.paid)], ['Outstanding', money(cur.out)], ['Status', <Pill text={cur.status} />], ['Due Date', cur.dueDate && `${dmy(cur.dueDate)}${cur.payOverdueDays > 0 ? ` · ${cur.payOverdueDays} day(s) overdue` : ''}`]]} />
           <div style={{ height: 18 }} />
-          <Card title={`Payments (${cur.payments.length})`}>
+          {!cur.split && !cur.payments.length && cur.paid > 0 && <p className="p-note">This PO has {money(cur.paid)} recorded as paid directly on the order, with no payment entry below. <button className="link" onClick={() => editPaid(cur)}>Edit paid amount</button></p>}
+          <Card title={`Payment History (${cur.payments.length})`}>
             {cur.payments.length ? cur.payments.map((p) => <div key={p.id} className="p-info"><div><span>{p.id} · {dmy(p.date)}<br />{[p.method, p.refNo, p.remarks].filter(Boolean).join(' · ')}{(p.events || []).slice(-1).map((e) => <small key="e"><br />{e.action} by {e.by}, {dmyt(e.at)}</small>)}</span><b>{money(p.amount)}<br /><Acts items={[['download', () => printReceipt(cur, p), 'Payment receipt'], ['pencil', () => editPayment(cur, p)], ['trash', () => remove(p)]]} /></b></div></div>) : <p className="p-note">No payments recorded yet.</p>}
           </Card>
         </Drawer>
       )}
-      <Kpis items={[['Total PO Value', money(sum('value'))], ['Total Paid', money(sum('paid'))], ['Outstanding', money(sum('out'))]]} />
+      <Kpis items={[['Total PO Value', money(sum('value'))], ['Total Paid', money(sum('paid'))], ['Outstanding', money(sum('out'))], ['Fully Paid', count(rows, 'Paid')], ['Partially Paid', count(rows, 'Partial')], ['Unpaid', count(rows, 'Unpaid')], ['Overdue Payments', rows.filter((r) => r.payOverdueDays > 0).length]]} />
+      <Note>Record and track payments made to vendors against each purchase order. Open a PO to add payments and print receipts.</Note>
       <div style={{ textAlign: 'right' }}><Select value={status} onChange={setStatus} label="Payment status" options={[['', 'All payments'], 'Unpaid', 'Partial', 'Paid', ['late', 'Overdue']]} /></div>
-      <Table list={list} rows={rows} empty={all.length ? 'No orders match your search.' : 'No purchase orders yet.'} heads={['PO Number', 'Vendor', 'Project', '#PO Value', '#Paid', '#Outstanding', 'Status', '']}
-        foot={<tr><td colSpan={3}>Total</td><td className="num">{money(sum('value'))}</td><td className="num">{money(sum('paid'))}</td><td className="num">{money(sum('out'))}</td><td colSpan={2} /></tr>}>
+      <Table list={list} rows={rows} empty={all.length ? 'No orders match your search.' : 'No purchase orders yet. Raise a PO to record payments against it.'} heads={['PO Number', 'Vendor', 'Project', '#PO Value', '#Paid', '#Outstanding', 'Due Date', 'Status', 'Method', '#Payments', '']}
+        foot={<tr><td colSpan={3}>Total</td><td className="num">{money(sum('value'))}</td><td className="num">{money(sum('paid'))}</td><td className="num">{money(sum('out'))}</td><td colSpan={5} /></tr>}>
         {rows.map((r) => (
           <tr key={r.key} className="row-click" onClick={() => setOpen(r.key)}>
-            <td className="id">{r.po}</td><td style={{ fontWeight: 600 }}>{r.vendorName}</td><td>{r.project}</td><td className="num">{money(r.value)}</td><td className="num">{money(r.paid)}</td><td className="num">{r.out ? money(r.out) : '—'}</td>
-            <td><Pill text={r.payOverdueDays > 0 ? 'Overdue' : r.status} /></td><td><Acts items={[['eye', () => setOpen(r.key)], ['wallet', () => addPayment(r)]]} /></td>
+            <td className="id">{r.po}{r.split && <div className="sub">split</div>}</td><td style={{ fontWeight: 600 }}>{r.vendorName}</td><td>{r.project}</td><td className="num">{money(r.value)}</td><td className="num">{money(r.paid)}</td><td className="num">{r.out ? money(r.out) : '—'}</td>
+            <td className={r.payOverdueDays > 0 ? 'overdue' : 'sub'}>{dmy(r.dueDate)}{r.payOverdueDays > 0 && ` · ${r.payOverdueDays}d overdue`}</td><td><Pill text={r.status} /></td><td>{[...new Set(r.payments.map((p) => p.method).filter(Boolean))].join(', ') || '—'}</td><td className="num">{r.payments.length}</td><td><Acts items={[['eye', () => setOpen(r.key)], ['wallet', () => addPayment(r)]]} /></td>
           </tr>
         ))}
       </Table>

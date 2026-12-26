@@ -9,15 +9,16 @@ import { act, saved } from '../lib/act.js'
 import { confirmDialog, formDialog } from '../lib/dialog.jsx'
 import { dmy } from '../lib/format.js'
 import { ListState } from '../components/ListPage.jsx'
-import { D_STATUS, tag, isActive, isBack, isDone, unassigned, TaskDrawer } from '../lists/design.jsx'
+import { AVAILABILITY } from '../forms/design.js'
+import { statusTag, isActive, isBack, isDone, unassigned, TaskDrawer } from '../lists/design.jsx'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 const tiles = (l) => [
-  ['Pending Assignment', l.filter(unassigned).length, 'Allocating', '#f59e0b', 'userx'],
-  ['Active Projects', l.filter(isActive).length, 'In production', '#2563eb', 'clock'],
-  ['Pending Review', l.filter((r) => r.status === 'Waiting Review').length, 'Drawing submittals', '#7c3aed', 'alert'],
-  ['Completed', l.filter(isDone).length, 'Approved drawings', '#16a34a', 'checkcircle'],
+  ['Pending Assignment', l.filter(unassigned).length, ['Allocating', 'Needs designer'], '#f59e0b', 'userx'],
+  ['Active Projects', l.filter(isActive).length, ['Active drawing', 'In production'], '#2563eb', 'clock'],
+  ['Pending Review', l.filter((r) => r.status === 'Waiting Review').length, ['Needs approval', 'Drawing submittals'], '#7c3aed', 'alert'],
+  ['Completed', l.filter(isDone).length, ['Delivered', 'Approved drawings'], '#16a34a', 'checkcircle'],
 ]
 // Everyone who can be given work: Design Team logins plus designers added by hand,
 // with their workload counted from the requests.
@@ -35,7 +36,7 @@ function roster(accounts, cards, reqs) {
 function editDesigner(d) {
   formDialog({
     title: `Edit ${d.name}`, values: { role: d.card?.role || d.role, exp: d.card?.exp, availability: d.card?.availability || 'Full-time' },
-    fields: [{ k: 'role', label: 'Role / Title', wide: true }, { k: 'exp', label: 'Experience' }, { k: 'availability', label: 'Availability', type: 'select', options: ['Full-time', 'Part-time', 'Contract'] }],
+    fields: [{ k: 'role', label: 'Role / Title', placeholder: 'PEB Specialist', wide: true }, { k: 'exp', label: 'Experience', placeholder: '5 Years' }, { k: 'availability', label: 'Availability', type: 'select', options: AVAILABILITY }],
     onSubmit: async (v) => { if (d.card) await api.patch(`/design/designers/${encodeURIComponent(d.name)}`, v); else await api.post('/design/designers', { ...v, name: d.name }); saved('Designer updated') },
   })
 }
@@ -78,7 +79,7 @@ function Profile({ d, onBack, onOpen }) {
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr>{['Project ID', 'Project Name', 'Type', 'Drawing Task', 'Due Date', 'Status'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
             <tbody>{d.activeRows.map((r) => (
-              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{r.service || r.designType || '—'}</td><td>{dmy(r.dueDate)}</td><td><Tag text={r.status} kind={tag(D_STATUS, r.status).k} /></td></tr>
+              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{r.designType || r.service || '—'}</td><td>{dmy(r.dueDate)}</td><td><Tag text={statusTag(r).tag} kind={statusTag(r).k} /></td></tr>
             ))}</tbody>
           </table></div>
         ) : <div className="empty" style={{ padding: '30px 0' }}><Icon name="inbox" size={26} /><p>No active assignments.</p></div>}
@@ -90,7 +91,7 @@ function Profile({ d, onBack, onOpen }) {
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr>{['Project ID', 'Project Name', 'Type', 'Approved On', 'Status'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
             <tbody>{d.doneRows.map((r) => (
-              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{dmy(r.approvedDate)}</td><td><Tag text={r.status} kind={tag(D_STATUS, r.status).k} /></td></tr>
+              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{dmy(r.approvedDate)}</td><td><Tag text={statusTag(r).tag} kind={statusTag(r).k} /></td></tr>
             ))}</tbody>
           </table></div>
         ) : <div className="empty" style={{ padding: '30px 0' }}><Icon name="inbox" size={26} /><p>No completed assignments yet.</p></div>}
@@ -137,7 +138,7 @@ export default function DesignTeam() {
           <div className="statc" key={i} style={{ background: c + '12', borderColor: c + '24' }}>
             <div className="statc-top"><span className="statc-l">{l}</span><span className="statc-i" style={{ color: c }}><Icon name={ic} size={18} color={c} /></span></div>
             <div className="statc-v">{v}</div>
-            <div className="statc-s">{sub}</div>
+            <div className="statc-s" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ color: c, fontWeight: 700 }}>{sub[0]}</span><span>{sub[1]}</span></div>
           </div>
         ))}
       </div>

@@ -49,3 +49,13 @@ export const monthName = (m, y) => `${MONTHS[m - 1]} ${y}`
 // 'in-progress' → 'In Progress'
 export const words = (s) => String(s || '').split(/[-\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 export const fmtRange = (r) => (r.requestType === 'permission' || !r.startDate ? dmy(r.date) : r.startDate === r.endDate ? dmy(r.startDate) : `${dmy(r.startDate)} → ${dmy(r.endDate)}`)
+
+// 125000 → "Rupees One Lakh Twenty Five Thousand Only"
+export function amountInWords(amount) {
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+  const small = (n) => (n < 20 ? ones[n] : n < 100 ? `${tens[Math.floor(n / 10)]} ${ones[n % 10]}`.trim() : `${ones[Math.floor(n / 100)]} Hundred ${small(n % 100)}`.trim())
+  const words = (n) => (n >= 1e7 ? `${words(Math.floor(n / 1e7))} Crore ${words(n % 1e7)}` : n >= 1e5 ? `${small(Math.floor(n / 1e5))} Lakh ${words(n % 1e5)}` : n >= 1000 ? `${small(Math.floor(n / 1000))} Thousand ${words(n % 1000)}` : small(n)).trim()
+  const total = Math.max(0, num(amount)), rupees = Math.floor(total), paise = Math.round((total - rupees) * 100)
+  return `Rupees ${words(rupees) || 'Zero'}${paise ? ` and ${words(paise)} Paise` : ''} Only`
+}

@@ -1,27 +1,29 @@
 // Upload, open and download files kept by the backend (/api/files). A stored file is
-// referred to by { id, name, size, type } on the record it belongs to.
-import { api, getToken } from './api.js'
+// referred to by { id, name, size, type } on the record it belongs to; one of another
+// portal also has the `path` it is read from.
+import { api } from './api.js'
 import { toast } from './toast.jsx'
 
 export const MAX_MB = 100
 
-export async function uploadFile(moduleId, file) {
-  if (file.size > MAX_MB * 1048576) throw new Error(`The file is larger than ${MAX_MB} MB.`)
-  const q = new URLSearchParams({ module: moduleId, name: file.name, type: file.type || 'application/octet-stream' })
-  let res
-  try {
-    res = await fetch(`${api.base}/files?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${getToken()}` }, body: file })
-  } catch { throw new Error('The upload did not finish. Check your connection and try again.') }
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.message || 'Upload failed.')
-  return json.data
+// The original HRMS keeps announcement files inside the announcement, so they are read here and
+// sent when it is saved.
+const HRMS_MB = 5
+async function readFile(file) {
+  if (file.size > HRMS_MB * 1048576) throw new Error(`The file is larger than ${HRMS_MB} MB.`)
+  if (!file.size) throw new Error('The file is empty.')
+  const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('The file could not be read.')); r.readAsDataURL(file) })
+  return { id: `new-${Date.now()}-${file.name}`, name: file.name, size: file.size, type: file.type || 'application/octet-stream', data: url.slice(url.indexOf(',') + 1) }
 }
 
-async function blobOf(ref) {
-  const res = await fetch(`${api.base}/files/${ref.id}`, { headers: { Authorization: `Bearer ${getToken()}` } })
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Could not get the file.')
-  return res.blob()
+export async function uploadFile(moduleId, file) {
+  if (moduleId === 'hrms') return readFile(file)
+  if (file.size > MAX_MB * 1048576) throw new Error(`The file is larger than ${MAX_MB} MB.`)
+  const q = new URLSearchParams({ module: moduleId, name: file.name, type: file.type || 'application/octet-stream' })
+  return (await api.send(`/files?${q}`, file)).data
 }
+
+const blobOf = (ref) => (ref.data ? fetch(`data:${ref.type};base64,${ref.data}`).then((r) => r.blob()) : api.blob(ref.path || `/files/${ref.id}`))
 
 export function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob)
@@ -40,7 +42,7 @@ export async function openFile(ref) {
   const tab = window.open('', '_blank') // opened now, while the click still allows it
   try {
     const blob = await blobOf(ref)
-    if (/^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp)|text\/plain)$/i.test(blob.type) && tab) {
+    if (/^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp)|text\/plain)(;|$)/i.test(blob.type) && tab) {
       const url = URL.createObjectURL(blob)
       tab.location = url
       setTimeout(() => URL.revokeObjectURL(url), 120000)

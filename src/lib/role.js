@@ -27,7 +27,7 @@ const DK = 'crm-design-role'
 export const DESIGN_ROLES = ['Design Head', 'Design Team']
 export const DESIGN_MENUS = {
   'Design Head': ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
-  'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'Notifications'],
+  'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'File Manager', 'Notifications'],
 }
 export const heldDesignRoles = () => heldRoles('design', DESIGN_ROLES)
 export function getDesignRole() { return activeRole(DK, 'design', DESIGN_ROLES, 'Design Head') }

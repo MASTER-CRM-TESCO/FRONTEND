@@ -4,11 +4,11 @@ const designRequest = {
   module: 'execution', path: '/execution/design-requests', back: '/execution/design-requests',
   sources: { projects: '/execution/projects' },
   groups: [{ title: 'Design request', icon: 'ruler', fields: [
-    { k: 'projectName', label: 'Project Name', required: true }, { k: 'clientName', label: 'Client / Customer' },
-    { k: 'projectType', label: 'Project Type', type: 'select', options: ['PEB', 'Tensile', 'Warehouse', 'Cold Storage', 'Other'] }, { k: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High', 'Urgent'] },
-    { k: 'designType', label: 'Design Requirement', type: 'textarea', required: true, wide: true, placeholder: 'What has to be designed' }, { k: 'notes', label: 'Additional Details', type: 'textarea', wide: true },
-    { k: 'dueDate', label: 'Due Date', type: 'date' }, { k: 'handoverRef', label: 'Handover / Project Ref', type: 'picker', options: (v, ctx) => ctx.projects.map((p) => [p.handoverRef || p.id, `${p.handoverRef || p.id} · ${p.projectName}`]), placeholder: 'Optional' },
-    { k: 'attachments', label: 'Reference files', type: 'files', wide: true },
+    { k: 'projectName', label: 'Project Name', required: true, placeholder: 'e.g. Sree Brindaavan PEB' }, { k: 'clientName', label: 'Client / Customer' },
+    { k: 'projectType', label: 'Project Type', type: 'select', options: ['PEB', 'Mangalore Tile Roofing', 'Glass Roofing', 'Tensile', 'Residential', 'Other'] }, { k: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Normal', 'Medium', 'High', 'Urgent'] },
+    { k: 'designType', label: 'Design Requirement', type: 'textarea', required: true, wide: true, placeholder: 'e.g. 2D + 3D structural drawings, BOQ' }, { k: 'description', label: 'Additional Details', type: 'textarea', wide: true, placeholder: 'Any extra context for the Design team' },
+    { k: 'dueDate', label: 'Due Date', type: 'date' }, { k: 'handoverRef', label: 'Handover / Project Ref', type: 'combo', options: (v, ctx) => ctx.projects.map((p) => p.handoverRef || p.id), placeholder: 'e.g. HO-2026-003' },
+    { k: 'attachments', label: 'Attach reference files', type: 'files', wide: true },
   ] }],
   init: (ctx) => {
     const p = ctx.projects.find((x) => x.id === ctx.params.get('project'))

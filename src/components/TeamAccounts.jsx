@@ -15,22 +15,23 @@ const pwFields = [
   { k: 'confirm', label: 'Confirm Password', type: 'password', required: true, check: (v, all) => (v !== all.password ? 'Passwords do not match' : '') },
 ]
 export const accountFields = (roles, designations) => [
-  { k: 'name', label: 'Full Name', required: true }, { k: 'email', label: 'Login Email', type: 'email', required: true },
+  { k: 'name', label: designations ? 'Employee Name' : 'Full Name', required: true }, { k: 'email', label: 'Login Email', type: 'email', required: true },
   { k: 'employeeId', label: 'Employee ID' }, { k: 'phone', label: 'Phone', type: 'phone' },
-  { k: 'designation', label: 'Designation', ...(designations ? { type: 'select', options: designations } : {}) },
+  { k: 'designation', label: 'Designation', ...(designations ? { type: 'combo', options: designations } : {}) },
   { k: 'role', label: 'Access Role', type: 'select', options: roles, required: true },
+  { k: 'isActive', label: 'Account Status', type: 'select', options: [[true, 'Active'], [false, 'Inactive']] },
 ]
 
 export function createAccount(moduleId, roles, designations, role = roles[0]) {
   formDialog({
-    title: 'Create Account', submitLabel: 'Create Account', values: { role },
+    title: 'Create Account', submitLabel: 'Create Account', values: { role, isActive: true },
     fields: [...accountFields(roles, designations), ...pwFields],
     onSubmit: async (v) => { await api.post(`/team/${moduleId}`, v); saved(`Account created for ${v.name}`) },
   })
 }
 export function editAccount(moduleId, u, roles, designations) {
   formDialog({
-    title: `Edit account: ${u.name}`, values: { name: u.name, email: u.email, employeeId: u.employeeId, phone: u.phone, designation: u.designation, role: u.role },
+    title: `Edit account: ${u.name}`, submitLabel: 'Save Changes', values: { isActive: u.isActive, name: u.name, email: u.email, employeeId: u.employeeId, phone: u.phone, designation: u.designation, role: u.role },
     fields: accountFields(roles, designations && [...new Set([u.designation, ...designations].filter(Boolean))]), message: 'A new name is also updated on this person\'s existing records.',
     onSubmit: async (v) => { await api.patch(`/team/${moduleId}/${u._id}`, v); saved('Account updated') },
   })
@@ -45,7 +46,7 @@ export async function toggleAccount(moduleId, u) {
   if (u.isActive && !(await confirmDialog({ title: `Deactivate ${u.name}?`, message: 'They will be signed out and cannot log in until the account is activated again.', confirmLabel: 'Deactivate', danger: true }))) return
   act(() => api.patch(`/team/${moduleId}/${u._id}`, { isActive: !u.isActive }), u.isActive ? 'Account deactivated' : 'Account activated')
 }
-async function removeAccount(moduleId, u) {
+export async function removeAccount(moduleId, u) {
   if (await confirmDialog({ title: `Delete ${u.name}?`, message: 'The login is permanently deleted. Records they worked on are kept. To block access only for now, deactivate the account instead.', confirmLabel: 'Delete', danger: true })) act(() => api.del(`/team/${moduleId}/${u._id}`), 'Account deleted')
 }
 

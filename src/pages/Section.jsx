@@ -10,16 +10,20 @@ import executionLists from '../lists/execution.jsx'
 import executionForms from '../forms/execution.js'
 import DesignNotifications from './DesignNotifications.jsx'
 import DesignTeam from './DesignTeam.jsx'
+import DesignApprovals from './DesignApprovals.jsx'
+import DesignHeadFeedback from './DesignHeadFeedback.jsx'
+import DesignFileManager from './DesignFileManager.jsx'
 import DesignAssignedTasks from './DesignAssignedTasks.jsx'
 import AccountPage from './AccountPage.jsx'
 import ExecutionWorkSchedule from './ExecutionWorkSchedule.jsx'
 import ExecutionProjects from './ExecutionProjects.jsx'
 import ExecutionTeamDashboard from './ExecutionTeamDashboard.jsx'
 import ExecutionSubmitUpdate from './ExecutionSubmitUpdate.jsx'
-import ExecutionMyUpdates from './ExecutionMyUpdates.jsx'
+import ExecutionReports from './ExecutionReports.jsx'
+import ExecutionTeam from './ExecutionTeam.jsx'
 import ExecutionAlerts from './ExecutionAlerts.jsx'
 import { ErmGate, ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
-import { HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
+import { HrmsGate, HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsManagers, HrmsAccess, HrmsAttendanceRequests, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
 import { ProcVendors, ProcFabricators, ProcProjects, ProcPurchaseOrders, ProcMaterialRequests, ProcSalesHandovers, ProcDeliveryChallan, ProcPaymentProgress } from './ProcurementPages.jsx'
 import SalesAppointments from './SalesAppointments.jsx'
 import SalesNotifications from './SalesNotifications.jsx'
@@ -44,15 +48,17 @@ export default function Section() {
   if (moduleId === 'sales' && section === 'approvals') return <SalesApprovals key={key} />
   if (moduleId === 'design' && section === 'notifications') return <DesignNotifications key={key} />
   if (moduleId === 'design' && section === 'team-accounts') return <TeamAccounts key={key} moduleId="design" title="Team Accounts" sub="Create and manage Design Team login credentials." roles={['Design Team', 'Design Head']}
-    designations={['PEB Detailer', 'Structural Engineer', 'Structural Design Engineer', 'Design Engineer', '3D Designer', 'Draughtsman']} onWork={(u) => nav(`/design/design-team?name=${encodeURIComponent(u.name)}`)} />
+    designations={['Design Engineer', 'Structural Design Engineer', 'Structural Engineer']} onWork={(u) => nav(`/design/design-team?name=${encodeURIComponent(u.name)}`)} />
   if (moduleId === 'design' && section === 'design-team') return <DesignTeam key={key} />
+  if (moduleId === 'design' && section === 'pending-approvals') return <DesignApprovals key={key} />
+  if (moduleId === 'design' && section === 'head-feedback') return <DesignHeadFeedback key={key} />
+  if (moduleId === 'design' && section === 'file-manager') return <DesignFileManager key={key} />
   if (moduleId === 'design' && section === 'assigned-tasks') return <DesignAssignedTasks key={key} />
-  if (moduleId === 'execution' && section === 'team-logins') return <TeamAccounts key={key} moduleId="execution" title="Team & Logins" sub="Create and manage login accounts for the execution team" roles={['Execution Team', 'Execution Head']}
-    designations={['FABRICATION ENGINEER', 'TECHNO COMMERCIAL MANAGER', 'SENIOR SITE ENGINEER']} />
+  if (moduleId === 'execution' && section === 'team-logins') return <ExecutionTeam key={key} />
   if (moduleId === 'execution' && section === 'projects') return <ExecutionProjects key={key} />
   if (moduleId === 'execution' && section === 'my-sites') return <ExecutionTeamDashboard key={key} />
   if (moduleId === 'execution' && section === 'submit-update') return <ExecutionSubmitUpdate key={key} />
-  if (moduleId === 'execution' && section === 'my-updates') return <ExecutionMyUpdates key={key} />
+  if (moduleId === 'execution' && (section === 'my-updates' || section === 'daily-reports')) return <ExecutionReports key={key} all={section === 'daily-reports'} />
   if (moduleId === 'execution' && section === 'alerts') return <ExecutionAlerts key={key} />
   if (moduleId === 'execution' && section === 'work-schedule') return <ExecutionWorkSchedule key={key} />
   if (moduleId === 'execution' && section === 'account') return <AccountPage key={key} />
@@ -64,22 +70,25 @@ export default function Section() {
   if (moduleId === 'erm' && section === 'raise-complaint') return <ErmGate key={key}><ErmComplaint /></ErmGate>
   if (moduleId === 'erm' && section === 'manager-access') return <ErmGate key={key}><ErmManagerAccess /></ErmGate>
   if (moduleId === 'erm' && section === 'profile') return <ErmGate key={key}><ErmProfile /></ErmGate>
-  if (moduleId === 'hrms' && section === 'employees') return <HrmsEmployees key={key} />
-  if (moduleId === 'hrms' && section === 'department') return <HrmsDepartment key={key} />
-  if (moduleId === 'hrms' && section === 'designation') return <HrmsDesignation key={key} />
-  if (moduleId === 'hrms' && section === 'allowance') return <HrmsAllowance key={key} />
-  if (moduleId === 'hrms' && section === 'payroll') return <HrmsPayroll key={key} />
-  if (moduleId === 'hrms' && section === 'attendance') return <HrmsAttendance key={key} />
-  if (moduleId === 'hrms' && section === 'leave-permission') return <HrmsLeave key={key} />
-  if (moduleId === 'hrms' && section === 'approvals') return <HrmsApprovals key={key} />
-  if (moduleId === 'hrms' && section === 'assets') return <HrmsAssets key={key} />
-  if (moduleId === 'hrms' && section === 'announcements') return <HrmsAnnouncements key={key} />
-  if (moduleId === 'hrms' && section === 'complaint-register') return <HrmsComplaint key={key} />
-  if (moduleId === 'hrms' && section === 'reports') return <HrmsReports key={key} />
-  if (moduleId === 'hrms' && section === 'settings') return <HrmsSettings key={key} />
-  if (moduleId === 'hrms' && section === 'new-employee') return <HrmsNewEmployee key={key} />
-  if (moduleId === 'hrms' && section === 'live-tracking') return <HrmsLiveTracking key={key} />
-  if (moduleId === 'hrms' && section === 'daily-routes') return <HrmsDailyRoutes key={key} />
+  if (moduleId === 'hrms' && section === 'employees') return <HrmsGate key={key}><HrmsEmployees /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'department') return <HrmsGate key={key}><HrmsDepartment /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'designation') return <HrmsGate key={key}><HrmsDesignation /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'manager') return <HrmsGate key={key}><HrmsManagers /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'access-management') return <HrmsGate key={key}><HrmsAccess /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'attendance-requests') return <HrmsGate key={key}><HrmsAttendanceRequests /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'allowance') return <HrmsGate key={key}><HrmsAllowance /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'payroll') return <HrmsGate key={key}><HrmsPayroll /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'attendance') return <HrmsGate key={key}><HrmsAttendance /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'leave-permission') return <HrmsGate key={key}><HrmsLeave /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'approvals') return <HrmsGate key={key}><HrmsApprovals /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'assets') return <HrmsGate key={key}><HrmsAssets /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'announcements') return <HrmsGate key={key}><HrmsAnnouncements /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'complaint-register') return <HrmsGate key={key}><HrmsComplaint /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'reports') return <HrmsGate key={key}><HrmsReports /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'settings') return <HrmsGate key={key}><HrmsSettings /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'new-employee') return <HrmsGate key={key}><HrmsNewEmployee /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'live-tracking') return <HrmsGate key={key}><HrmsLiveTracking /></HrmsGate>
+  if (moduleId === 'hrms' && section === 'daily-routes') return <HrmsGate key={key}><HrmsDailyRoutes /></HrmsGate>
   if (moduleId === 'procurement' && section === 'vendors') return <ProcVendors key={key} />
   if (moduleId === 'procurement' && section === 'fabricators') return <ProcFabricators key={key} />
   if (moduleId === 'procurement' && section === 'projects') return <ProcProjects key={key} />
