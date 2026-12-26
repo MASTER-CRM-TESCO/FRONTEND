@@ -1,17 +1,23 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { Panel, Table, Avatar, Tag, Feed } from '../lib/ui.jsx'
 import { getDesignRole } from '../lib/role.js'
+import { useApi } from '../live/useLive.js'
+import { ListState } from '../components/ListPage.jsx'
+import { timeAgo, dmyt } from '../lib/format.js'
+import { D_STATUS, tag, isActive, isBack, unassigned, assignDialog, reviewDialog, TaskDrawer } from '../lists/design.jsx'
 import DesignTeamDashboard from './DesignTeamDashboard.jsx'
 
 /* [label, value, sub (colored), note (muted), icon, tint] */
-const CARDS = [
-  ['New Design Requests', '2', 'Awaiting triage', 'From sales team', 'inbox', '#6366f1'],
-  ['Pending Assignment', '3', 'Allocating', 'Needs designer', 'userx', '#f59e0b'],
-  ['Active Projects', '8', 'Active drawing', 'In production', 'clock', '#2563eb'],
-  ['Pending Review', '0', 'Needs approval', 'Drawing submittals', 'alert', '#7c3aed'],
-  ['Client Revisions', '3', 'Active cycles', 'Review adjustments', 'doc', '#ef4444'],
-  ['Overdue Tasks', '8', 'Overdue SLA', 'Requires attention', 'xcircle', '#ef4444'],
-  ['Completed This Week', '9', 'This week', 'Ready for site', 'checkcircle', '#16a34a'],
+const cards = (n) => [
+  ['New Design Requests', n.newRequests, 'Awaiting triage', 'From sales team', 'inbox', '#6366f1'],
+  ['Pending Assignment', n.pendingAssign, 'Allocating', 'Needs designer', 'userx', '#f59e0b'],
+  ['Active Projects', n.active, 'Active drawing', 'In production', 'clock', '#2563eb'],
+  ['Pending Review', n.waitingReview, 'Needs approval', 'Drawing submittals', 'alert', '#7c3aed'],
+  ['Client Revisions', n.revision, 'Active cycles', 'Review adjustments', 'doc', '#ef4444'],
+  ['Overdue Tasks', n.overdue, 'Overdue SLA', 'Requires attention', 'xcircle', '#ef4444'],
+  ['Completed This Week', n.completedThisWeek, 'This week', 'Ready for site', 'checkcircle', '#16a34a'],
 ]
 
 function Stat({ d }) {
@@ -27,8 +33,20 @@ function Stat({ d }) {
   )
 }
 
-export default function DesignDashboard() {
-  if (getDesignRole() === 'Design Team') return <DesignTeamDashboard />
+const RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
+const EVENT = [[/assign/i, 'userx'], [/created/i, 'inbox'], [/edit/i, 'doc'], [/approved/i, 'check']]
+
+function HeadDashboard() {
+  const nav = useNavigate()
+  const [openId, setOpen] = useState(null)
+  const figures = useApi('/design/dashboard', (r) => r.requests).data
+  const { data, loading, error, reload } = useApi('/design/requests')
+  const all = data || []
+  const state = <ListState loading={loading} error={error} onRetry={reload} text="No design requests yet." />
+  const review = all.filter((r) => r.status === 'Waiting Review'), waiting = all.filter((r) => unassigned(r) && r.status === 'New')
+  const open = all.filter((r) => isActive(r) || isBack(r) || r.status === 'Waiting Review' || r.status === 'New').sort((a, b) => (RANK[a.priority] ?? 2) - (RANK[b.priority] ?? 2)).slice(0, 6)
+  const events = all.flatMap((r) => (r.history || []).map((h) => ({ ...h, r }))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 8)
+  const shown = all.find((r) => r.id === openId)
   return (
     <>
       <div className="page-head">
@@ -39,33 +57,36 @@ export default function DesignDashboard() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(4,1fr)', marginBottom: 18 }}>
-        {CARDS.map((d, i) => <Stat d={d} key={i} />)}
+        {figures ? cards(figures).map((d) => <Stat d={d} key={d[0]} />) : <div className="panel" style={{ gridColumn: '1 / -1' }}>{state}</div>}
       </div>
 
       <Panel title="Request & Assign Task">
-        <div className="empty" style={{ padding: '34px 0' }}><Icon name="inbox" size={28} /><p>No drawing submittals waiting approval.</p></div>
+        {review.length + waiting.length ? <Table cols={['Request', 'Client', 'Designer', 'Status', 'Action']} rows={[...review, ...waiting].slice(0, 8).map((r) => {
+          const s = tag(D_STATUS, r.status)
+          return [<button key="o" className="link" onClick={() => setOpen(r.id)}>{r.id} · {r.projectName}</button>, r.clientName || '—', r.assignedDesigner, <Tag key="t" text={s.tag} kind={s.k} />,
+            <div key="a" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{r.status === 'Waiting Review'
+              ? <><button className="btn sm" onClick={() => reviewDialog(r, 'Revision')}>Request Changes</button><button className="btn sm ok-btn" onClick={() => reviewDialog(r, 'Approved')}>Approve</button></>
+              : <button className="btn pri sm" onClick={() => assignDialog(r)}>Assign</button>}</div>]
+        })} /> : data ? <div className="empty" style={{ padding: '34px 0' }}><Icon name="inbox" size={28} /><p>No drawing submittals waiting approval.</p></div> : state}
       </Panel>
 
       <div style={{ height: 18 }} />
-      <Panel title="Priority Design Tasks & Submittals" right={<button className="btn">View All Requests</button>}>
-        <Table cols={['Request ID', 'Project / Client', 'Project Type', 'Lead ID', 'Design Type', 'Status']} rows={[
-          ['REQ-2026-010', <Avatar name="Janathul" sub="PEB Factory" />, 'PEB', 'LD-1003', 'Structural', <Tag text="In Progress" kind="blue" />],
-          ['REQ-2026-009', <Avatar name="BSH" sub="Tensile Canopy" />, 'Other', 'LD-001', '3D', <Tag text="Waiting Review" kind="amber" />],
-          ['REQ-2026-008', <Avatar name="Krishnan Moorthy" sub="Warehouse" />, 'PEB', 'LD-002', 'Structural', <Tag text="Assigned" kind="teal" />],
-          ['REQ-2026-007', <Avatar name="BSH" sub="Tensile Canopy" />, 'PEB', 'LD-1001', '2D + 3D', <Tag text="In Progress" kind="blue" />],
-          ['REQ-2026-006', <Avatar name="Krishnan Moorthy" sub="Warehouse" />, 'PEB', 'LD-1002', 'Structural', <Tag text="Completed" kind="green" />],
-        ]} />
+      <Panel title="Priority Design Tasks & Submittals" right={<button className="btn" onClick={() => nav('/design/design-requests')}>View All Requests</button>}>
+        {open.length ? <Table cols={['Request ID', 'Project / Client', 'Project Type', 'Lead ID', 'Design Type', 'Status']} rows={open.map((r) => {
+          const s = tag(D_STATUS, r.status)
+          return [<button key="o" className="link" onClick={() => setOpen(r.id)}>{r.id}</button>, <Avatar key="a" name={r.clientName || r.projectName || r.id} sub={r.projectName} />, r.projectType || '—', r.leadId || '—', r.designType || '—', <Tag key="t" text={s.tag} kind={s.k} />]
+        })} /> : state}
       </Panel>
 
       <div style={{ height: 18 }} />
       <Panel title="Recent Department Activity">
-        <Feed color="#7c3aed" rows={[
-          { icon: 'activity', title: 'Yasar Arafath A updated status REQ-2026-023 → In Progress', sub: '09 Dec 2026, 11:43 am', time: '13d' },
-          { icon: 'userx', title: 'Karthick M assigned REQ-2026-023 → Yasar Arafath A', sub: '09 Dec 2026, 11:40 am', time: '13d' },
-          { icon: 'doc', title: 'Karthick M edited request REQ-2026-022', sub: '30 Nov 2026, 06:50 pm', time: '22d' },
-          { icon: 'inbox', title: 'New request REQ-2026-021 received from Sales team', sub: '28 Nov 2026, 10:12 am', time: '24d' },
-        ]} />
+        {events.length ? <Feed color="#7c3aed" rows={events.map((h) => ({ icon: (EVENT.find(([re]) => re.test(h.title)) || [0, 'activity'])[1], title: `${h.by || 'System'}: ${h.title} · ${h.r.id}`, sub: `${h.desc ? `${h.desc} · ` : ''}${dmyt(h.at)}`, time: timeAgo(h.at) }))} /> : <ListState loading={loading} text="No activity yet." />}
       </Panel>
+      {shown && <TaskDrawer r={shown} head onClose={() => setOpen(null)} />}
     </>
   )
+}
+
+export default function DesignDashboard() {
+  return getDesignRole() === 'Design Team' ? <DesignTeamDashboard /> : <HeadDashboard />
 }

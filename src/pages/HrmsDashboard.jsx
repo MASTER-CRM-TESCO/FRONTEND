@@ -1,7 +1,10 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
-import '../styles/hrms.css'
+import { useApi } from '../live/useLive.js'
+import { ListState } from '../components/ListPage.jsx'
+import { todayISO, monthName } from '../lib/format.js'
+import { CalGrid, MonthSelect, TrackMap, monthNow } from './hrms/kit.jsx'
 
 /* small self-contained donut matching the HRMS pie */
 function Donut({ data, total, centerNum, centerLbl }) {
@@ -22,47 +25,35 @@ function Donut({ data, total, centerNum, centerLbl }) {
   )
 }
 
-const DEPTS = [
-  { name: 'Software Development', color: '#43a047', value: 34, present: 28 },
-  { name: 'Execution', color: '#3b82f6', value: 42, present: 31 },
-  { name: 'Sales', color: '#8b5cf6', value: 26, present: 22 },
-  { name: 'Design', color: '#f59e0b', value: 14, present: 11 },
-  { name: 'Digital Marketing', color: '#14b8a6', value: 8, present: 6 },
-  { name: 'Finance', color: '#ef4444', value: 4, present: 3 },
-]
+const COLORS = ['#43a047', '#3b82f6', '#8b5cf6', '#f59e0b', '#14b8a6', '#ef4444', '#0ea5e9', '#ec4899']
+const PENDING = { leaves: ['leave requests', 'approvals'], allowances: ['allowance claims', 'allowance'], attendance: ['attendance requests', 'approvals?tab=attendance'], complaints: ['open complaints', 'complaint-register'] }
 
 export default function HrmsDashboard() {
   const nav = useNavigate()
   const go = s => nav(`/hrms/${s}`)
+  const [month, setMonth] = useState(monthNow()), [day, setDay] = useState(todayISO())
+  const { data: d, loading, error, reload } = useApi(`/hrms/dashboard?date=${day}`)
+  if (!d) return <div className="hrms-scope"><div className="card"><ListState loading={loading} error={error} onRetry={reload} /></div></div>
 
-  const today = new Date()
-  const y = today.getFullYear(), m = today.getMonth(), todayD = today.getDate()
-  const monthLabel = today.toLocaleString('default', { month: 'long', year: 'numeric' })
-  const grid = useMemo(() => {
-    const first = new Date(y, m, 1).getDay()
-    const dim = new Date(y, m + 1, 0).getDate()
-    const g = []
-    for (let i = 0; i < first; i++) g.push(null)
-    for (let d = 1; d <= dim; d++) g.push(d)
-    return g
-  }, [y, m])
-
+  const c = d.counts, isToday = day === todayISO()
+  const label = new Date(`${day}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const at = (show) => `attendance?date=${day}&show=${show}`
   const STAT = [
-    { label: 'Total Employees', value: '128', trend: '+4', up: true, sub: 'active roster', icon: 'users', color: '#43a047', bg: '#e8f5e9', to: 'employees' },
-    { label: 'Present', value: '101', trend: 'Dec 22', up: true, sub: 'checked in today', icon: 'checkcircle', color: '#16a34a', bg: '#f0fdf4', to: 'attendance' },
-    { label: 'Absent', value: '27', trend: 'Dec 22', up: false, sub: 'not checked in', icon: 'xcircle', color: '#dc2626', bg: '#fef2f2', to: 'attendance' },
-    { label: 'Late', value: '6', trend: 'Dec 22', up: false, sub: 'after cut-off', icon: 'clock', color: '#d97706', bg: '#fffbeb', to: 'attendance' },
-    { label: 'Half Day', value: '2', trend: 'Dec 22', up: false, sub: 'worked < 5 h', icon: 'clock', color: '#7c3aed', bg: '#f5f3ff', to: 'attendance' },
+    { label: 'Total Employees', value: d.totalEmployees, trend: `+${d.joinedThisMonth} this month`, up: true, sub: 'active roster', icon: 'users', color: '#43a047', bg: '#e8f5e9', to: 'employees' },
+    { label: 'Present', value: c.present, trend: label, up: true, sub: d.holiday ? 'holiday' : 'checked in', icon: 'checkcircle', color: '#16a34a', bg: '#f0fdf4', to: at('present') },
+    { label: 'Absent', value: c.absent, trend: label, up: false, sub: 'not checked in', icon: 'xcircle', color: '#dc2626', bg: '#fef2f2', to: at('absent') },
+    { label: 'Late', value: c.late, trend: label, up: false, sub: 'after cut-off', icon: 'clock', color: '#d97706', bg: '#fffbeb', to: at('late') },
+    { label: 'Half Day', value: c.halfDay, trend: label, up: false, sub: 'worked < 6.5 h', icon: 'clock', color: '#7c3aed', bg: '#f5f3ff', to: `attendance?date=${day}` },
   ]
   const CAL = [
-    { lbl: 'Present', num: 101, color: '#16a34a', bg: '#f0fdf4' },
-    { lbl: 'Late', num: 6, color: '#d97706', bg: '#fffbeb' },
-    { lbl: 'Absent', num: 27, color: '#dc2626', bg: '#fef2f2' },
-    { lbl: 'Perm', num: 3, color: '#6b7280', bg: '#f8fafc' },
+    { lbl: 'Present', num: c.present, color: '#16a34a', bg: '#f0fdf4' },
+    { lbl: 'Absent', num: c.absent, color: '#dc2626', bg: '#fef2f2' },
+    { lbl: 'Perm', num: c.permission, color: '#6b7280', bg: '#f8fafc' },
   ]
-  const present = DEPTS.filter(d => d.present > 0)
-  const presentTotal = present.reduce((s, d) => s + d.present, 0)
-  const headTotal = DEPTS.reduce((s, d) => s + d.value, 0)
+  const depts = d.departments.map((x, i) => ({ ...x, color: COLORS[i % COLORS.length] }))
+  const present = depts.filter(x => x.present > 0)
+  const presentTotal = present.reduce((s, x) => s + x.present, 0)
+  const waiting = Object.entries(PENDING).filter(([k]) => d.pending[k] > 0)
   const QA = [
     { label: 'Add Employee', icon: 'plus', color: '#43a047', bg: '#f0fdf4', to: 'new-employee' },
     { label: 'Run Payroll', icon: 'doc', color: '#2563eb', bg: '#eff6ff', to: 'payroll' },
@@ -96,19 +87,12 @@ export default function HrmsDashboard() {
           <div className="card-header">
             <div>
               <div className="card-title">Attendance &amp; Leave</div>
-              <div className="card-subtitle">{monthLabel}</div>
+              <div className="card-subtitle">{monthName(month.month, month.year)}</div>
             </div>
-            <select className="h-select" style={{ height: 34 }}><option>{monthLabel}</option></select>
+            <MonthSelect value={month} onChange={setMonth} count={2} style={{ height: 34 }} aria-label="Month" />
           </div>
-          <div className="mini-calendar">
-            <div className="cal-grid">
-              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d} className="cal-dow">{d}</div>)}
-              {grid.map((d, i) => (
-                <div key={i} className={`cal-day ${!d ? 'empty' : ''} ${d === todayD ? 'today' : ''}`}>{d || ''}</div>
-              ))}
-            </div>
-          </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', margin: '18px 0 2px', textTransform: 'uppercase', letterSpacing: .4 }}>Live · Today</div>
+          <CalGrid month={month} selected={day} onSelect={(x) => x <= todayISO() && setDay(x)} />
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', margin: '18px 0 2px', textTransform: 'uppercase', letterSpacing: .4 }}>{isToday ? 'Live · Today' : label}</div>
           <div className="cal-stats">
             {CAL.map(s => (
               <div className="cal-stat" key={s.lbl} style={{ background: s.bg }}>
@@ -123,13 +107,14 @@ export default function HrmsDashboard() {
           <div className="card-header">
             <div>
               <div className="card-title">Employee Overview</div>
-              <div className="card-subtitle">Present today · all departments</div>
+              <div className="card-subtitle">Present {isToday ? 'today' : `on ${label}`} · all departments</div>
             </div>
-            <span className="card-action" onClick={() => go('attendance')}>View attendance <Icon name="chev" size={13} /></span>
+            <span className="card-action" onClick={() => go(`attendance?date=${day}`)}>View attendance <Icon name="chev" size={13} /></span>
           </div>
           <div className="donut-wrap">
-            <Donut data={present.map(d => ({ color: d.color, value: d.present }))} total={presentTotal} centerNum={presentTotal} centerLbl="Present Today" />
+            <Donut data={present.map(d => ({ color: d.color, value: d.present }))} total={presentTotal || 1} centerNum={presentTotal} centerLbl={isToday ? 'Present Today' : 'Present'} />
             <div className="donut-legend-list">
+              {!present.length && <span className="h-emp-sub">Nobody has checked in{isToday ? ' yet' : ''}.</span>}
               {present.map(d => (
                 <div key={d.name}>
                   <div className="donut-legend-item">
@@ -154,18 +139,7 @@ export default function HrmsDashboard() {
             </div>
             <span className="card-action" onClick={() => go('live-tracking')}>Open map <Icon name="chev" size={13} /></span>
           </div>
-          <div style={{ position: 'relative', height: 230, background: 'linear-gradient(135deg,#eef2f0,#e8f5e9,#eff6ff)' }}>
-            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(#e2e8f0 1px,transparent 1px),linear-gradient(90deg,#e2e8f0 1px,transparent 1px)', backgroundSize: '32px 32px', opacity: .6 }} />
-            {[['28%', '34%', '#43a047'], ['55%', '58%', '#3b82f6'], ['72%', '40%', '#f59e0b'], ['42%', '70%', '#ef4444']].map(([l, t, c], i) => (
-              <span key={i} style={{ position: 'absolute', left: l, top: t }}>
-                <span style={{ display: 'block', width: 16, height: 16, borderRadius: '50%', background: c, border: '3px solid #fff', boxShadow: '0 2px 6px rgba(0,0,0,.25)' }} />
-              </span>
-            ))}
-            <div style={{ position: 'absolute', left: 16, bottom: 16, background: '#fff', borderRadius: 10, padding: '8px 12px', boxShadow: '0 2px 8px rgba(0,0,0,.12)', fontSize: 12, fontWeight: 700, display: 'flex', gap: 14 }}>
-              <span style={{ color: '#16a34a' }}>● 24 active</span>
-              <span style={{ color: '#64748b' }}>● 6 idle</span>
-            </div>
-          </div>
+          <TrackMap points={d.live.points} height={230} labels={false} legend={<><span style={{ color: '#16a34a' }}>● {d.live.active} active</span><span style={{ color: '#64748b' }}>● {d.live.idle} idle</span></>} />
         </div>
 
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -177,15 +151,15 @@ export default function HrmsDashboard() {
             <span className="card-action" onClick={() => go('department')}>Manage <Icon name="chev" size={13} /></span>
           </div>
           <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {DEPTS.map(d => (
-              <div key={d.name}>
+            {depts.map(x => (
+              <div key={x.name}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: d.color }} />{d.name}
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: x.color }} />{x.name}
                   </span>
-                  <span style={{ fontSize: 12.5, fontWeight: 800 }}>{d.value}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 800 }}>{x.count}</span>
                 </div>
-                <div className="dept-bar-bg"><div className="dept-bar-fill" style={{ width: `${(d.value / headTotal * 100).toFixed(1)}%`, background: d.color }} /></div>
+                <div className="dept-bar-bg"><div className="dept-bar-fill" style={{ width: `${(x.count / (d.totalEmployees || 1) * 100).toFixed(1)}%`, background: x.color }} /></div>
               </div>
             ))}
           </div>
@@ -197,7 +171,7 @@ export default function HrmsDashboard() {
         <div className="card-header">
           <div>
             <div className="card-title">Quick Actions</div>
-            <div className="card-subtitle">Jump to the most-used HR tasks</div>
+            <div className="card-subtitle">{waiting.length ? <>Waiting for you: {waiting.map(([k, [l, to]], i) => <span key={k}>{i > 0 && ', '}<button type="button" className="link" onClick={() => go(to)}>{d.pending[k]} {l}</button></span>)}</> : 'Jump to the most-used HR tasks'}</div>
           </div>
         </div>
         <div className="quick-actions-row">

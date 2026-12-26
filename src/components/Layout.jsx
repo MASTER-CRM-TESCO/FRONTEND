@@ -2,29 +2,29 @@ import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom'
 import Icon, { Logo } from '../lib/icons.jsx'
 import { MODULES, ORDER, navIcons, slug } from '../data.js'
-import { logout } from '../lib/auth.js'
+import { logout, useUser, canOpen, initials, roleLabel } from '../lib/auth.js'
 import { Toaster } from '../lib/toast.jsx'
 import { Dropdown } from '../lib/ui.jsx'
-import { SALES_ROLES, SALES_MENUS, getSalesRole, setSalesRole, DESIGN_ROLES, DESIGN_MENUS, getDesignRole, setDesignRole, EXEC_ROLES, EXEC_MENUS, getExecRole, setExecRole } from '../lib/role.js'
+import { DialogHost, closeDialog } from '../lib/dialog.jsx'
+import { useApi, refreshLive } from '../live/useLive.js'
+import { pref } from '../lib/prefs.js'
+import Search from './Search.jsx'
+import Bell from './Bell.jsx'
+import { useLocationPing } from '../lib/location.js'
+import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
 export default function Layout() {
   const nav = useNavigate()
   const { moduleId } = useParams()
   const loc = useLocation()
+  const user = useUser()
   useEffect(() => { document.documentElement.setAttribute('data-theme', 'light') }, [])
   const [sideOpen, setSideOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [salesRole, setRole] = useState(getSalesRole())
-  const [designRole, setDRole] = useState(getDesignRole())
-  const [execRole, setERole] = useState(getExecRole())
+  const [, setRoleTick] = useState(0) // re-render after a role switch
+  const salesRole = getSalesRole(), designRole = getDesignRole(), execRole = getExecRole()
   const mod = moduleId && MODULES[moduleId]
-  const navItems = (moduleId === 'sales')
-    ? mod.nav.filter(n => SALES_MENUS[salesRole].includes(n))
-    : (moduleId === 'design')
-      ? mod.nav.filter(n => DESIGN_MENUS[designRole].includes(n))
-      : (moduleId === 'execution')
-        ? mod.nav.filter(n => EXEC_MENUS[execRole].includes(n))
-        : (mod ? mod.nav : [])
+  const navItems = mod ? navFor(moduleId, mod.nav) : []
 
   function doLogout() { logout(); nav('/login', { replace: true }) }
 
@@ -35,7 +35,28 @@ export default function Layout() {
     else { r.style.setProperty('--acc', '#4f46e5'); r.style.setProperty('--acc-soft', '#ecebfb') }
   }, [mod])
 
-  useEffect(() => { setSideOpen(false) }, [loc.pathname])
+  useEffect(() => { setSideOpen(false); closeDialog() }, [loc.pathname])
+
+  useLocationPing()
+
+  // The person's own settings: denser tables, fresh figures every 5 minutes, sign-out when idle.
+  const compact = pref('compactTables'), auto = pref('autoRefresh'), idle = pref('idleLogout')
+  useEffect(() => { document.documentElement.classList.toggle('compact', compact) }, [compact])
+  useEffect(() => {
+    if (!auto) return undefined
+    const t = setInterval(() => { if (!document.hidden) refreshLive() }, 5 * 60000)
+    return () => clearInterval(t)
+  }, [auto])
+  useEffect(() => {
+    if (!idle) return undefined
+    let last = Date.now()
+    const seen = () => { last = Date.now() }
+    const events = ['pointerdown', 'pointermove', 'keydown', 'wheel']
+    events.forEach((e) => window.addEventListener(e, seen, { passive: true }))
+    const t = setInterval(() => { if (Date.now() - last > 30 * 60000) doLogout() }, 30000)
+    return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, seen)) }
+  }, [idle])
+  const stats = useApi('/overview').data?.modules[moduleId]
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
@@ -46,14 +67,14 @@ export default function Layout() {
         <button className={'ritem' + (!moduleId ? ' on' : '')} onClick={() => nav('/')}>
           <Icon name="home" size={22} /><span>Home</span>
         </button>
-        {ORDER.map(id => (
+        {ORDER.filter(id => canOpen(id, user)).map(id => (
           <button key={id} className={'ritem' + (moduleId === id ? ' on' : '')} onClick={() => nav('/' + id)}>
             <Icon name={MODULES[id].icon} size={22} /><span>{MODULES[id].short}</span>
           </button>
         ))}
         <div className="rail-sp" />
         <button className={'ritem' + (loc.pathname === '/settings' ? ' on' : '')} onClick={() => nav('/settings')}><Icon name="gear" size={22} /><span>Settings</span></button>
-        <div className="av" title="Vimal R">VR</div>
+        <div className="av" title={user.name}>{initials(user)}</div>
       </nav>
 
       {mod && (
@@ -62,26 +83,26 @@ export default function Layout() {
             <div className="side-head">
               <span className="side-badge"><Icon name={mod.icon} size={13} /> Module</span>
               <div className="side-name">{mod.name}</div>
-              <div className="side-sub">{mod.stats.map(s => s[0] + ' ' + s[1].toLowerCase()).join(' · ')}</div>
+              <div className="side-sub">{stats ? stats.map(s => s[0] + ' ' + s[1].toLowerCase()).join(' · ') : ' '}</div>
               {moduleId === 'sales' && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
-                  <Dropdown className="role-sel" options={SALES_ROLES} value={salesRole}
-                    onChange={r => { setSalesRole(r); setRole(r); nav('/sales') }} />
+                  <Dropdown className="role-sel" options={heldSalesRoles()} value={salesRole}
+                    onChange={r => { setSalesRole(r); setRoleTick(t => t + 1); nav('/sales') }} />
                 </div>
               )}
               {moduleId === 'design' && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
-                  <Dropdown className="role-sel" options={DESIGN_ROLES} value={designRole}
-                    onChange={r => { setDesignRole(r); setDRole(r); nav('/design') }} />
+                  <Dropdown className="role-sel" options={heldDesignRoles()} value={designRole}
+                    onChange={r => { setDesignRole(r); setRoleTick(t => t + 1); nav('/design') }} />
                 </div>
               )}
               {moduleId === 'execution' && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
-                  <Dropdown className="role-sel" options={EXEC_ROLES} value={execRole}
-                    onChange={r => { setExecRole(r); setERole(r); nav('/execution') }} />
+                  <Dropdown className="role-sel" options={heldExecRoles()} value={execRole}
+                    onChange={r => { setExecRole(r); setRoleTick(t => t + 1); nav('/execution') }} />
                 </div>
               )}
             </div>
@@ -111,19 +132,16 @@ export default function Layout() {
           </button>
           <Breadcrumb moduleId={moduleId} mod={mod} />
           <div className="top-sp" />
-          <div className="search">
-            <Icon name="search" size={17} />
-            <input placeholder="Search across all modules…" />
-          </div>
-          <button className="tbtn" title="Notifications"><Icon name="bell" size={19} /><i className="dot" /></button>
+          <Search />
+          <Bell />
           <div className="prof" onClick={() => setMenuOpen(o => !o)}>
-            <span className="av">VR</span>
-            <span className="pmeta"><span className="pn">Vimal R</span><span className="pr">Managing Director</span></span>
+            <span className="av">{initials(user)}</span>
+            <span className="pmeta"><span className="pn">{user.name}</span><span className="pr">{roleLabel(user)}</span></span>
             <Icon name="chev" size={14} color="var(--faint)" />
             {menuOpen && (
               <div className="pmenu" onClick={e => e.stopPropagation()}>
-                <div className="pmenu-head"><span className="av">VR</span><div><div className="pn">Vimal R</div><div className="pr">vimal@tescostructures.com</div></div></div>
-                <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="id" size={16} /> My Profile</button>
+                <div className="pmenu-head"><span className="av">{initials(user)}</span><div><div className="pn">{user.name}</div><div className="pr">{user.email}</div></div></div>
+                <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings?tab=profile') }}><Icon name="id" size={16} /> My Profile</button>
                 <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="gear" size={16} /> Settings</button>
                 <div className="pmenu-sep" />
                 <button className="pmenu-i danger" onClick={doLogout}><Icon name="logout" size={16} /> Log out</button>
@@ -134,6 +152,7 @@ export default function Layout() {
         </header>
         <div className="content"><Outlet /></div>
       </main>
+      <DialogHost />
       <Toaster />
     </div>
   )

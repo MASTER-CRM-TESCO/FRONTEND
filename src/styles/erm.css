@@ -418,6 +418,7 @@
   height: 40px;
 }
 .erm-scope .calendar-cell.empty {
+  padding: 0;
   color: #D3D3D3;
 }
 .erm-scope .date-num {
@@ -1793,6 +1794,8 @@
 }
 .erm-scope .notif-header-row {
   display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 8px;

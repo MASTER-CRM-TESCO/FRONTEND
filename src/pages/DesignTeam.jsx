@@ -1,57 +1,46 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { Tag, avColor } from '../lib/ui.jsx'
-import { toast } from '../lib/toast.jsx'
-import { useLiveRows } from '../live/useLive.js'
-import { designerRows } from '../live/design.js'
+import { useApi } from '../live/useLive.js'
 import { exportCsv } from '../lib/exportCsv.js'
+import { api } from '../lib/api.js'
+import { act, saved } from '../lib/act.js'
+import { confirmDialog, formDialog } from '../lib/dialog.jsx'
+import { dmy } from '../lib/format.js'
+import { ListState } from '../components/ListPage.jsx'
+import { D_STATUS, tag, isActive, isBack, isDone, unassigned, TaskDrawer } from '../lists/design.jsx'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
-const TILES = [
-  ['Pending Assignment', '3', 'Allocating', '#f59e0b', 'userx'],
-  ['Active Projects', '6', 'In production', '#2563eb', 'clock'],
-  ['Pending Review', '0', 'Drawing submittals', '#7c3aed', 'alert'],
-  ['Completed', '9', 'Approved drawings', '#16a34a', 'checkcircle'],
+const tiles = (l) => [
+  ['Pending Assignment', l.filter(unassigned).length, 'Allocating', '#f59e0b', 'userx'],
+  ['Active Projects', l.filter(isActive).length, 'In production', '#2563eb', 'clock'],
+  ['Pending Review', l.filter((r) => r.status === 'Waiting Review').length, 'Drawing submittals', '#7c3aed', 'alert'],
+  ['Completed', l.filter(isDone).length, 'Approved drawings', '#16a34a', 'checkcircle'],
 ]
+// Everyone who can be given work: Design Team logins plus designers added by hand,
+// with their workload counted from the requests.
+function roster(accounts, cards, reqs) {
+  const names = [...new Set([...accounts.map((u) => u.name), ...cards.map((d) => d.name)])]
+  return names.map((name) => {
+    const user = accounts.find((u) => u.name === name), card = cards.find((d) => d.name === name) || {}
+    const mine = reqs.filter((r) => r.assignedDesigner === name), activeRows = mine.filter((r) => !isDone(r)), doneRows = mine.filter(isDone)
+    return {
+      name, card: card.name ? card : null, login: !!user, role: card.role || user?.designation || user?.role || 'Designer', exp: card.exp || '—', avail: activeRows.length ? 'Busy' : 'Available',
+      active: mine.filter(isActive).length, review: mine.filter((r) => r.status === 'Waiting Review').length, revisions: mine.filter(isBack).length, completed: doneRows.length, activeRows, doneRows,
+    }
+  })
+}
+function editDesigner(d) {
+  formDialog({
+    title: `Edit ${d.name}`, values: { role: d.card?.role || d.role, exp: d.card?.exp, availability: d.card?.availability || 'Full-time' },
+    fields: [{ k: 'role', label: 'Role / Title', wide: true }, { k: 'exp', label: 'Experience' }, { k: 'availability', label: 'Availability', type: 'select', options: ['Full-time', 'Part-time', 'Contract'] }],
+    onSubmit: async (v) => { if (d.card) await api.patch(`/design/designers/${encodeURIComponent(d.name)}`, v); else await api.post('/design/designers', { ...v, name: d.name }); saved('Designer updated') },
+  })
+}
 
-const DESIGNERS = [
-  { name: 'Sathya', role: 'PEB Detailer', exp: '1', avail: 'Available', active: 0, review: 0, revisions: 0, completed: 0, activeRows: [], doneRows: [] },
-  { name: 'Karthick M', role: 'Structural Engineer', exp: '6', avail: 'Available', active: 0, review: 0, revisions: 0, completed: 0, activeRows: [], doneRows: [] },
-  {
-    name: 'Parthiban A', role: 'Structural Design Engineer', exp: '4', avail: 'Busy', active: 4, review: 0, revisions: 0, completed: 4,
-    activeRows: [
-      ['REQ-2026-023', 'Comfort Modulars PEB Factory', 'PEB', 'GA + Structural', '11 Dec 2026', ['In Progress', 'blue']],
-      ['REQ-2026-018', 'AVR Warehouse', 'PEB', 'Working Drawings', '02 Jan 2027', ['In Progress', 'blue']],
-      ['REQ-2026-016', 'Hosur Cold Storage', 'Cold Storage', 'Foundation Plan', '28 Dec 2026', ['Assigned', 'teal']],
-      ['REQ-2026-012', 'Zenith Mezzanine', 'PEB', 'Anchor-bolt Layout', '05 Jan 2027', ['Assigned', 'teal']],
-    ],
-    doneRows: [
-      ['REQ-2026-009', 'Tensile Canopy · BSH', 'Other', '18 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-007', 'Tensile Canopy · BSH', 'PEB', '12 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-004', 'Sunrise G+4', 'PEB', '04 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-002', 'Greenfield Shed', 'PEB', '28 Oct 2026', ['Approved', 'green']],
-    ],
-  },
-  {
-    name: 'Yasar Arafath', role: 'Design Engineer', exp: '3', avail: 'Busy', active: 3, review: 0, revisions: 0, completed: 5,
-    activeRows: [
-      ['REQ-2026-021', 'Tensile Canopy · Sidharth', 'Other', '3D Exterior Render', '24 Dec 2026', ['In Progress', 'blue']],
-      ['REQ-2026-020', 'Tensile Canopy · Sidharth', 'Other', '3D Render', '28 Dec 2026', ['In Progress', 'blue']],
-      ['REQ-2026-019', 'Tensile Canopy · Sidharth', 'Other', '2D + 3D', '30 Dec 2026', ['Assigned', 'teal']],
-    ],
-    doneRows: [
-      ['REQ-2026-014', 'Tensile Roofing', 'Other', '20 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-011', 'GI Tuff Shed', 'Other', '16 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-008', 'Warehouse · Krishnan', 'PEB', '14 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-005', 'Comfort Interiors', 'Other', '06 Nov 2026', ['Approved', 'green']],
-      ['REQ-2026-003', 'Zenith Facade', 'Other', '30 Oct 2026', ['Approved', 'green']],
-    ],
-  },
-]
-
-function Profile({ d, onBack }) {
+function Profile({ d, onBack, onOpen }) {
   const c = avColor(d.name)
   const metrics = [['Active Assignments', d.active], ['Completed Assignments', d.completed], ['Pending Review', d.review]]
   return (
@@ -61,7 +50,7 @@ function Profile({ d, onBack }) {
           <button className="btn" onClick={onBack}><Icon name="chev" size={14} style={{ transform: 'rotate(180deg)' }} /> Back to Team</button>
           <div className="page-title" style={{ margin: 0 }}>{d.name} – Profile &amp; Metrics</div>
         </div>
-        <Tag text={d.avail} kind={d.avail === 'Available' ? 'green' : 'amber'} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button className="btn sm" onClick={() => editDesigner(d)}><Icon name="pencil" size={13} /> Edit</button><Tag text={d.avail} kind={d.avail === 'Available' ? 'green' : 'amber'} /></div>
       </div>
 
       <div className="grid g-2-1" style={{ marginBottom: 18 }}>
@@ -88,8 +77,8 @@ function Profile({ d, onBack }) {
         {d.activeRows.length ? (
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr>{['Project ID', 'Project Name', 'Type', 'Drawing Task', 'Due Date', 'Status'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-            <tbody>{d.activeRows.map((r, i) => (
-              <tr key={i}><td style={{ fontWeight: 600 }}>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td>{r[4]}</td><td><Tag text={r[5][0]} kind={r[5][1]} /></td></tr>
+            <tbody>{d.activeRows.map((r) => (
+              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{r.service || r.designType || '—'}</td><td>{dmy(r.dueDate)}</td><td><Tag text={r.status} kind={tag(D_STATUS, r.status).k} /></td></tr>
             ))}</tbody>
           </table></div>
         ) : <div className="empty" style={{ padding: '30px 0' }}><Icon name="inbox" size={26} /><p>No active assignments.</p></div>}
@@ -100,8 +89,8 @@ function Profile({ d, onBack }) {
         {d.doneRows.length ? (
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr>{['Project ID', 'Project Name', 'Type', 'Approved On', 'Status'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-            <tbody>{d.doneRows.map((r, i) => (
-              <tr key={i}><td style={{ fontWeight: 600 }}>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td><Tag text={r[4][0]} kind={r[4][1]} /></td></tr>
+            <tbody>{d.doneRows.map((r) => (
+              <tr key={r.id}><td><button className="link" onClick={() => onOpen(r.id)}>{r.id}</button></td><td>{r.projectName}</td><td>{r.projectType || '—'}</td><td>{dmy(r.approvedDate)}</td><td><Tag text={r.status} kind={tag(D_STATUS, r.status).k} /></td></tr>
             ))}</tbody>
           </table></div>
         ) : <div className="empty" style={{ padding: '30px 0' }}><Icon name="inbox" size={26} /><p>No completed assignments yet.</p></div>}
@@ -112,12 +101,23 @@ function Profile({ d, onBack }) {
 
 export default function DesignTeam() {
   const nav = useNavigate()
-  const [sel, setSel] = useState(null)
+  const [params] = useSearchParams()
+  const [sel, setSel] = useState(params.get('name'))
   const [q, setQ] = useState('')
-  const designers = useLiveRows('/design/designers', designerRows, DESIGNERS)
-  if (sel != null) return <Profile d={designers[sel]} onBack={() => setSel(null)} />
+  const [openId, setOpen] = useState(null)
+  const reqs = useApi('/design/requests').data || []
+  const cards = useApi('/design/designers').data || []
+  const { data, loading, error, reload } = useApi('/team/design')
+  const designers = roster((data || []).filter((u) => u.role === 'Design Team' && u.isActive), cards.filter((c) => c.status !== 'Inactive'), reqs)
+  const open = reqs.find((r) => r.id === openId)
+  const drawer = open && <TaskDrawer r={open} head onClose={() => setOpen(null)} />
+  const picked = designers.find((d) => d.name === sel)
+  if (picked) return <><Profile d={picked} onBack={() => setSel(null)} onOpen={setOpen} />{drawer}</>
 
-  const shown = designers.map((d, i) => ({ d, i })).filter(({ d }) => d.name.toLowerCase().includes(q.trim().toLowerCase()) || d.role.toLowerCase().includes(q.trim().toLowerCase()))
+  const shown = designers.filter((d) => `${d.name} ${d.role}`.toLowerCase().includes(q.trim().toLowerCase()))
+  async function remove(d) {
+    if (await confirmDialog({ title: `Remove ${d.name}?`, message: 'They are taken off the roster. Their finished work is kept.', confirmLabel: 'Remove', danger: true })) act(() => api.del(`/design/designers/${encodeURIComponent(d.name)}`), 'Designer removed')
+  }
 
   return (
     <>
@@ -133,7 +133,7 @@ export default function DesignTeam() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(4,1fr)', marginBottom: 18 }}>
-        {TILES.map(([l, v, sub, c, ic], i) => (
+        {tiles(reqs).map(([l, v, sub, c, ic], i) => (
           <div className="statc" key={i} style={{ background: c + '12', borderColor: c + '24' }}>
             <div className="statc-top"><span className="statc-l">{l}</span><span className="statc-i" style={{ color: c }}><Icon name={ic} size={18} color={c} /></span></div>
             <div className="statc-v">{v}</div>
@@ -150,21 +150,23 @@ export default function DesignTeam() {
           <table className="tbl">
             <thead><tr>{['Designer', 'Role', 'Current Tasks', 'Pending Review', 'Revisions', 'Completed', 'Action'].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
             <tbody>
-              {shown.map(({ d, i }) => (
-                <tr key={i}>
+              {shown.map((d) => (
+                <tr key={d.name}>
                   <td><span className="u"><span className="av-sm" style={{ background: avColor(d.name) }}>{initials(d.name)}</span>{d.name}</span></td>
                   <td>{d.role}</td>
                   <td>{d.active} Active</td>
                   <td>{d.review}</td>
                   <td>{d.revisions}</td>
                   <td>{d.completed}</td>
-                  <td><button className="link" style={{ background: 'none', border: 0 }} onClick={() => setSel(i)}>View</button></td>
+                  <td><button className="link" style={{ background: 'none', border: 0 }} onClick={() => setSel(d.name)}>View</button>{d.card && !d.login && <> · <button className="link" style={{ background: 'none', border: 0 }} onClick={() => remove(d)}>Remove</button></>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {!shown.length && <ListState loading={loading} error={error} onRetry={reload} text={designers.length ? 'No designers match your search.' : 'No designers yet. Add one, or create a Design Team login in Team Accounts.'} />}
         </div>
       </div>
+      {drawer}
     </>
   )
 }

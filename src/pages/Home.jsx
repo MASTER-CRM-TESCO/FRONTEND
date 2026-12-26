@@ -2,33 +2,44 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { MODULES, ORDER } from '../data.js'
 import { StatCards, Panel, Feed } from '../lib/ui.jsx'
+import { useUser, canOpen, firstName } from '../lib/auth.js'
 import { BarChart, Donut, Legend } from '../lib/charts.jsx'
+import { useApi } from '../live/useLive.js'
+import { short, timeAgo } from '../lib/format.js'
+import { ListState } from '../components/ListPage.jsx'
 
 export default function Home() {
   const nav = useNavigate()
+  const user = useUser()
+  const md = user.isSuperAdmin // company-wide figures are for Managing Directors only
+  const { data, error, loading, reload } = useApi('/overview')
+  const c = data?.company
+  const growth = c?.lastMonth ? Math.round(((c.month - c.lastMonth) / c.lastMonth) * 100) : null
+  const activity = c ? ORDER.filter((id) => c.activity[id]).map((id) => ({ label: MODULES[id].short, value: c.activity[id], color: MODULES[id].accent })) : []
   return (
     <>
       <div className="hero">
-        <h1>Welcome back, Vimal 👋</h1>
+        <h1>Welcome back, {firstName(user)} 👋</h1>
         <p>Tesco Master CRM unifies Sales, Design, Execution, HRMS, ERM and Procurement into one enterprise command centre.</p>
-        <div className="hero-stats">
-          <div className="hs"><b>₹48.6 Cr</b><span>Total revenue YTD</span></div>
-          <div className="hs"><b>₹28.6 Cr</b><span>Active pipeline</span></div>
-          <div className="hs"><b>42</b><span>Live sites</span></div>
-          <div className="hs"><b>128</b><span>Employees</span></div>
-        </div>
+        {c && <div className="hero-stats">
+          <div className="hs"><b>{short(c.year)}</b><span>Orders confirmed this year</span></div>
+          <div className="hs"><b>{short(c.pipeline)}</b><span>Active pipeline</span></div>
+          <div className="hs"><b>{c.sites}</b><span>Live sites</span></div>
+          <div className="hs"><b>{c.employees}</b><span>Employees</span></div>
+        </div>}
       </div>
 
-      <StatCards items={[
-        { grad: 'greenbrand', icon: 'wallet', val: '₹6.2 Cr', label: 'Revenue (Dec)', sub: '+18% MoM' },
-        { grad: 'blue', icon: 'trend', val: '₹28.6 Cr', label: 'Sales Pipeline', sub: '23 open deals' },
-        { grad: 'purple', icon: 'build', val: '42', label: 'Active Sites', sub: '8 near handover' },
-        { grad: 'teal', icon: 'users', val: '128', label: 'Employees', sub: '96% present today' },
-      ]} />
+      {md && !c && <div className="panel"><ListState loading={loading} error={error} onRetry={reload} text="" /></div>}
+      {c && <StatCards items={[
+        { grad: 'greenbrand', icon: 'wallet', val: short(c.month), label: `Orders (${c.monthLabel})`, sub: growth == null ? 'No orders last month' : `${growth >= 0 ? '+' : ''}${growth}% MoM` },
+        { grad: 'blue', icon: 'trend', val: short(c.pipeline), label: 'Sales Pipeline', sub: `${c.deals} open deals` },
+        { grad: 'purple', icon: 'build', val: c.sites, label: 'Active Sites', sub: `${c.delayed} delayed` },
+        { grad: 'teal', icon: 'users', val: c.employees, label: 'Employees', sub: `${data.modules.hrms?.[1]?.[0] || '0%'} present today` },
+      ]} />}
 
       <div className="sec-hd"><span className="si"><Icon name="grid" size={15} /></span>Applications</div>
       <div className="apps-grid">
-        {ORDER.map(id => {
+        {ORDER.filter(id => canOpen(id, user)).map(id => {
           const a = MODULES[id]
           return (
             <div className="app-card" key={id} onClick={() => nav('/' + id)}>
@@ -38,36 +49,31 @@ export default function Home() {
               </div>
               <h3>{a.name}</h3>
               <p>{a.desc}</p>
-              <div className="ac-stats">{a.stats.map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
+              <div className="ac-stats">{(data?.modules[id] || a.stats.map((s) => ['…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
               <div className="ac-open" style={{ color: a.accent }}>Open module <Icon name="chev" size={14} color={a.accent} /></div>
             </div>
           )
         })}
       </div>
 
+      {c && <>
       <div className="grid g-2-1" style={{ marginTop: 24 }}>
-        <Panel title="Revenue by month" right={<span className="chip">₹ Cr</span>}>
-          <BarChart data={[{ label: 'Jul', value: 3.1 }, { label: 'Aug', value: 4.2 }, { label: 'Sep', value: 3.8 }, { label: 'Oct', value: 5.1 }, { label: 'Nov', value: 4.6 }, { label: 'Dec', value: 6.2 }]} color="#43b02a" />
+        <Panel title="Confirmed orders by month" right={<span className="chip">₹ Cr</span>}>
+          <BarChart data={c.revenue} color="#43b02a" />
         </Panel>
         <Panel title="Module activity">
-          <div className="donut-wrap">
-            <Donut segs={[{ value: 34, color: '#4f46e5' }, { value: 22, color: '#2563eb' }, { value: 18, color: '#0d9488' }, { value: 14, color: '#ea7317' }]} center={['118', 'Actions']} />
-            <Legend items={[{ label: 'Sales', color: '#4f46e5' }, { label: 'Execution', color: '#2563eb' }, { label: 'HRMS', color: '#0d9488' }, { label: 'Procurement', color: '#ea7317' }]} />
-          </div>
+          {activity.length ? <div className="donut-wrap">
+            <Donut segs={activity} center={[String(activity.reduce((n, x) => n + x.value, 0)), 'Actions']} />
+            <Legend items={activity} />
+          </div> : <ListState text="No activity in the last 30 days." />}
         </Panel>
       </div>
 
       <div className="sec-hd"><span className="si"><Icon name="activity" size={15} /></span>Cross-module activity</div>
       <Panel title="Recent across all modules">
-        <Feed color="#43b02a" rows={[
-          { icon: 'trend', title: 'New deal won — Tensile Roofing', sub: 'Sales · ₹1.1 Cr', time: '1h' },
-          { icon: 'build', title: 'Column casting completed', sub: 'Execution · Ashok Nagar', time: '2h' },
-          { icon: 'check', title: 'G+4 Elevation approved', sub: 'Design · Ravi Kumar', time: '3h' },
-          { icon: 'box', title: 'Material request → Procurement', sub: 'Execution · 40 TMT bars', time: '3h' },
-          { icon: 'users', title: 'Leave approved — Divya Nair', sub: 'HRMS · 2 days', time: '5h' },
-          { icon: 'receipt', title: 'PO-2041 approved — JSW Steel', sub: 'Procurement · ₹42L', time: '1d' },
-        ]} />
+        {c.feed.length ? <Feed color="#43b02a" rows={c.feed.map((f) => ({ icon: MODULES[f.module]?.icon || 'bell', title: f.title, sub: `${MODULES[f.module]?.short || ''} · ${f.sub}`, time: timeAgo(f.at) }))} /> : <ListState text="Nothing has happened yet." />}
       </Panel>
+      </>}
     </>
   )
 }

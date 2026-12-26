@@ -1,12 +1,24 @@
+import { heldRoles } from './auth.js'
+
+// The role a user is working in: their last choice if they hold it, else the first they hold.
+function activeRole(key, moduleId, all, preferred) {
+  const held = heldRoles(moduleId, all)
+  let saved = null
+  try { saved = localStorage.getItem(key) } catch { /* storage off */ }
+  if (held.includes(saved)) return saved
+  return held.includes(preferred) ? preferred : held[0] || preferred
+}
+
 // Sales role-based menu visibility (Coordinator / Manager / Head)
 const K = 'crm-sales-role'
 export const SALES_ROLES = ['Sales Coordinator', 'Sales Manager', 'Sales Head']
 export const SALES_MENUS = {
   'Sales Coordinator': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications', 'Settings'],
   'Sales Manager': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Notifications', 'Settings'],
-  'Sales Head': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Approvals', 'Settings'],
+  'Sales Head': ['Dashboard', 'Lead Management', 'Sales Pipeline', 'Appointments', 'Quotations', 'Order Confirmation', 'Payment Collection', 'Approvals', 'Team & Logins', 'Notifications', 'Settings'],
 }
-export function getSalesRole() { try { return localStorage.getItem(K) || 'Sales Coordinator' } catch { return 'Sales Coordinator' } }
+export const heldSalesRoles = () => heldRoles('sales', SALES_ROLES)
+export function getSalesRole() { return activeRole(K, 'sales', SALES_ROLES, 'Sales Coordinator') }
 export function setSalesRole(r) { try { localStorage.setItem(K, r) } catch {} }
 
 // Design role-based menu visibility (Head / Team)
@@ -16,7 +28,8 @@ export const DESIGN_MENUS = {
   'Design Head': ['Dashboard', 'Design Requests', 'Design Team', 'Pending Approvals', 'Documents', 'Notifications', 'Team Accounts'],
   'Design Team': ['Dashboard', 'Assigned Tasks', 'Head Feedback', 'Notifications'],
 }
-export function getDesignRole() { try { return localStorage.getItem(DK) || 'Design Head' } catch { return 'Design Head' } }
+export const heldDesignRoles = () => heldRoles('design', DESIGN_ROLES)
+export function getDesignRole() { return activeRole(DK, 'design', DESIGN_ROLES, 'Design Head') }
 export function setDesignRole(r) { try { localStorage.setItem(DK, r) } catch {} }
 
 // Execution role-based menu visibility (Head / Team)
@@ -26,8 +39,21 @@ export const EXEC_MENUS = {
   'Execution Head': ['Dashboard', 'Projects', 'Team & Logins', 'Daily Reports', 'Handovers', 'Material Requests', 'Design Requests', 'Work Schedule', 'Account'],
   'Execution Team': ['My Sites', 'Submit Update', 'My Updates', 'Design Requests', 'Alerts'],
 }
-export function getExecRole() { try { return localStorage.getItem(EXK) || 'Execution Head' } catch { return 'Execution Head' } }
+export const heldExecRoles = () => heldRoles('execution', EXEC_ROLES)
+export function getExecRole() { return activeRole(EXK, 'execution', EXEC_ROLES, 'Execution Head') }
 export function setExecRole(r) { try { localStorage.setItem(EXK, r) } catch {} }
+
+// Sidebar entries for the current user in a module.
+export function navFor(moduleId, nav) {
+  const menu = moduleId === 'sales' ? SALES_MENUS[getSalesRole()]
+    : moduleId === 'design' ? DESIGN_MENUS[getDesignRole()]
+      : moduleId === 'execution' ? EXEC_MENUS[getExecRole()] : null
+  if (menu) return nav.filter((n) => menu.includes(n))
+  // Client money and vendor payments belong to the Purchase Admin.
+  if (moduleId === 'procurement' && !heldRoles('procurement', ['Purchase Admin']).length) return nav.filter((n) => n !== 'Payment Progress')
+  if (moduleId === 'erm' && !heldRoles('erm', ['Manager']).length) return nav.filter((n) => n !== 'Manager Access')
+  return nav
+}
 
 // Sales Head "view as" switching
 export const COORDINATORS = ['All Coordinators', 'Indhumathi', 'Megana B']

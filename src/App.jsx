@@ -1,16 +1,38 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation, useParams, Outlet } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import Home from './pages/Home.jsx'
 import ModuleDashboard from './pages/ModuleDashboard.jsx'
 import Section from './pages/Section.jsx'
 import Settings from './pages/Settings.jsx'
 import Login from './pages/Login.jsx'
-import { isAuthed } from './lib/auth.js'
+import { useUser, refreshUser, canOpen, sessionEndedBy } from './lib/auth.js'
+import { navFor } from './lib/role.js'
+import { MODULES, slug } from './data.js'
 
 function Guard({ children }) {
   const loc = useLocation()
-  if (!isAuthed()) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  const user = useUser()
+  useEffect(() => { refreshUser() }, [])
+  if (!user) {
+    // After an explicit logout the next person starts at Home, not on the last page.
+    const state = sessionEndedBy() === 'logout' ? null : { from: loc.pathname }
+    return <Navigate to="/login" replace state={state} />
+  }
   return children
+}
+
+// Opens only modules the user has access to, and only the sidebar sections of their role.
+function ModuleGuard() {
+  const { moduleId, section } = useParams()
+  const user = useUser()
+  const mod = MODULES[moduleId]
+  if (!mod || !canOpen(moduleId, user)) return <Navigate to="/" replace />
+  if (section && !user.isSuperAdmin) {
+    const isSection = (n) => slug(n) === section
+    if (mod.nav.some(isSection) && !navFor(moduleId, mod.nav).some(isSection)) return <Navigate to={'/' + moduleId} replace />
+  }
+  return <Outlet />
 }
 
 export default function App() {
@@ -20,7 +42,7 @@ export default function App() {
       <Route element={<Guard><Layout /></Guard>}>
         <Route path="/" element={<Home />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/:moduleId">
+        <Route path="/:moduleId" element={<ModuleGuard />}>
           <Route index element={<ModuleDashboard />} />
           <Route path=":section" element={<Section />} />
         </Route>

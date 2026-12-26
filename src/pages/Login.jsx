@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
-import { login } from '../lib/auth.js'
-import { setSalesRole, SALES_ROLES } from '../lib/role.js'
+import { login, isAuthed, sessionEndedBy } from '../lib/auth.js'
+import { pref } from '../lib/prefs.js'
+import { MODULES, ORDER } from '../data.js'
+import { SALES_ROLES, DESIGN_ROLES, EXEC_ROLES, setSalesRole, setDesignRole, setExecRole } from '../lib/role.js'
 
 const FEATURES = [
   'Sales & Lead Pipeline', 'Design & Drafting',
@@ -10,22 +12,50 @@ const FEATURES = [
   'HR & Payroll', 'Enterprise Reports (ERM)',
 ]
 
+// Optional: go straight to one role's workspace. Access itself comes from the account.
+const ANY_ROLE = 'My account role'
+const ROLE_HOME = [
+  [SALES_ROLES, '/sales', setSalesRole], [DESIGN_ROLES, '/design', setDesignRole], [EXEC_ROLES, '/execution', setExecRole],
+  [['HR Admin', 'HR Manager'], '/hrms'], [['Employee', 'Manager'], '/erm'], [['Purchase Manager', 'Purchase Admin'], '/procurement'],
+]
+
 export default function Login() {
   const nav = useNavigate()
   const loc = useLocation()
-  const [role, setRole] = useState('Sales Coordinator')
-  const [u, setU] = useState('tescosalescrm@gmail.com')
+  const [role, setRole] = useState(ANY_ROLE)
+  const [u, setU] = useState('')
   const [p, setP] = useState('')
   const [show, setShow] = useState(false)
+  const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
-  const dest = loc.state?.from || '/'
-
-  function submit(e) {
-    e.preventDefault()
-    setBusy(true)
-    setSalesRole(role)
-    setTimeout(() => { login(); nav(dest, { replace: true }) }, 450)
+  const [msg, setMsg] = useState(() => sessionEndedBy() === 'expired' ? 'Your session has ended. Please log in again.' : '')
+  // Where to go after login: the page asked for, else the landing page chosen in Settings.
+  const dest = () => {
+    if (loc.state?.from) return loc.state.from
+    const id = ORDER.find((m) => MODULES[m].name === pref('landing'))
+    return id ? `/${id}` : '/'
   }
+
+  const policy = (what) => setMsg(`The ${what} has not been added to Master CRM yet. Please contact your CRM administrator.`)
+
+  async function submit(e) {
+    e.preventDefault()
+    if (busy) return
+    if (!u.trim() || !p) { setMsg('Enter your email or employee ID and your password.'); return }
+    setMsg('')
+    setBusy(true)
+    const target = ROLE_HOME.find(([roles]) => roles.includes(role))
+    try {
+      await login(u.trim(), p, { remember, role: target ? role : null })
+      if (target?.[2]) target[2](role)
+      nav(target ? target[1] : dest(), { replace: true })
+    } catch (err) {
+      setMsg(err.message || 'Could not log in. Please try again.')
+      setBusy(false)
+    }
+  }
+
+  if (isAuthed() && !busy) return <Navigate to={dest()} replace />
 
   return (
     <div className="nx">
@@ -73,7 +103,7 @@ export default function Login() {
             <label className="auth-l">Role</label>
             <div className="auth-inp nx-role">
               <select value={role} onChange={e => setRole(e.target.value)}>
-                {SALES_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                {[ANY_ROLE, ...ROLE_HOME.flatMap(([roles]) => roles)].map(r => <option key={r} value={r}>{r}</option>)}
               </select>
               <Icon name="shield" size={17} />
             </div>
@@ -88,22 +118,24 @@ export default function Login() {
             </div>
 
             <div className="auth-row">
-              <label className="auth-check"><input type="checkbox" defaultChecked /> Remember Me</label>
-              <span className="link">Forgot Password?</span>
+              <label className="auth-check"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember Me</label>
+              <span className="link" onClick={() => setMsg('Password reset by email is not available. Please contact your CRM administrator.')}>Forgot Password?</span>
             </div>
+
+            {msg && <div className="auth-msg" role="alert">{msg}</div>}
 
             <button className={'btn pri auth-btn' + (busy ? ' is-busy' : '')} type="submit" disabled={busy}>
               {busy ? 'Signing in…' : 'Login to Dashboard'}
             </button>
 
-            <div className="nx-privacy"><span className="link">Privacy Policy</span></div>
+            <div className="nx-privacy"><span className="link" onClick={() => policy('privacy policy')}>Privacy Policy</span></div>
           </form>
         </section>
       </div>
 
       <footer className="nx-foot">
         <span>© 2026 Tesco Master CRM · Tesco Structures LLP. All rights reserved.</span>
-        <nav><span className="link">Privacy Policy</span><span className="link">Terms of Service</span><span className="link">Security</span></nav>
+        <nav><span className="link" onClick={() => policy('privacy policy')}>Privacy Policy</span><span className="link" onClick={() => policy('terms of service')}>Terms of Service</span><span className="link" onClick={() => policy('security statement')}>Security</span></nav>
       </footer>
     </div>
   )

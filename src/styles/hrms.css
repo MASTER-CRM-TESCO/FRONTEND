@@ -71,7 +71,7 @@
 .hrms-scope .cal-dow { font-size: 11px; font-weight: 700; color: var(--h-light); text-align: center; margin-bottom: 4px; }
 .hrms-scope .cal-day { aspect-ratio: 1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 700; color: var(--h-ink); cursor: pointer; transition: all .2s; position: relative; background: #f8fafc; }
-.hrms-scope .cal-day.empty { background: transparent; cursor: default; }
+.hrms-scope .cal-day.empty { background: transparent; cursor: default; padding: 0; }
 .hrms-scope .cal-day.today { background: var(--h-primary); border-radius: 50%; color: #fff; box-shadow: 0 0 0 3px rgba(67,160,71,.25); }
 .hrms-scope .cal-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
 .hrms-scope .cal-stat { display: flex; flex-direction: column; align-items: center; padding: 12px 8px; border-radius: 12px; gap: 2px; }
@@ -199,4 +199,15 @@
   .hrms-scope .h-field.wide { grid-column: span 1; }
   .hrms-scope .h-cols-2, .hrms-scope .h-cols-3 { grid-template-columns: 1fr; }
   .hrms-scope .h-title { font-size: 19px; }
+}
+.hrms-scope .stats-row.n4 { grid-template-columns: repeat(4, 1fr); }
+.hrms-scope .stats-row.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 680px; }
+.hrms-scope .stats-row.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.hrms-scope .h-side { display: grid; grid-template-columns: var(--side, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.hrms-scope .h-side.right { grid-template-columns: minmax(0, 1fr) 340px; }
+.hrms-scope .h-row { cursor: pointer; }
+.hrms-scope .h-bad { color: #dc2626; font-size: 12px; font-weight: 600; }
+@media (max-width: 900px) {
+  .hrms-scope .h-side, .hrms-scope .h-side.right { grid-template-columns: minmax(0, 1fr); }
+  .hrms-scope .stats-row.n4 { grid-template-columns: 1fr 1fr; }
 }

@@ -3,16 +3,35 @@
 const BASE = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api'
 const TKEY = 'mcrm-token'
 
-export const getToken = () => { try { return localStorage.getItem(TKEY) } catch { return null } }
-export const setToken = (t) => { try { t ? localStorage.setItem(TKEY, t) : localStorage.removeItem(TKEY) } catch {} }
+// "Remember Me" keeps the token in localStorage; otherwise it lasts for this tab only.
+export const getToken = () => { try { return localStorage.getItem(TKEY) || sessionStorage.getItem(TKEY) } catch { return null } }
+export const setToken = (t, remember = true) => {
+  try {
+    localStorage.removeItem(TKEY)
+    sessionStorage.removeItem(TKEY)
+    if (t) (remember ? localStorage : sessionStorage).setItem(TKEY, t)
+  } catch { /* storage off */ }
+}
+
+// lib/auth.js registers here to end the session when the backend rejects the token.
+let unauthorized = () => {}
+export const onUnauthorized = (fn) => { unauthorized = fn }
+// These answer 401 for a wrong password, which says nothing about the session.
+const PASSWORD_PATHS = ['/auth/login', '/auth/change-password']
 
 async function req(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   const tok = getToken()
   if (tok) headers.Authorization = `Bearer ${tok}`
-  const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
+  let res
+  try {
+    res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.')
+  }
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.message || `${res.status} ${res.statusText}`)
+  if (res.status === 401 && tok && tok === getToken() && !PASSWORD_PATHS.includes(path)) unauthorized()
+  if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status })
   return json
 }
 
@@ -20,15 +39,7 @@ export const api = {
   base: BASE,
   get: (p) => req(p),
   post: (p, b) => req(p, { method: 'POST', body: b }),
+  put: (p, b) => req(p, { method: 'PUT', body: b }),
   patch: (p, b) => req(p, { method: 'PATCH', body: b }),
   del: (p) => req(p, { method: 'DELETE' }),
 }
-
-export async function login(email, password) {
-  const r = await api.post('/auth/login', { email, password })
-  if (r.token) setToken(r.token)
-  return r
-}
-export async function logout() { try { await api.post('/auth/logout') } catch {} setToken(null) }
-export async function me() { return api.get('/auth/me') }
-export function isLoggedIn() { return !!getToken() }

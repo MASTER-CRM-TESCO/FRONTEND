@@ -1,6 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { api } from '../lib/api.js'
+import { act, saved } from '../lib/act.js'
+import { formDialog, confirmDialog } from '../lib/dialog.jsx'
+import { ListState } from '../components/ListPage.jsx'
+import { useApi } from '../live/useLive.js'
+import { dmy, toISO, todayISO, uniq } from '../lib/format.js'
+import { openFile } from '../lib/files.js'
 
 // Status pill styles — mirror the real Sales Coordinator Appointments page
 const STATUS = {
@@ -9,47 +16,63 @@ const STATUS = {
   Assigned: { bg: '#D1FAE5', color: '#065F46', label: 'ASSIGNED' },
   Completed: { bg: '#DCFCE7', color: '#166534', label: 'COMPLETED' },
   Started: { bg: '#EDE9FE', color: '#5B21B6', label: 'STARTED' },
+  Cancelled: { bg: '#FEE2E2', color: '#991B1B', label: 'CANCELLED' },
+}
+const url = (a, step) => `/sales/appointments/${a._id}${step ? `/${step}` : ''}`
+
+function reschedule(a) {
+  formDialog({
+    title: `Reschedule: ${a.title}`, submitLabel: 'Reschedule', values: { date: toISO(a.date) >= todayISO() ? toISO(a.date) : '', timeStart: a.timeStart, timeEnd: a.timeEnd },
+    fields: [
+      { k: 'date', label: 'New date', type: 'date', required: true, min: todayISO(), minMessage: 'The date cannot be in the past', wide: true },
+      { k: 'timeStart', label: 'Start time', type: 'time', required: true },
+      { k: 'timeEnd', label: 'End time', type: 'time', required: true, check: (t, v) => (t <= v.timeStart ? 'Must be after the start time' : '') },
+      { k: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true },
+    ],
+    onSubmit: async (v) => { await api.post(url(a, 'reschedule'), v); saved(`${a.type} rescheduled to ${dmy(v.date)}`) },
+  })
+}
+function complete(a) {
+  const visit = a.type === 'Site Visit'
+  formDialog({
+    title: `Complete: ${a.title}`, submitLabel: 'Mark Complete', module: 'sales',
+    fields: [
+      { k: 'outcome', label: 'Meeting remarks', type: 'textarea', wide: true },
+      { k: 'measurement', label: 'Measurement (sq ft)', type: 'amount', money: false },
+      { k: 'designRequest', label: 'Design request', type: 'select', options: ['None', '2D Design', '3D Design', '2D & 3D Design'] },
+      { k: 'siteImage', label: 'Site image', type: 'file', accept: 'image/*', required: visit, wide: true },
+    ],
+    onSubmit: async (v) => { await api.post(url(a, 'complete'), v); saved(`${a.type} completed`) },
+  })
+}
+async function cancel(a) {
+  if (await confirmDialog({ title: `Cancel this ${a.type.toLowerCase()}?`, message: `${a.title}, ${dmy(a.date)}. It stays in the list as cancelled.`, confirmLabel: 'Yes, cancel it', danger: true })) act(() => api.post(url(a, 'cancel')), `${a.type} cancelled`)
 }
 
-const APPTS = [
-  { id: 1, date: '23-Dec-2026', start: '11:30 AM', end: '12:30 PM', title: 'Hosur Marriage Hall — Site Visit', lead: 'LD-1771', status: 'Upcoming', manager: 'Thariq', phone: '9003xxxxxx', location: 'Hosur site' },
-  { id: 2, date: '24-Dec-2026', start: '04:00 PM', end: '05:00 PM', title: 'Nikhil Kumar — PEB Discussion', lead: 'LD-1760', status: 'Upcoming', manager: 'Agsal', phone: '7708xxxxxx', location: 'Client office, Bengaluru' },
-  { id: 3, date: '21-Dec-2026', start: '10:00 AM', end: '11:00 AM', title: 'Rasha Karambaya — Measurement', lead: 'LD-1754', status: 'Completed', manager: 'Madhan', phone: '9500xxxxxx', location: 'Salem' },
-  { id: 4, date: '20-Dec-2026', start: '02:30 PM', end: '03:30 PM', title: 'SMI Industries — Tensile Review', lead: 'LD-1775', status: 'Started', manager: 'Saravanan', phone: '9842xxxxxx', location: 'Hosur' },
-]
-
-const MANAGERS = ['All Managers', 'Thariq', 'Madhan', 'Agsal', 'Saravanan']
-
-const TILES = [
-  { label: 'Total Appointments', value: '8', sub: 'All scheduled appointments', icon: 'calcheck', color: '#4F46E5', bg: '#EEF4FF', border: '#C7D2FE' },
-  { label: 'Completed Appointments', value: '1', sub: 'Successfully completed', icon: 'checkcircle', color: '#22C55E', bg: '#ECFDF5', border: '#BBF7D0' },
-]
-
 export default function SalesAppointments() {
-  const [from, setFrom] = useState('2026-11-21')
-  const [to, setTo] = useState('2026-12-21')
-  const [mgr, setMgr] = useState('All Managers')
-  const [appts, setAppts] = useState(APPTS)
-  // Live data from the backend when reachable; otherwise the static sample list.
-  useEffect(() => {
-    let active = true
-    api.get('/sales/appointments')
-      .then((r) => { if (active && r && r.success && r.data.length) setAppts(r.data.map((a, i) => ({ id: a._id || i, date: a.date, start: a.timeStart, end: a.timeEnd, title: a.title, lead: a.leadId, status: a.status, manager: a.manager, phone: a.phone, location: a.location }))) })
-      .catch(() => {})
-    return () => { active = false }
-  }, [])
-
+  const nav = useNavigate()
+  const { data, loading, error, reload } = useApi('/sales/appointments')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [mgr, setMgr] = useState('')
+  const all = data || []
+  const appts = all
+    .filter((a) => (!from || toISO(a.date) >= from) && (!to || toISO(a.date) <= to) && (!mgr || a.manager === mgr))
+    .sort((a, b) => (toISO(b.date) + (b.timeStart || '')).localeCompare(toISO(a.date) + (a.timeStart || '')))
+  const live = appts.filter((a) => a.status !== 'Cancelled')
+  const TILES = [
+    { label: 'Total Appointments', value: live.length, sub: 'All scheduled appointments', icon: 'calcheck', color: '#4F46E5', bg: '#EEF4FF', border: '#C7D2FE' },
+    { label: 'Completed Appointments', value: live.filter((a) => a.status === 'Completed').length, sub: 'Successfully completed', icon: 'checkcircle', color: '#22C55E', bg: '#ECFDF5', border: '#BBF7D0' },
+  ]
   return (
     <div className="sa">
-      {/* Header */}
       <div className="sa-head">
         <h2 className="sa-title">Appointments</h2>
-        <button className="sa-btn-primary"><Icon name="cal" size={16} /> Schedule Appointment</button>
+        <button className="sa-btn-primary" onClick={() => nav('/sales/schedule-appointment')}><Icon name="cal" size={16} /> Schedule Appointment</button>
       </div>
 
-      {/* Stat cards */}
       <div className="sa-tiles">
-        {TILES.map(t => (
+        {TILES.map((t) => (
           <div key={t.label} className="sa-tile" style={{ background: t.bg, borderColor: t.border }}>
             <div className="sa-tile-top"><span className="sa-tile-l">{t.label}</span><Icon name={t.icon} size={18} color={t.color} /></div>
             <div><div className="sa-tile-v">{t.value}</div><span className="sa-tile-s">{t.sub}</span></div>
@@ -57,44 +80,55 @@ export default function SalesAppointments() {
         ))}
       </div>
 
-      {/* Filter row */}
       <div className="sa-filter">
-        <label className="sd-date date-pick"><span className="sd-date-l">From</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={from} max={to} onChange={e => setFrom(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} /></span></label>
-        <label className="sd-date date-pick"><span className="sd-date-l">To</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={to} min={from} onChange={e => setTo(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} /></span></label>
-        <select className="sa-mgr" value={mgr} onChange={e => setMgr(e.target.value)}>
-          {MANAGERS.map(m => <option key={m} value={m}>{m}</option>)}
+        <label className="sd-date date-pick"><span className="sd-date-l">From</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} /></span></label>
+        <label className="sd-date date-pick"><span className="sd-date-l">To</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} /></span></label>
+        <select className="sa-mgr" value={mgr} onChange={(e) => setMgr(e.target.value)}>
+          <option value="">All Managers</option>
+          {uniq(all.map((a) => a.manager)).map((m) => <option key={m}>{m}</option>)}
         </select>
+        {(from || to || mgr) && <button className="btn sm" onClick={() => { setFrom(''); setTo(''); setMgr('') }}><Icon name="x" size={13} /> Clear</button>}
       </div>
 
       <div className="sa-divider" />
 
-      {/* Appointment cards */}
       <div className="sa-list">
-        {appts.map(a => {
+        {!appts.length && <ListState loading={loading} error={error} onRetry={reload} text={all.length ? 'No appointments match these filters.' : 'No appointments yet. Click Schedule Appointment to add one.'} />}
+        {appts.map((a) => {
           const s = STATUS[a.status] || STATUS.Waiting
+          const open = !['Completed', 'Cancelled'].includes(a.status)
+          const last = (a.rescheduleHistory || []).at(-1)
           return (
-            <div key={a.id} className="sa-card">
+            <div key={a._id} className="sa-card">
               <div className="sa-date">
-                <div className="sa-date-d">{a.date}</div>
-                <div className="sa-date-t">{a.start} - {a.end}</div>
+                <div className="sa-date-d">{dmy(a.date)}</div>
+                <div className="sa-date-t">{[a.timeStart, a.timeEnd].filter(Boolean).join(' - ')}</div>
               </div>
               <div className="sa-vdiv" />
               <div className="sa-info">
                 <div className="sa-info-top">
                   <span className="sa-info-title">{a.title}</span>
-                  <span className="sa-lead">{a.lead}</span>
+                  {a.leadId && <span className="sa-lead" style={{ cursor: 'pointer' }} onClick={() => nav(`/sales/lead-management?open=${a.leadId}`)}>{a.leadId}</span>}
                   <span className="sa-status" style={{ background: s.bg, color: s.color }}>{s.label}</span>
+                  <span className="sa-lead">{a.type}</span>
                 </div>
                 <div className="sa-meta">
-                  <span><Icon name="user" size={12} /> {a.manager}</span>
-                  <span><Icon name="phone" size={12} /> {a.phone}</span>
-                  <span><Icon name="pin" size={12} /> {a.location}</span>
+                  <span><Icon name="user" size={12} /> {a.manager || 'Not assigned'}</span>
+                  <span><Icon name="phone" size={12} /> {a.phone || '—'}</span>
+                  <span><Icon name="pin" size={12} /> {a.location || '—'}</span>
+                  {a.siteImage && <span className="link" onClick={() => openFile(a.siteImage)}><Icon name="image" size={12} /> Site image</span>}
                 </div>
+                {last && <div className="sa-meta"><span>Moved from {dmy(last.oldDate)} by {last.by}: {last.reason}</span></div>}
+                {a.outcome && <div className="sa-meta"><span>{a.outcome}</span></div>}
               </div>
-              <div className="sa-acts">
-                <button className="sa-act">Reschedule</button>
-                {a.status !== 'Completed' && <button className="sa-act sa-act-done">Mark Complete</button>}
-              </div>
+              {open && <div className="sa-acts" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 270 }}>
+                {a.status !== 'Started' && <button className="sa-act" onClick={() => act(() => api.post(url(a, 'start')), `${a.type} started`)}>Start</button>}
+                <button className="sa-act sa-act-done" onClick={() => complete(a)}>Mark Complete</button>
+                <button className="sa-act" onClick={() => reschedule(a)}>Reschedule</button>
+                <button className="sa-act" onClick={() => nav(`/sales/schedule-appointment?id=${a._id}`)}>Edit</button>
+                <button className="sa-act" onClick={() => cancel(a)}>Cancel</button>
+              </div>}
+              {a.status === 'Completed' && a.type !== 'Site Visit' && a.leadId && <div className="sa-acts"><button className="sa-act" onClick={() => nav(`/sales/schedule-appointment?type=visit&lead=${a.leadId}`)}>Plan Site Visit</button></div>}
             </div>
           )
         })}

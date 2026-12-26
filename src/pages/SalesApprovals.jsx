@@ -1,60 +1,34 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Icon from '../lib/icons.jsx'
-import { api } from '../lib/api.js'
-import { toast } from '../lib/toast.jsx'
+import { useApi } from '../live/useLive.js'
+import { exportCsv } from '../lib/exportCsv.js'
+import { inr, dmyt, timeAgo } from '../lib/format.js'
+import { openFile } from '../lib/files.js'
+import { decideQuotation } from '../lists/sales.jsx'
+import { ListState } from '../components/ListPage.jsx'
 
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-const inr = (n) => '₹' + Number(String(n).replace(/[^\d.]/g, '') || 0).toLocaleString('en-IN')
-// Map a backend quotation (awaiting approval) to the card shape this page renders.
+// Map a quotation awaiting approval to the card shape this page renders.
 const mapApproval = (q) => ({
-  id: q.id, leadId: q.leadId || '—', type: 'quotation', title: q.description || `Quotation — ${q.client || ''}`,
-  requester: { name: q.manager || '—', avatar: initials(q.manager || '—'), role: 'Sales Manager', team: '' },
-  age: '', dateRaised: q.updatedAt ? new Date(q.updatedAt).toLocaleString('en-IN') : '',
-  amount: inr(q.amount), priority: 'medium', status: String(q.approvalStatus || 'pending').toLowerCase(),
-  current: inr(q.amount), next: inr(q.amount),
+  q, id: q.id, leadId: q.leadId || '—', title: q.description || `Quotation — ${q.client || ''}`,
+  requester: { name: q.manager || q.createdBy || '—', avatar: initials(q.manager || q.createdBy || '—') },
+  age: timeAgo(q.createdAt), dateRaised: dmyt(q.createdAt), amount: inr(q.amount),
+  priority: String(q.priority || 'medium').toLowerCase(), status: String(q.approvalStatus || 'pending').toLowerCase(),
 })
 
-const TYPE_COLOR = { quotation: '#F59E0B', discount: '#4F46E5', payment: '#DC2626', lead: '#22C55E' }
 const PRIORITY = { high: { bg: '#fee2e2', c: '#b91c1c' }, medium: { bg: '#fef3c7', c: '#d97706' }, low: { bg: '#f1f5f9', c: '#475569' } }
-const STATUS = { pending: { bg: '#fef3c7', c: '#d97706' }, approved: { bg: '#dcfce7', c: '#15803d' }, rejected: { bg: '#fee2e2', c: '#b91c1c' } }
-
-const DATA = [
-  { id: 'AP-5012', leadId: 'LD-1771', type: 'quotation', title: 'Quotation — Hosur Marriage Hall', requester: { name: 'Praveenraja P', avatar: 'PR', role: 'Sales Manager', team: 'Team A' }, age: '2h ago', dateRaised: 'Dec 23, 2026, 9:10 AM', amount: '₹18,20,000', priority: 'high', status: 'pending', current: '₹19,40,000', next: '₹18,20,000' },
-  { id: 'AP-5011', leadId: 'LD-1770', type: 'quotation', title: 'Quotation — Architect Siraj', requester: { name: 'Saravanan', avatar: 'SA', role: 'Sales Manager', team: 'Team B' }, age: '5h ago', dateRaised: 'Dec 23, 2026, 6:30 AM', amount: '₹9,50,000', priority: 'medium', status: 'pending', current: '₹10,10,000', next: '₹9,50,000' },
-  { id: 'AP-5008', leadId: 'LD-1763', type: 'discount', title: 'Discount Approval — Jagdesh', requester: { name: 'Agsal A', avatar: 'AA', role: 'Sales Manager', team: 'Team A' }, age: '1d ago', dateRaised: 'Dec 22, 2026, 2:15 PM', amount: '₹4,30,000', priority: 'low', status: 'pending', current: '0%', next: '8%' },
-  { id: 'AP-5004', leadId: 'LD-1760', type: 'quotation', title: 'Quotation — Nikhil Kumar', requester: { name: 'Mohamed Thariq', avatar: 'MT', role: 'Sales Manager', team: 'Team C' }, age: '2d ago', dateRaised: 'Dec 21, 2026, 11:40 AM', amount: '₹12,75,000', priority: 'medium', status: 'approved', current: '₹12,75,000', next: '₹12,75,000' },
-  { id: 'AP-4998', leadId: 'LD-1611', type: 'quotation', title: 'Quotation — Rasha Karambaya', requester: { name: 'Madhan', avatar: 'MA', role: 'Sales Manager', team: 'Team B' }, age: '3d ago', dateRaised: 'Dec 20, 2026, 4:05 PM', amount: '₹6,40,000', priority: 'high', status: 'rejected', current: '₹7,10,000', next: '₹6,40,000' },
-]
-
+const STATUS = { pending: { bg: '#fef3c7', c: '#d97706' }, approved: { bg: '#dcfce7', c: '#15803d' }, rejected: { bg: '#fee2e2', c: '#b91c1c' }, 'changes requested': { bg: '#fef3c7', c: '#b45309' } }
 const TABS = ['All', 'Pending', 'Approved', 'Rejected', 'History']
 
 export default function SalesApprovals() {
   const [tab, setTab] = useState('All')
   const [q, setQ] = useState('')
-  const [sel, setSel] = useState(null)
-  const [rows, setRows] = useState(DATA)
-  const [busy, setBusy] = useState(false)
-
-  // Load real pending approvals from the backend; keep static sample if unreachable / not permitted.
-  useEffect(() => {
-    let active = true
-    api.get('/sales/approvals')
-      .then(r => { if (active && r && r.success && Array.isArray(r.data) && r.data.length) setRows(r.data.map(mapApproval)) })
-      .catch(() => {})
-    return () => { active = false }
-  }, [])
-
-  async function decide(decision) {
-    if (!sel) return
-    setBusy(true)
-    try {
-      await api.post(`/sales/approvals/${encodeURIComponent(sel.id)}`, { decision })
-      setRows(rs => rs.map(r => r.id === sel.id ? { ...r, status: decision.toLowerCase() } : r))
-      toast(decision === 'Approved' ? 'Approved successfully' : 'Request rejected', decision === 'Approved' ? 'success' : 'info')
-      setSel(null)
-    } catch (e) { toast(`Could not ${decision.toLowerCase()}: ${e.message}`, 'error') }
-    finally { setBusy(false) }
-  }
+  const [selId, setSel] = useState(null)
+  const [picked, setPicked] = useState([])
+  const { data, loading, error, reload } = useApi('/sales/approvals')
+  const rows = (data || []).map(mapApproval)
+  const sel = rows.find(r => r.id === selId)
+  const pick = (id) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])
 
   const pendingCount = rows.filter(r => r.status === 'pending').length
   const filtered = rows.filter(r => {
@@ -64,6 +38,12 @@ export default function SalesApprovals() {
     if (tab === 'History') return r.status !== 'pending'
     return true
   }).filter(r => !q || r.title.toLowerCase().includes(q.toLowerCase()) || r.leadId.toLowerCase().includes(q.toLowerCase()))
+
+  const exportRows = () => {
+    const list = picked.length ? filtered.filter(r => picked.includes(r.id)) : filtered
+    exportCsv('quotation-approvals', ['Quotation', 'Lead ID', 'Title', 'Requested by', 'Raised', 'Amount', 'Priority', 'Status'], list.map(r => [r.id, r.leadId, r.title, r.requester.name, r.dateRaised, r.amount, r.priority, r.status]))
+  }
+  const allPicked = filtered.length > 0 && filtered.every(r => picked.includes(r.id))
 
   return (
     <div className="ap">
@@ -81,23 +61,23 @@ export default function SalesApprovals() {
         </div>
         <div className="ap-actions">
           <div className="ap-search"><Icon name="search" size={16} color="#94a3b8" /><input placeholder="Search requests..." value={q} onChange={e => setQ(e.target.value)} /></div>
-          <button className="ap-icon"><Icon name="download" size={18} /></button>
+          <button className="ap-icon" title={picked.length ? `Export ${picked.length} selected` : 'Export'} onClick={exportRows}><Icon name="download" size={18} /></button>
         </div>
       </div>
 
       <div className="ap-tablewrap">
         <table className="ap-table">
           <thead>
-            <tr><th style={{ width: 36 }}><input type="checkbox" readOnly /></th><th>REQUEST DETAILS</th><th>AMOUNT</th><th>PRIORITY</th><th>STATUS</th></tr>
+            <tr><th style={{ width: 36 }}><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={() => setPicked(allPicked ? [] : filtered.map(r => r.id))} /></th><th>REQUEST DETAILS</th><th>AMOUNT</th><th>PRIORITY</th><th>STATUS</th></tr>
           </thead>
           <tbody>
             {filtered.map(r => {
-              const p = PRIORITY[r.priority], s = STATUS[r.status]
+              const p = PRIORITY[r.priority] || PRIORITY.medium, s = STATUS[r.status] || STATUS.pending
               return (
-                <tr key={r.id} className={'ap-row' + (sel?.id === r.id ? ' sel' : '')} onClick={() => setSel(r)}>
-                  <td onClick={e => e.stopPropagation()}><input type="checkbox" readOnly /></td>
+                <tr key={r.id} className={'ap-row' + (sel?.id === r.id ? ' sel' : '')} onClick={() => setSel(r.id)}>
+                  <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.id}`} checked={picked.includes(r.id)} onChange={() => pick(r.id)} /></td>
                   <td>
-                    <div className="ap-reqtitle"><span className="ap-dot" style={{ background: TYPE_COLOR[r.type] }} />{r.title}</div>
+                    <div className="ap-reqtitle"><span className="ap-dot" style={{ background: '#F59E0B' }} />{r.title}</div>
                     <div className="ap-reqmeta"><span className="ap-mono">{r.leadId}</span> • <span className="ap-av">{r.requester.avatar}</span> {r.requester.name} • {r.age}</div>
                   </td>
                   <td className="ap-amt">{r.amount}</td>
@@ -108,6 +88,7 @@ export default function SalesApprovals() {
             })}
           </tbody>
         </table>
+        {!filtered.length && <ListState loading={loading} error={error} onRetry={reload} text={rows.length ? 'No requests match.' : 'No quotations are waiting for approval.'} />}
       </div>
 
       {sel && (
@@ -121,16 +102,18 @@ export default function SalesApprovals() {
               <div className="ap-warn"><Icon name="alert" size={16} /> Approving this will update the quotation and move the lead forward.</div>
             )}
             <div className="ap-sgrid">
-              <div className="ap-sitem"><label>Requested by</label><div className="ap-reqinfo"><span className="ap-av lg">{sel.requester.avatar}</span><div><div className="ap-sval">{sel.requester.name}</div><div className="ap-ssub">{sel.requester.role} • {sel.requester.team}</div></div></div></div>
+              <div className="ap-sitem"><label>Requested by</label><div className="ap-reqinfo"><span className="ap-av lg">{sel.requester.avatar}</span><div><div className="ap-sval">{sel.requester.name}</div></div></div></div>
               <div className="ap-sitem"><label>Date raised</label><div className="ap-sval">{sel.dateRaised}</div></div>
-              <div className="ap-sitem full"><label>Change requested</label><div className="ap-change"><span className="ap-strike">{sel.current}</span> <Icon name="chev" size={14} /> <strong>{sel.next}</strong></div></div>
+              <div className="ap-sitem full"><label>Quotation file</label><div className="ap-sval">{sel.q.file ? <button className="link" onClick={() => openFile(sel.q.file)}>{sel.q.file.name}</button> : sel.q.fileName || 'No file'}</div></div>
+              {sel.q.rejectionReason && <div className="ap-sitem full"><label>Reason</label><div className="ap-sval">{sel.q.rejectionReason}</div></div>}
               <div className="ap-sitem"><label>Amount</label><div className="ap-sval">{sel.amount}</div></div>
-              <div className="ap-sitem"><label>Priority</label><div><span className="ap-chip" style={{ background: PRIORITY[sel.priority].bg, color: PRIORITY[sel.priority].c }}>{sel.priority}</span></div></div>
+              <div className="ap-sitem"><label>Priority</label><div><span className="ap-chip" style={{ background: (PRIORITY[sel.priority] || PRIORITY.medium).bg, color: (PRIORITY[sel.priority] || PRIORITY.medium).c }}>{sel.priority}</span></div></div>
             </div>
             {sel.status === 'pending' && (
               <div className="ap-dacts">
-                <button className="ap-reject" disabled={busy} onClick={() => decide('Rejected')}>Reject</button>
-                <button className="ap-approve" disabled={busy} onClick={() => decide('Approved')}>{busy ? 'Saving…' : 'Approve'}</button>
+                <button className="ap-reject" onClick={() => decideQuotation(sel.q, 'Rejected', () => setSel(null))}>Reject</button>
+                <button className="ap-reject" onClick={() => decideQuotation(sel.q, 'Changes Requested', () => setSel(null))}>Request changes</button>
+                <button className="ap-approve" onClick={() => decideQuotation(sel.q, 'Approved', () => setSel(null))}>Approve</button>
               </div>
             )}
           </div>
