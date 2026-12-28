@@ -23,6 +23,10 @@ const RESCHEDULE = { Pending: { background: '#FEF3C7', color: '#92400E' }, Accep
 const url = (a, step) => `/sales/appointments/${a._id}${step ? `/${step}` : ''}`
 
 const isVisit = (a) => a.type === 'Site Visit'
+const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
+// A manager's Visits tab is everything they go out for: site visits, and meetings the office gave
+// them. The Appointment tab holds the ones they made themselves. The office sorts by type only.
+const inVisits = (a, office) => isVisit(a) || (!office && !same(a.createdBy, a.manager))
 const now = () => new Date().toTimeString().slice(0, 5)
 
 function Moves({ a, n = 4 }) {
@@ -109,7 +113,7 @@ export default function SalesAppointments() {
   const all = data || []
   const office = getSalesRole() !== 'Sales Manager'
   const inView = all.filter((a) => (!from || toISO(a.date) >= from) && (!to || toISO(a.date) <= to) && (!mgr || a.manager === mgr))
-  const appts = inView.filter((a) => isVisit(a) === (tab === 1))
+  const appts = inView.filter((a) => inVisits(a, office) === (tab === 1))
     .sort((a, b) => (toISO(b.date) + (b.timeStart || '')).localeCompare(toISO(a.date) + (a.timeStart || '')))
   const live = inView.filter((a) => a.status !== 'Cancelled')
   const meets = live.filter((a) => !isVisit(a)), visits = live.filter(isVisit), done = (l) => l.filter((a) => a.status === 'Completed')
@@ -143,7 +147,7 @@ export default function SalesAppointments() {
       </div>
 
       <div className="sa-filter">
-        <div className="tabrow" style={{ margin: 0, marginRight: 'auto' }}>{['Appointment', 'Visits'].map((l, i) => { const n = inView.filter((a) => isVisit(a) === (i === 1)).length; return <button key={l} className={'tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{l}{n ? <span className="tab-n">{n}</span> : null}</button> })}</div>
+        <div className="tabrow" style={{ margin: 0, marginRight: 'auto' }}>{['Appointment', 'Visits'].map((l, i) => { const n = inView.filter((a) => inVisits(a, office) === (i === 1)).length; return <button key={l} className={'tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{l}{n ? <span className="tab-n">{n}</span> : null}</button> })}</div>
         <label className="sd-date date-pick"><span className="sd-date-l">From</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} /></span></label>
         <label className="sd-date date-pick"><span className="sd-date-l">To</span><span className="sd-date-v"><Icon name="cal" size={14} /><input type="date" className="sd-date-inp lg" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} /></span></label>
         <select className="sa-mgr" value={mgr} onChange={(e) => setMgr(e.target.value)}>

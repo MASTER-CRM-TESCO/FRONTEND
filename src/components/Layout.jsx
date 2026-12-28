@@ -6,7 +6,7 @@ import { logout, useUser, canOpen, initials, roleLabel } from '../lib/auth.js'
 import { Toaster } from '../lib/toast.jsx'
 import { Dropdown } from '../lib/ui.jsx'
 import { DialogHost, closeDialog, confirmDialog } from '../lib/dialog.jsx'
-import { useApi, refreshLive } from '../live/useLive.js'
+import { useApi, keepFresh } from '../live/useLive.js'
 import { pref } from '../lib/prefs.js'
 import Search from './Search.jsx'
 import Bell from './Bell.jsx'
@@ -50,14 +50,10 @@ export default function Layout() {
 
   useLocationPing()
 
-  // The person's own settings: denser tables, fresh figures every 5 minutes, sign-out when idle.
+  // The person's own settings: denser tables, fresh figures, sign-out when idle.
   const compact = pref('compactTables'), auto = pref('autoRefresh'), idle = pref('idleLogout')
   useEffect(() => { document.documentElement.classList.toggle('compact', compact) }, [compact])
-  useEffect(() => {
-    if (!auto) return undefined
-    const t = setInterval(() => { if (!document.hidden) refreshLive() }, 5 * 60000)
-    return () => clearInterval(t)
-  }, [auto])
+  useEffect(() => (auto ? keepFresh() : undefined), [auto])
   useEffect(() => {
     if (!idle) return undefined
     let last = Date.now()

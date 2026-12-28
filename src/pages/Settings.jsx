@@ -83,7 +83,7 @@ export default function Settings() {
                 <div className="field"><label>Default landing</label><Dropdown className="sel full" options={homes} value={landing} onChange={setLanding} /></div>
               </div>
               <Row l="Compact tables" d="Reduce row height for denser data views." k="compactTables" />
-              <Row l="Auto-refresh dashboards" d="Pull fresh figures from the API every 5 minutes." k="autoRefresh" />
+              <Row l="Auto-refresh dashboards" d="Keep dashboards and lists up to date while a page is open." k="autoRefresh" />
               <div className="form-foot"><button className="btn pri" onClick={saveGeneral} disabled={busy}>Save changes</button></div>
             </div>
           )}

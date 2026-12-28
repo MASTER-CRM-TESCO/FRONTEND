@@ -233,7 +233,7 @@ export function ProcProjects() {
         {rows.map((p) => (
           <tr key={p.id} className="row-click" onClick={() => setOpen(p.id)}>
             <td style={{ fontWeight: 600 }}>{p.name}<div className="sub">{p.id}</div></td><td className="id">{p.code || '—'}</td><td>{p.client || '—'}</td><td className="num">{money(p.budget)}</td>{admin ? <><td className="num">{money(p.poValue)}{p.poCount > 0 && <div className="sub">{p.poCount} PO{p.poCount > 1 ? 's' : ''}</div>}</td><td className="num">{money(p.paid)}</td><td className="num">{money(p.out)}</td></> : <td className="num">{p.poCount}</td>}
-            <td className="sub">{dmy(p.creationDate || p.createdAt)}</td><td onClick={(e) => e.stopPropagation()}><Select value={p.status} onChange={(x) => setStatus(p, x)} label={`Status of ${p.name}`} options={STATUS} /></td><td><Acts items={[['eye', () => setOpen(p.id)], ['pencil', () => setForm({ project: p })], admin && ['trash', () => remove(p)]]} /></td>
+            <td className="sub">{dmy(p.creationDate || p.createdAt)}</td><td onClick={(e) => e.stopPropagation()}><Select value={p.status} onChange={(x) => setStatus(p, x)} label={`Status of ${p.name}`} options={STATUS} /></td><td><Acts items={[['eye', () => setOpen(p.id)], ['pencil', () => setForm({ project: p })], ['trash', () => remove(p)]]} /></td>
           </tr>
         ))}
       </Table>

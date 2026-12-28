@@ -1,7 +1,9 @@
 // The standard table page: tiles, tabs, search, filters, paging, record drawer and export.
 // Each page is described by a config from src/lists/. A config gives:
 //   path, cols, row(rec, i) → cells          what to load and how to show it
-//   tiles(recs), tabs [[label, test]]         figures and tabs worked out from the records
+//   tiles(recs, fvals), tabs [[label, test]]  figures and tabs worked out from the records
+//   figures(fvals)                            path of figures the records don't hold; they are in cfg.figs
+//   remind(recs)                              called with the records when they change, and every minute
 //   filters [{ label, options(recs), match(rec, value) }], 'From', 'To' with dateOf(rec)
 //   lookup                                    second path; its records are in cfg.look
 //     a tile is [label, value, sub, colour, icon, test]; one with a test filters the table when clicked
@@ -13,7 +15,7 @@
 // A cell is text or one of: { av, sub } { two, sub } { tag, k } { bar, c } { links: [[label, fn]] }
 //   { sel, opts, save } { date, save } { file, open } { upload } { acts: [[name, fn]] } { tel }
 //   { stack: [cells] } { note, edit, view } { btn, run }
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { slug } from '../data.js'
@@ -201,6 +203,13 @@ export default function ListPage({ cfg: make }) {
   const [tab, setTab] = useState(0)
   const [fvals, setFvals] = useState({})
   const [tile, setTile] = useState('') // label of the clicked tile
+  cfg.figs = useApi(cfg.figures?.(fvals) || null, (r) => r).data
+  useEffect(() => {
+    if (!cfg.remind) return undefined
+    cfg.remind(recs)
+    const t = setInterval(() => cfg.remind(recs), 60000) // a call falls due while the page is open, too
+    return () => clearInterval(t)
+  }, [recs, cfg])
   const [q, setQ] = useState(params.get('q') || '')
   const [page, setPage] = useState(0)
   // The open record is kept in the address, so a search result or notification can link to it.
@@ -208,7 +217,7 @@ export default function ListPage({ cfg: make }) {
   const sel = openId && recs.find((r) => String(idOf(r)) === openId || String(r._id) === openId)
   const open = (r) => setParams((p) => { r ? p.set('open', idOf(r)) : p.delete('open'); return p }, { replace: true })
 
-  const tiles = cfg.tiles?.(recs)
+  const tiles = cfg.tiles?.(recs, fvals)
   const tileTest = tiles?.find((t) => t[0] === tile)?.[5]
   const rows = useMemo(() => {
     const text = q.trim().toLowerCase()

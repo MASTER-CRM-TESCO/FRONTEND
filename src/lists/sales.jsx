@@ -8,6 +8,7 @@ import { getSalesRole } from '../lib/role.js'
 import { LEAD_STATUS, SOURCES, DESIGN_REQ } from '../forms/sales.js'
 import { useApi } from '../live/useLive.js'
 import { Tag } from '../lib/ui.jsx'
+import { toast } from '../lib/toast.jsx'
 import { sameText as same } from '../components/ListPage.jsx'
 
 const unassigned = (m) => !m || /unassigned/i.test(m)
@@ -33,6 +34,18 @@ export function followUpDialog(lead) {
     },
   })
 }
+
+// A call that has fallen due is announced once per lead while the tab is open.
+const reminded = new Set()
+function remindCalls(leads) {
+  const due = leads.filter((l) => l.status !== 'JUNK' && !theirs(l) && followState(l) === 'overdue' && !reminded.has(l.id))
+  if (!due.length) return
+  due.forEach((l) => reminded.add(l.id))
+  toast(`Follow-up call due: ${due.slice(0, 3).map((l) => l.name || 'Lead').join(', ')}${due.length > 3 ? ` +${due.length - 3} more` : ''}`, 'info')
+}
+// A Sales Manager also sees the leads nobody has yet, but only the office can work on them.
+const isManager = () => getSalesRole() === 'Sales Manager'
+const theirs = (l) => isManager() && unassigned(l.manager)
 
 function notesDialog(l) {
   formDialog({
@@ -119,16 +132,21 @@ const leads = (nav) => {
     })
   })
   const cfg = {
-    title: 'Lead Management', sub: 'All leads across sources, services and owners', path: '/sales/leads', lookup: '/team/sales/names?role=Sales Manager',
-    name: (l) => l.name, newLabel: 'Add New Lead', newTo: '/sales/add-lead', editTo: (l) => `/sales/add-lead?id=${l.id}`, canDelete: () => true,
+    title: 'Lead Management', sub: 'All leads across sources, services and owners', path: '/sales/leads?unassigned=1', remind: remindCalls, figures: (f) => `/sales/dashboard?from=${f.From || ''}&to=${f.To || ''}`, lookup: '/team/sales/names?role=Sales Manager',
+    name: (l) => l.name, newLabel: 'Add New Lead', newTo: '/sales/add-lead', editTo: (l) => (theirs(l) ? null : `/sales/add-lead?id=${l.id}`), canDelete: (l) => !theirs(l),
     empty: 'No leads yet. Click Add New Lead to create one.',
-    hidden: (l, f) => l.status === 'JUNK' && f['STATUS (ALL)'] !== 'JUNK', dateOf: (l) => toISO(l.date || l.createdAt),
-    tiles: (r) => [
+    hidden: (l, f) => ((l.status === 'JUNK' || (isManager() && l.status === 'LOST')) && f['STATUS (ALL)'] !== l.status) || (theirs(l) && f['ASSIGN TO (ALL)'] !== 'Unassigned'), dateOf: (l) => toISO(l.date || l.createdAt),
+    tiles: (r, f) => [
       ['Total Leads', 'All time leads', 'indigo', 'people', (l) => l.status !== 'JUNK'], ['Unassigned', 'Needs a manager', 'amber', 'userx', (l) => unassigned(l.manager)], ['New Leads', 'Freshly received', 'blue', 'sparkles', (l) => l.status === 'NEW LEAD'],
       ['Hot Leads', 'High conversion chance', 'red', 'flame', (l) => l.status === 'HOT'], ['Warm Leads', 'Nurturing in progress', 'amber', 'thermo', (l) => l.status === 'WARM'], ['Cold Leads', 'Need re-engagement', 'cyan', 'snow', (l) => l.status === 'COLD'],
       ['Appt. Fixed', 'Meetings scheduled', 'green', 'calcheck', (l) => l.status === 'APPT FIXED'], ['Quotation Send', 'Awaiting response', 'violet', 'send', (l) => l.status === 'QUOTATION SEND'], ['Order Confirmed', 'Successfully closed', 'green', 'checkcircle', (l) => l.status === 'ORDER CONFIRMED'],
       ['Junk', 'Unqualified leads', 'slate', 'trash', (l) => l.status === 'JUNK'], ['Overdue', 'Follow-up passed', 'red', 'clock', (l) => l.status !== 'JUNK' && followState(l) === 'overdue'],
-    ].map(([label, sub, color, icon, test]) => [label, r.filter(test).length, sub, color, icon, test]),
+    ].map(([label, sub, color, icon, test]) => {
+      const day = (l) => toISO(l.date || l.createdAt), own = (l) => (label === 'Unassigned' || !theirs(l)) && (!f.From || day(l) >= f.From) && (!f.To || day(l) <= f.To)
+      // These three count the meetings, quotations and orders themselves, not the leads in that status.
+      const key = { 'Appt. Fixed': 'apptFixed', 'Quotation Send': 'quotationSend', 'Order Confirmed': 'orderConfirmed' }[label]
+      return [label, key ? cfg.figs?.leads[key] ?? '…' : r.filter((l) => own(l) && test(l)).length, sub, color, icon, (l) => own(l) && test(l)]
+    }),
     filters: [
       'From', 'To', { label: 'STATUS (ALL)', options: () => LEAD_STATUS.map((s) => s[0]), match: (r, v) => r.status === v },
       { label: 'LEAD SOURCE (ALL)', options: (recs) => uniq([...SOURCES, ...recs.map((l) => l.source)]), match: (r, v) => same(r.source, v) }, pick('SERVICES (ALL)', (l) => l.services),
@@ -137,17 +155,18 @@ const leads = (nav) => {
     ],
     cols: ['S.No.', 'Date', 'Lead ID', 'Customer Name', 'Work Type', 'Project Location', 'Services', 'Project Value', 'Phone Number', 'Email', 'City', 'Expected Start', 'Area (sq ft)', 'Lead Source', 'Status', 'Design Req', 'Assign To', 'Follow-up', 'Actions', 'Notes'],
     row: (l, i) => {
-      const f = followState(l)
+      const f = followState(l), look = theirs(l)
+      const own = (o) => { if (look) delete o.save; return o }
       return [
         String(i + 1), dmy(l.date || l.createdAt), l.id, { av: l.name || '—' }, l.workType, l.location, l.services, num(l.projectValue) ? inr(l.projectValue) : '', l.phone ? { tel: l.phone } : '', l.email, l.city, dmy(l.expectedStart, ''), l.area,
-        { sel: l.source || '', opts: SOURCES.map((s) => [s, 'gray']), save: (v) => act(() => api.patch(url('/sales/leads', l.id), { source: v }), 'Lead source updated') },
-        { sel: l.status, opts: LEAD_STATUS, save: (v) => setStatus(l, v) },
-        { sel: DESIGN_REQ.includes(l.designReq) ? l.designReq : '', opts: [['', 'gray'], ...DESIGN_REQ.map((d) => [d, 'violet'])], save: async (v) => { if (await act(() => api.patch(url('/sales/leads', l.id), { designReq: v }), 'Design requirement updated') && v && getSalesRole() === 'Sales Head') designDialog({ ...l, designReq: v }) } },
+        own({ sel: l.source || '', opts: SOURCES.map((s) => [s, 'gray']), save: (v) => act(() => api.patch(url('/sales/leads', l.id), { source: v }), 'Lead source updated') }),
+        own({ sel: l.status, opts: LEAD_STATUS, save: (v) => setStatus(l, v) }),
+        own({ sel: DESIGN_REQ.includes(l.designReq) ? l.designReq : '', opts: [['', 'gray'], ...DESIGN_REQ.map((d) => [d, 'violet'])], save: async (v) => { if (await act(() => api.patch(url('/sales/leads', l.id), { designReq: v }), 'Design requirement updated') && v && getSalesRole() === 'Sales Head') designDialog({ ...l, designReq: v }) } }),
         getSalesRole() === 'Sales Manager' ? (unassigned(l.manager) ? { tag: 'UNASSIGNED', k: 'gray' } : { av: l.manager })
           : { sel: unassigned(l.manager) ? 'Unassigned' : l.manager, opts: [['Unassigned', 'gray'], ...cfg.look.map((u) => [u.name, 'blue'])], save: (v) => act(() => api.patch(url('/sales/leads', l.id), { manager: v }), v === 'Unassigned' ? 'Lead unassigned' : `Assigned to ${v}`) },
-        { stack: [dmyt(l.followUp, ''), f === 'overdue' ? { tag: 'Overdue', k: 'red' } : f === 'completed' && { tag: 'Completed', k: 'green' }, { btn: f === 'completed' ? 'New follow-up' : toISO(l.followUp) ? 'Log call' : 'Schedule', title: 'Enter the remarks of the call', run: () => followUpDialog(l) }] },
-        { acts: [['timeline', () => cfg.open(l)], ['edit', () => nav(cfg.editTo(l))], ['download', () => printLead(l), 'Download'], l.status !== 'JUNK' && ['junk', () => toJunk(l)]] },
-        { note: l.notes, edit: () => notesDialog(l), view: () => viewNotes(l) },
+        { stack: [dmyt(l.followUp, ''), f === 'overdue' ? { tag: 'Overdue', k: 'red' } : f === 'completed' && { tag: 'Completed', k: 'green' }, !look && { btn: f === 'completed' ? 'New follow-up' : toISO(l.followUp) ? 'Log call' : 'Schedule', title: 'Enter the remarks of the call', run: () => followUpDialog(l) }] },
+        { acts: [['timeline', () => cfg.open(l)], !look && ['edit', () => nav(cfg.editTo(l))], ['download', () => printLead(l), 'Download'], !look && l.status !== 'JUNK' && ['junk', () => toJunk(l)]] },
+        look ? l.notes : { note: l.notes, edit: () => notesDialog(l), view: () => viewNotes(l) },
       ]
     },
     panes: (l) => {
@@ -162,11 +181,11 @@ const leads = (nav) => {
         [`Activity Timeline (${l.history?.length || 0})`, <History key="h" title="Activity" items={l.history} empty="No activity recorded yet" />],
       ]
     },
-    actions: (l) => [
+    actions: (l) => (theirs(l) ? [{ label: 'Print / PDF', run: () => printLead(l) }] : [
       { label: 'Follow-up', run: () => followUpDialog(l) }, { label: 'Remarks', run: () => notesDialog(l) }, DESIGN_REQ.includes(l.designReq) && { label: 'Design form', run: () => designDialog(l) },
       { label: 'Appointment', run: () => nav(`/sales/schedule-appointment?lead=${l.id}`) },
       { label: 'Quotation', run: () => nav(`/sales/quotation-form?lead=${l.id}`) }, { label: 'Print / PDF', run: () => printLead(l) },
-    ],
+    ]),
   }
   return cfg
 }
@@ -216,7 +235,7 @@ const quotations = (nav) => {
     title: 'Quotations', sub: 'Prepared and sent quotations', path: '/sales/quotations', name: (q) => q.client,
     newLabel: 'Upload Quotation', newTo: '/sales/quotation-form', editTo: (q) => (locked(q) ? null : `/sales/quotation-form?id=${q.id}`), canDelete: (q) => !locked(q) || getSalesRole() !== 'Sales Manager',
     empty: 'No quotations yet. Click Upload Quotation to add one.',
-    tiles: (r) => [['Requested Quotations', r.length, 'All quotation requests', 'blue', 'doc'], ['Pending Quotations', r.filter((q) => q.approvalStatus === 'Pending').length, 'Awaiting approval', 'amber', 'clock'],
+    tiles: (r) => [['Requested Quotations', r.length, 'All quotation requests', 'blue', 'doc'], ['Pending Quotations', r.filter((q) => (isManager() ? q.approvalStatus !== 'Approved' : q.approvalStatus === 'Pending')).length, 'Awaiting approval', 'amber', 'clock'],
       ['Completed Quotations', r.filter((q) => ['Prepared', 'Sent'].includes(q.quotationStatus)).length, 'Prepared & sent to clients', 'blue', 'send'], ['Approved Quotations', r.filter(locked).length, 'Accepted quotations', 'green', 'thumbup']],
     filters: [{ label: 'Approval Status', options: () => APPROVAL.map((a) => a[0]), match: (r, v) => r.approvalStatus === v }],
     cols: ['Description', 'Amount', 'Lead ID', 'Customer Name', 'Approval Status', 'Quotations Status', 'Upload Quotation', 'Action'],
