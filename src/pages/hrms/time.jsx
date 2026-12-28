@@ -8,7 +8,8 @@ import { formDialog, infoDialog } from '../../lib/dialog.jsx'
 import { useApi } from '../../live/useLive.js'
 import { ListState } from '../../components/ListPage.jsx'
 import { dmy, inr, todayISO, uniq, fmtRange, clock, hhmm, timeAgo, words } from '../../lib/format.js'
-import { HHead, HTable, Pill, Emp, SearchBox, Acts, Btn, StatCard, HCalendar, MonthSelect, TrackMap, matches, nameOf, avColor, initials, monthNow, stateOf, mapLink, useEvery, DAY, Downloads, GroupBars, monthsOnRecord } from './kit.jsx'
+import { HHead, HTable, Pill, Emp, SearchBox, Acts, Btn, StatCard, HCalendar, MonthSelect, matches, nameOf, avColor, initials, monthNow, mapLink, useEvery, DAY, Downloads, GroupBars, monthsOnRecord } from './kit.jsx'
+import TrackMap from './TrackMap.jsx'
 
 const all = (r) => r
 const longDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -274,6 +275,7 @@ function RouteBody({ employeeId, date }) {
   if (!list.length) return <ListState loading={res.loading} error={res.error} onRetry={res.reload} text="No location was shared on this day." />
   return (
     <div className="hrms-scope">
+      <div style={{ borderRadius: 12, overflow: 'hidden' }}><TrackMap route={points} height={300} /></div>
       {list.length > 1 && <a className="hbtn sm" style={{ alignSelf: 'flex-start' }} href={routeLink(points)} target="_blank" rel="noreferrer"><Icon name="route" size={13} /> Open the route in Google Maps</a>}
       <div style={{ position: 'relative', paddingLeft: 24 }}>
         <div style={{ position: 'absolute', left: 7, top: 8, bottom: 8, width: 2, background: 'var(--h-mid)' }} />
@@ -316,7 +318,7 @@ function TravelReport({ who, from, to }) {
 }
 export function HrmsLiveTracking() {
   const res = useApi('/hrms/live-tracking'), staff = useApi('/hrms/employees').data || [], people = res.data?.people || []
-  const [from, setFrom] = useState(todayISO()), [to, setTo] = useState(todayISO()), [who, setWho] = useState(''), [group, setGroup] = useState(''), [at, setAt] = useState(Date.now())
+  const [from, setFrom] = useState(todayISO()), [to, setTo] = useState(todayISO()), [who, setWho] = useState(''), [group, setGroup] = useState(''), [focus, setFocus] = useState(null), [at, setAt] = useState(Date.now())
   const live = from === todayISO() && to === todayISO(), shown = people.filter((p) => (!group || p.group === group) && (!who || p.employeeId === who)), pins = shown.filter((p) => p.lat != null)
   useEvery(30000, useCallback(() => { res.reload(); setAt(Date.now()) }, [res.reload]))
   const n = (g) => people.filter((p) => !g || p.group === g).length, chosen = staff.find((e) => e.employeeId === who)
@@ -335,19 +337,19 @@ export function HrmsLiveTracking() {
         <div className="h-tabs">{GROUPS.map(([g, l]) => <button key={l} className={`h-tab ${group === g ? 'on' : ''}`} onClick={() => setGroup(g)}>{l}<span className="h-tab-n">{n(g)}</span></button>)}</div>
         <div className="h-side right">
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <TrackMap points={pins} office={pins.length ? res.data?.office : null} legend={['active', 'idle', 'offline'].map((s) => <span key={s} style={{ color: stateOf(s)[1] }}>● {people.filter((p) => p.state === s).length} {s}</span>)} />
+            <TrackMap points={pins} office={res.data?.office} focus={focus} note={res.error || (res.loading && !res.data ? 'Loading positions…' : !pins.length ? 'Nobody is sharing a position right now.' : '')} legend={[['active', 'Active', '#4caa17'], ['office', 'In Office', '#3b82f6'], ['offline', 'Offline', '#94a3b8']].map(([g, l, c]) => <span key={g} style={{ color: c }}>● {n(g)} {l}</span>)} />
           </div>
           <div className="h-table-card">
             <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--h-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><div><div className="card-title">Onsite Personnel</div><div className="card-subtitle">Updated: {clock(at)} · refreshes every 30s</div></div><button className="hbtn sm" disabled={res.loading} onClick={() => { res.reload(); setAt(Date.now()) }}><Icon name="refresh" size={13} /> {res.loading ? 'Refreshing…' : 'Force Refresh'}</button></div>
             {!shown.length && <ListState loading={res.loading} error={res.error} onRetry={res.reload} text={people.length ? 'No employees found matching filters.' : 'Nobody has checked in today.'} />}
             {shown.map((p) => (
-              <div key={p.employeeId} style={{ display: 'flex', gap: 11, padding: '13px 16px', borderBottom: '1px solid var(--h-line)' }}>
+              <div key={p.employeeId} title={p.lat != null ? 'Show on the map' : undefined} onClick={() => p.lat != null && setFocus({ id: p.employeeId })} style={{ display: 'flex', gap: 11, padding: '13px 16px', borderBottom: '1px solid var(--h-line)', cursor: p.lat != null ? 'pointer' : 'default' }}>
                 <span className="h-av" style={{ background: avColor(p.name) }}>{initials(p.name)}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span className="h-emp-nm">{p.name}</span><Pill text={GROUP_PILL[p.group][0]} kind={GROUP_PILL[p.group][1]} /></div>
                   <div className="h-emp-sub">{p.role || p.department}{!p.located && ' · Location off'}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, fontSize: 12, color: 'var(--h-mut)' }}><Icon name="pin" size={12} /> {p.lat != null ? <a href={mapLink(p)} target="_blank" rel="noreferrer" className="link">{p.place}</a> : p.place} · {p.at ? timeAgo(p.at) : ''}</div>
-                  <div className="h-emp-sub" style={{ marginTop: 2 }}>Checked in: {clock(p.checkIn)} <button type="button" className="link" style={{ fontSize: 12, marginLeft: 6 }} onClick={() => viewRoute(p.employeeId, p.name, todayISO())}>View route</button></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, fontSize: 12, color: 'var(--h-mut)' }}><Icon name="pin" size={12} /> {p.lat != null ? <a href={mapLink(p)} target="_blank" rel="noreferrer" className="link" onClick={(e) => e.stopPropagation()}>{p.place}</a> : p.place} · {p.at ? timeAgo(p.at) : ''}</div>
+                  <div className="h-emp-sub" style={{ marginTop: 2 }}>Checked in: {clock(p.checkIn)} <button type="button" className="link" style={{ fontSize: 12, marginLeft: 6 }} onClick={(e) => { e.stopPropagation(); viewRoute(p.employeeId, p.name, todayISO()) }}>View route</button></div>
                 </div>
               </div>
             ))}

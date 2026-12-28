@@ -3,6 +3,7 @@ import Icon from './icons.jsx'
 
 export function Dropdown({ label, options, value, onChange, className = 'sel', icon }) {
   const [open, setOpen] = useState(false)
+  const [at, setAt] = useState(null)
   const ref = useRef(null)
   const cur = value ?? label
   useEffect(() => {
@@ -10,13 +11,31 @@ export function Dropdown({ label, options, value, onChange, className = 'sel', i
     document.addEventListener('mousedown', h)
     return () => document.removeEventListener('mousedown', h)
   }, [])
+  // A filter bar scrolls sideways and would cut its list off, so there the list is placed on the
+  // screen itself and follows its button; it closes once the button has scrolled out of sight.
+  const place = () => {
+    const bar = ref.current?.closest('.toolbar, .sd-bar')
+    if (!bar) return setAt(null)
+    const b = ref.current.getBoundingClientRect(), r = bar.getBoundingClientRect()
+    if (b.right < r.left + 20 || b.left > r.right - 20 || b.bottom < 60 || b.bottom > window.innerHeight) return setOpen(false)
+    const below = window.innerHeight - b.bottom - 16, up = below < 160
+    return setAt({ position: 'fixed', left: Math.max(8, Math.min(b.left, window.innerWidth - 268)), minWidth: Math.max(180, b.width), maxWidth: 260,
+      ...(up ? { top: 'auto', bottom: window.innerHeight - b.top + 6 } : { top: b.bottom + 6 }), maxHeight: Math.min(280, up ? b.top - 16 : below) })
+  }
+  useEffect(() => {
+    if (!open) return undefined
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
+  }, [open])
+  const toggle = () => { if (!open) place(); setOpen(!open) }
   return (
     <div className="dd" ref={ref}>
-      <button type="button" className={className} onClick={() => setOpen(o => !o)}>
+      <button type="button" className={className} onClick={toggle}>
         {icon && <Icon name={icon} size={13} />}{cur}<Icon name="chev" size={13} />
       </button>
       {open && (
-        <div className="dd-menu">
+        <div className="dd-menu" style={at || undefined}>
           {options.map(o => (
             <button type="button" key={o} className={'dd-i' + (o === cur ? ' on' : '')}
               onClick={() => { onChange && onChange(o); setOpen(false) }}>

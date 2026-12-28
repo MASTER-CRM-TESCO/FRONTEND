@@ -1,4 +1,4 @@
-import { heldRoles } from './auth.js'
+import { getUser, heldRoles } from './auth.js'
 import { ermSession } from './ermAuth.js'
 
 // The role a user is working in: their last choice if they hold it, else the first they hold.
@@ -49,7 +49,8 @@ export function navFor(moduleId, nav) {
   const menu = moduleId === 'sales' ? SALES_MENUS[getSalesRole()]
     : moduleId === 'design' ? DESIGN_MENUS[getDesignRole()]
       : moduleId === 'execution' ? EXEC_MENUS[getExecRole()] : null
-  if (menu) return nav.filter((n) => menu.includes(n))
+  // Settings are for the Managing Directors.
+  if (menu) return nav.filter((n) => menu.includes(n) && (n !== 'Settings' || getUser()?.isSuperAdmin))
   // Client money and vendor payments belong to the Accounts Manager.
   if (moduleId === 'procurement' && !heldRoles('procurement', ['Accounts Manager']).length) return nav.filter((n) => n !== 'Payment Progress')
   if (moduleId === 'erm' && !ermSession()?.isManager) return nav.filter((n) => n !== 'Manager Access')

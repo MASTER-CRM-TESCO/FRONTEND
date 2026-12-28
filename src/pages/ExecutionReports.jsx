@@ -53,7 +53,7 @@ export default function ExecutionReports({ all }) {
           <button className="btn" disabled={!rows.length} onClick={excel}><Icon name="doc" size={14} /> Excel</button><button className="btn" disabled={!rows.length} onClick={pdf}><Icon name="download" size={14} /> PDF</button>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 18, alignItems: 'flex-end' }}>
+      <div className="filter-row" style={{ gap: 14, marginBottom: 18, alignItems: 'flex-end' }}>
         {[['date', 'Date'], ['from', 'From'], ['to', 'To']].map(([k, l]) => <div className="field" key={k} style={{ minWidth: 150 }}><label>{l}</label><input type="date" value={f[k]} onChange={set(k)} onClick={(e) => e.currentTarget.showPicker?.()} style={inp} /></div>)}
         {all && Select({ k: 'engineer', label: 'Engineer', any: 'All engineers', options: same([...list.map((r) => r.engineerName), f.engineer].filter(Boolean)) })}
         {Select({ k: 'site', label: 'Project / Site', any: 'All sites', options: same(list.map((r) => r.projectName)) })}
@@ -74,7 +74,7 @@ export default function ExecutionReports({ all }) {
                 <tr key={r.id} className="row-click" onClick={() => put({ open: r.id })}>
                   {all && <td><span className="u-txt"><span className="u-nm">{r.engineerName}</span><span className="cell-sub">{time(r)}</span></span></td>}
                   <td><span className="u-txt"><span className="u-nm">{r.projectName}</span>{!all && <span className="cell-sub">{time(r)}</span>}</span></td>
-                  <td>{r.clientName || '—'}</td><td style={{ whiteSpace: 'normal' }}>{workOf(r) || '—'}</td><td style={{ whiteSpace: 'normal' }}>{planOf(r) || '—'}</td>
+                  <td>{r.clientName || '—'}</td><td>{workOf(r) || '—'}</td><td>{planOf(r) || '—'}</td>
                   <td>{r.materialRequired ? <>{r.materialRequired} <Tag text={r.materialStatus} kind={colorOf(MAT_STATUS, r.materialStatus)} /></> : <span className="mut">—</span>}</td>
                   <td><Tag text={r.status} kind={colorOf(X_STATUS, r.status)} /></td>
                   <td>{r.photos?.length ? <span className="tag t-gray" style={{ whiteSpace: 'nowrap' }}><Icon name="image" size={12} /> {r.photos.length}</span> : <span className="mut">—</span>}</td>

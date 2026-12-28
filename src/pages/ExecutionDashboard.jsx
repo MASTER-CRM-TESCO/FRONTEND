@@ -45,7 +45,7 @@ function HeadDashboard() {
 
       <Panel title={`Handovers from Sales — pending review (${handovers.length})`} right={<button className="link" style={link} onClick={() => nav('/execution/handovers')}>Open Handovers ›</button>}>
         {handovers.length ? <Table cols={['Reference', 'Project', 'Client', 'Value', 'From (Sales)', 'Received', 'Action']} rows={handovers.slice(0, 8).map((h) => [
-          <b>{h.ref}</b>, <span className="u-txt"><span className="u-nm" style={{ whiteSpace: 'normal' }}>{h.projectName}</span><span className="cell-sub">{h.location}</span></span>,
+          <b>{h.ref}</b>, <span className="u-txt"><span className="u-nm">{h.projectName}</span><span className="cell-sub">{h.location}</span></span>,
           h.clientName, inr(h.value), h.salespersonName ? <Avatar name={h.salespersonName} /> : '—', dmyt(h.createdAt), <button className="btn pri sm" onClick={() => nav(`/execution/handovers?open=${h.ref}`)}>Review ›</button>,
         ])} /> : none('No handovers are waiting for review.')}
       </Panel>
@@ -53,7 +53,7 @@ function HeadDashboard() {
       <div style={{ height: 18 }} />
       <Panel title={`Today's Site Updates${todays.length ? ` (${todays.length})` : ''}`} right={<button className="link" style={link} onClick={() => nav(`/execution/daily-reports?date=${todayISO()}`)}>Open in Daily Reports ›</button>}>
         {todays.length ? <Table cols={['Engineer', 'Site Name', "Today's Work", 'Material Required', 'Status', 'Action']} rows={todays.map((r) => [
-          <span className="u-txt"><span className="u-nm">{r.engineerName}</span><span className="cell-sub">{dmyt(r.createdAt).split(', ')[1]}</span></span>, <b>{r.projectName}</b>, <span style={{ whiteSpace: 'normal' }}>{workOf(r)}{r.photos?.length > 0 && <span className="tag t-gray" style={{ marginLeft: 6, whiteSpace: 'nowrap' }}><Icon name="image" size={12} /> {r.photos.length}</span>}</span>,
+          <span className="u-txt"><span className="u-nm">{r.engineerName}</span><span className="cell-sub">{dmyt(r.createdAt).split(', ')[1]}</span></span>, <b>{r.projectName}</b>, <span>{workOf(r)}{r.photos?.length > 0 && <span className="tag t-gray" style={{ marginLeft: 6, whiteSpace: 'nowrap' }}><Icon name="image" size={12} /> {r.photos.length}</span>}</span>,
           r.materialRequired ? <>{r.materialRequired} <Tag text={r.materialStatus} kind={colorOf(MAT_STATUS, r.materialStatus)} /></> : '—', <Tag text={r.status} kind={colorOf(X_STATUS, r.status)} />, <button className="btn sm" onClick={() => nav(`/execution/daily-reports?open=${r.id}`)}><Icon name="eye" size={13} /> View Details</button>,
         ])} /> : <div className="empty" style={{ padding: '34px 0' }}><Icon name="pin" size={28} /><p>No updates submitted yet today.<br /><span className="mut" style={{ fontWeight: 400 }}>Updates appear here as engineers submit them from site.</span></p></div>}
       </Panel>

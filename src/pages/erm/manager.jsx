@@ -10,7 +10,8 @@ import { useApi } from '../../live/useLive.js'
 import { dmy, inr, clock, hhmm, timeAgo, fmtRange, words, monthName } from '../../lib/format.js'
 import { firstName } from '../../lib/auth.js'
 import { ermSession } from '../../lib/ermAuth.js'
-import { TrackMap, monthNow, initials, mapLink, useEvery } from '../hrms/kit.jsx'
+import { monthNow, initials, mapLink, useEvery } from '../hrms/kit.jsx'
+import TrackMap from '../hrms/TrackMap.jsx'
 import { Empty, MonthYear, Tag, CardTop, HistHead } from './kit.jsx'
 
 const grid = (w) => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fill,minmax(min(${w}px,100%),1fr))`, gap: 16 })
@@ -104,7 +105,7 @@ function Tracking({ scope }) {
   return (
     <>
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>{Object.entries(STATE).map(([k, l]) => <Tag key={k} s={k} text={`${people.filter((p) => p.state === k).length} ${l}`} />)}<span style={{ marginLeft: 'auto', fontSize: 12, color: '#64748b' }}>Auto-refreshes every 30s</span><button className="btn sm" onClick={() => res.reload()}><Icon name="refresh" size={13} /> Refresh now</button></div>
-      <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}><TrackMap points={pins} office={pins.length ? res.data.office : null} height={380} /></div>
+      <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}><TrackMap points={pins} office={res.data.office} height={380} /></div>
       {missing > 0 && missing < people.length && <p style={{ fontSize: 12.5, color: '#64748b', margin: '0 0 12px' }}>{missing} {missing === 1 ? 'teammate has' : 'teammates have'} no GPS data today (not checked in, or location is off).</p>}
       {!pins.length && <p style={{ fontSize: 12.5, color: '#64748b', margin: '0 0 12px' }}>None of your team members have an active GPS ping today. They will appear here as soon as they check in.</p>}
       <div style={grid(300)}>{people.map((p) => <div className="card" key={p.employeeId} style={{ padding: 16, display: 'flex', flexDirection: 'row', gap: 12 }}><Avatar name={p.name} /><div style={{ flex: 1 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{p.name}</b><Tag s={p.state} text={['Travelling', 'At office'].includes(p.place) ? p.place : STATE[p.state]} /></div><div style={{ fontSize: 12, color: '#64748b' }}>{p.designation || p.employeeId}</div><div style={{ fontSize: 12.5, color: '#64748b' }}>{p.lat != null ? <a className="link" href={mapLink(p)} target="_blank" rel="noreferrer">{p.place}</a> : p.place}{p.at ? ` · ${timeAgo(p.at)}` : ''}</div><div style={{ fontSize: 12.5, color: '#64748b' }}>In {clock(p.checkIn)} · Out {clock(p.checkOut)}</div></div></div>)}</div>

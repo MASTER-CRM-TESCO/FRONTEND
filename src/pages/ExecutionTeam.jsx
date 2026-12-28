@@ -113,7 +113,7 @@ export default function ExecutionTeam() {
         <div><div className="page-title">Team &amp; Logins</div><div className="page-sub">Create login credentials for team members and manage access</div></div>
         <div className="ph-actions"><button className="btn pri" onClick={add}><Icon name="plus" size={15} color="#fff" /> Create Login</button></div>
       </div>
-      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+      <div className="filter-row" style={{ gap: 14, marginBottom: 16 }}>
         <div className="tabrow" style={{ margin: 0 }}>{[['Execution Team', `Execution Team (${count('Execution Team')})`], ['Execution Head', `Execution Heads (${count('Execution Head')})`], ['all', 'All']].map(([k, l]) => <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
         <div className="tb-search"><Icon name="search" size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, login email, employee ID" /></div>
       </div>

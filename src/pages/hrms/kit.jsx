@@ -1,5 +1,5 @@
 // Pieces shared by the HRMS pages.
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import Icon from '../../lib/icons.jsx'
 import '../../styles/hrms.css'
 import { formDialog, confirmDialog } from '../../lib/dialog.jsx'
@@ -142,31 +142,6 @@ export function StatCard({ label, value, sub, icon, color, bg = color + '18', ba
 const STATE = { active: ['Active', '#16a34a'], idle: ['Idle', '#f59e0b'], offline: ['Offline', '#94a3b8'] }
 export const stateOf = (s) => STATE[s] || STATE.offline
 export const mapLink = (p) => `https://www.google.com/maps?q=${p.lat},${p.lng}`
-// People drawn on a plain grid, placed to scale from their coordinates. A pin opens the
-// position in Google Maps.
-export function TrackMap({ points, office, height = 560, labels = true, legend }) {
-  const all = [...points, ...(office ? [{ ...office, office: true }] : [])]
-  const at = useMemo(() => {
-    const lat = all.map((p) => p.lat), lng = all.map((p) => p.lng), span = Math.max(0.01, Math.max(...lat) - Math.min(...lat), Math.max(...lng) - Math.min(...lng))
-    const mid = [(Math.max(...lat) + Math.min(...lat)) / 2, (Math.max(...lng) + Math.min(...lng)) / 2]
-    return (p) => ({ left: `${50 + ((p.lng - mid[1]) / span) * 76}%`, top: `${50 - ((p.lat - mid[0]) / span) * 66}%` })
-  }, [points, office])
-  return (
-    <div style={{ position: 'relative', height, background: 'linear-gradient(135deg,#eef2f0,#e8f5e9,#eff6ff)', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(#dbe2ea 1px,transparent 1px),linear-gradient(90deg,#dbe2ea 1px,transparent 1px)', backgroundSize: '40px 40px', opacity: .7 }} />
-      {all.map((p, i) => (
-        <a key={p.office ? 'office' : p.employeeId || i} href={mapLink(p)} target="_blank" rel="noreferrer" title={`${p.office ? 'Office' : p.name}${p.at ? `, ${clock(p.at)}` : ''}. Open in Google Maps`} style={{ position: 'absolute', ...at(p), transform: 'translate(-50%,-100%)', zIndex: p.office ? 1 : 2, color: 'inherit', textDecoration: 'none' }}>
-          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            {labels && <span style={{ background: '#fff', borderRadius: 8, padding: '3px 8px', fontSize: 11, fontWeight: 700, boxShadow: '0 2px 6px rgba(0,0,0,.15)', whiteSpace: 'nowrap', marginBottom: 3 }}>{p.office ? 'Office' : p.name.split(' ')[0]}</span>}
-            <span style={{ width: 18, height: 18, borderRadius: p.office ? 5 : '50%', background: p.office ? '#1d4ed8' : stateOf(p.state)[1], border: '3px solid #fff', boxShadow: '0 2px 6px rgba(0,0,0,.3)' }} />
-          </span>
-        </a>
-      ))}
-      {!points.length && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--h-mut)', fontWeight: 600, fontSize: 13.5, textAlign: 'center', padding: 20 }}>Nobody is sharing a position right now.</div>}
-      {legend && <div style={{ position: 'absolute', left: 16, bottom: 16, background: '#fff', borderRadius: 10, padding: '10px 14px', boxShadow: '0 2px 8px rgba(0,0,0,.12)', fontSize: 12.5, fontWeight: 700, display: 'flex', gap: 16, zIndex: 3 }}>{legend}</div>}
-    </div>
-  )
-}
 // Reload every `ms` while the page is visible.
 export function useEvery(ms, fn) {
   useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') fn() }, ms); return () => clearInterval(t) }, [ms, fn])

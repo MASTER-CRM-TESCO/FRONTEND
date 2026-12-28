@@ -320,21 +320,10 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .nx-logo-name b{font-weight:800}
 .nx-head{font-family:var(--font-head);font-size:33px;line-height:1.1;font-weight:800;letter-spacing:-.7px;color:#161a3a}
 .nx-lede{font-size:14px;line-height:1.55;color:var(--mut);margin:14px 0 22px;max-width:470px}
-/* preview */
-.nx-preview{border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#141833,#0f1226);box-shadow:0 18px 40px rgba(20,24,51,.28);border:1px solid rgba(255,255,255,.06)}
-.nx-pv-bar{display:flex;align-items:center;gap:7px;padding:11px 15px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.06)}
-.nx-pv-bar span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
-.nx-pv-bar span:nth-child(1){background:#ff6058}.nx-pv-bar span:nth-child(2){background:#ffbd2e}.nx-pv-bar span:nth-child(3){background:#28c840}
-.nx-pv-bar em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:rgba(255,255,255,.55);letter-spacing:.3px}
-.nx-pv-body{padding:15px}
-.nx-pv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-.nx-pv-stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:10px 12px}
-.nx-pv-stat b{display:block;font-family:var(--font-head);font-size:18px;font-weight:800;color:#fff}
-.nx-pv-stat span{font-size:10.5px;color:rgba(255,255,255,.55);font-weight:600}
-.nx-pv-chart{width:100%;height:56px;display:block}
-.nx-pv-bars{display:flex;align-items:flex-end;gap:9px;height:40px;margin-top:8px}
-.nx-pv-bars i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#6d64f0,#4f46e5)}
-.nx-pv-bars i:nth-child(even){background:linear-gradient(180deg,#5ccb3f,#43b02a)}
+/* pictures */
+.nx-art{display:grid;grid-template-columns:400fr 220fr;grid-template-rows:1fr 1fr;gap:8px}
+.nx-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
+.nx-art img:first-child{grid-row:span 2;border-radius:16px}
 /* feature checklist */
 .nx-feats{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:11px 22px;margin-top:22px}
 .nx-feats li{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;color:#30365e}

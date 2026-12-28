@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 import ModuleDashboard from './pages/ModuleDashboard.jsx'
 import Section from './pages/Section.jsx'
 import Settings from './pages/Settings.jsx'
+import AccountPage from './pages/AccountPage.jsx'
 import Login from './pages/Login.jsx'
 import { useUser, refreshUser, canOpen, sessionEndedBy } from './lib/auth.js'
 import { navFor } from './lib/role.js'
@@ -37,13 +38,19 @@ function ModuleGuard() {
   return <Outlet />
 }
 
+// Settings are for the Managing Directors; everyone else has their profile and password.
+function MdOnly({ children }) {
+  return useUser()?.isSuperAdmin ? children : <Navigate to="/account" replace />
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<Guard><Layout /></Guard>}>
         <Route path="/" element={<Home />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings" element={<MdOnly><Settings /></MdOnly>} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="/:moduleId" element={<ModuleGuard />}>
           <Route index element={<ModuleDashboard />} />
           <Route path=":section" element={<Section />} />

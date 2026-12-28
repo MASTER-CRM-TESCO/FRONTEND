@@ -32,7 +32,7 @@ export default function DesignAssignedTasks() {
       <div className="panel">
         <div className="panel-head">
           <div><div className="panel-title">Design Requirements from Head</div><div className="page-sub">All design tasks &amp; parameters assigned by the Design Head</div></div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div className="filter-row" style={{ gap: 10 }}>
             <div className="tb-search" style={{ maxWidth: 240 }}><Icon name="search" size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by project, ID, client…" /></div>
             <span className="fchip">Total Tasks: {shown.length}</span>
           </div>

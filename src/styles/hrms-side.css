@@ -1,0 +1,41 @@
+/* Menu of the HRMS module, with the measures and colours of the original portal's sidebar. */
+.side.hs { width: 260px; background: #fff; border-right: 1px solid #f1f5f9; overflow: hidden auto; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; line-height: normal; transition: width .3s cubic-bezier(.4, 0, .2, 1), transform .25s; }
+.hs-brand { min-height: 80px; padding: 24px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hs-brand img { width: 160px; height: auto; transition: width .3s; }
+.hs-close { display: none; width: 36px; height: 36px; border-radius: 8px; background: rgba(15, 23, 42, .06); align-items: center; justify-content: center; color: #0f172a; flex: none; }
+.hs-nav { padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.hs-support { margin-top: auto; padding-bottom: 120px; }
+.hs-entry { display: flex; flex-direction: column; gap: 4px; }
+.hs-label { font-size: 10px; font-weight: 600; color: #64748b; letter-spacing: 1px; text-transform: uppercase; padding: 12px 12px 6px; margin-top: 8px; }
+.hs-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border-radius: 10px; color: #475569; font-size: 14px; font-weight: 500; text-align: left; white-space: nowrap; transition: all .2s cubic-bezier(.4, 0, .2, 1); }
+.hs-item:hover { background: #f1f5f9; color: #0f172a; }
+.hs-item.active { background: #f1f5f9; color: #43a047; font-weight: 700; box-shadow: inset 3px 0 0 #43a047; }
+.hs-ic { flex: none; color: #43a047; }
+.hs-chev { flex: none; margin-left: auto; color: #43a047; transition: transform .25s; }
+.hs-chev.open { transform: rotate(90deg); }
+.hs-badge { margin-left: auto; min-width: 20px; padding: 2px 7px; border-radius: 999px; background: #fc8181; color: #fff; font-size: 10px; font-weight: 600; text-align: center; }
+.hs-live { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #3d8a12; animation: hs-pulse 2s infinite; }
+@keyframes hs-pulse { 0% { box-shadow: 0 0 0 0 rgba(61, 138, 18, .4); } 70% { box-shadow: 0 0 0 8px rgba(61, 138, 18, 0); } 100% { box-shadow: 0 0 0 0 rgba(61, 138, 18, 0); } }
+.hs-sub { max-height: 0; overflow: hidden; visibility: hidden; padding-left: 44px; transition: max-height .3s, visibility .3s; }
+.hs-sub.open { max-height: 300px; visibility: visible; }
+.hs-subitem { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-radius: 6px; color: #475569; font-size: 13px; text-align: left; transition: all .2s; }
+.hs-subitem::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: #e2e8f0; }
+.hs-subitem:hover { color: #0f172a; }
+.hs-subitem.active { color: #2e7d32; font-weight: 600; }
+.hs-subitem:hover::before, .hs-subitem.active::before { background: #43a047; }
+
+/* The button in the top bar that narrows the menu to its icons. */
+.hs-toggle { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 6px; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #475569; transition: all .2s; }
+.hs-toggle:hover { background: #e8f5e9; border-color: #43a047; color: #2e7d32; }
+
+@media (min-width: 1025px) {
+  .side.hs.mini { width: 78px; }
+  .hs.mini .hs-brand { justify-content: center; padding: 20px 0; }
+  .hs.mini .hs-brand img { width: 32px; }
+  .hs.mini :is(.hs-text, .hs-label, .hs-badge, .hs-chev, .hs-sub) { display: none; }
+  .hs.mini .hs-item { justify-content: center; padding: 12px; }
+}
+@media (max-width: 1024px) {
+  .hs-toggle { display: none; }
+  .hs-close { display: inline-flex; }
+}

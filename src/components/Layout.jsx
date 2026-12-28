@@ -10,6 +10,7 @@ import { useApi, keepFresh } from '../live/useLive.js'
 import { pref } from '../lib/prefs.js'
 import Search from './Search.jsx'
 import Bell from './Bell.jsx'
+import HrmsSidebar, { HrmsIcon } from './HrmsSidebar.jsx'
 import { useLocationPing } from '../lib/location.js'
 import { useErmSession, ermLogout } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsLogout } from '../lib/hrmsAuth.js'
@@ -23,6 +24,7 @@ export default function Layout() {
   useEffect(() => { document.documentElement.setAttribute('data-theme', 'light') }, [])
   const [sideOpen, setSideOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mini, setMini] = useState(false) // HRMS menu narrowed to its icons
   const [, setRoleTick] = useState(0) // re-render after a role switch
   const salesRole = getSalesRole(), designRole = getDesignRole(), execRole = getExecRole()
   const mod = moduleId && MODULES[moduleId]
@@ -63,7 +65,7 @@ export default function Layout() {
     const t = setInterval(() => { if (Date.now() - last > 30 * 60000) doLogout() }, 30000)
     return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, seen)) }
   }, [idle])
-  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at ? `/${moduleId}/stats` : null).data
+  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at && moduleId !== 'hrms' ? `/${moduleId}/stats` : null).data
   const stats = portal ? own : overview
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
@@ -81,13 +83,13 @@ export default function Layout() {
           </button>
         ))}
         <div className="rail-sp" />
-        <button className={'ritem' + (loc.pathname === '/settings' ? ' on' : '')} onClick={() => nav('/settings')}><Icon name="gear" size={22} /><span>Settings</span></button>
+        {user.isSuperAdmin && <button className={'ritem' + (loc.pathname === '/settings' ? ' on' : '')} onClick={() => nav('/settings')}><Icon name="gear" size={22} /><span>Settings</span></button>}
         <div className="av" title={user.name}>{initials(user)}</div>
       </nav>
 
       {side && (
         <>
-          <aside className={'side' + (sideOpen ? ' open' : '')}>
+          {moduleId === 'hrms' ? <HrmsSidebar active={activeSlug} mini={mini} setMini={setMini} open={sideOpen} onClose={() => setSideOpen(false)} /> : <aside className={'side' + (sideOpen ? ' open' : '')}>
             <div className="side-head">
               <span className="side-badge"><Icon name={mod.icon} size={13} /> Module</span>
               <div className="side-name">{mod.name}</div>
@@ -134,7 +136,7 @@ export default function Layout() {
                 )
               })}
             </div>
-          </aside>
+          </aside>}
           <div className={'backdrop' + (sideOpen ? ' on' : '')} onClick={() => setSideOpen(false)} />
         </>
       )}
@@ -144,6 +146,7 @@ export default function Layout() {
           <button className="hamb" onClick={() => setSideOpen(o => !o)} aria-label="Menu">
             <Icon name="grid" size={20} />
           </button>
+          {side && moduleId === 'hrms' && <button className="hs-toggle" onClick={() => setMini((v) => !v)} aria-label={mini ? 'Widen menu' : 'Narrow menu'}><HrmsIcon name={mini ? 'panelOpen' : 'panelClose'} /></button>}
           <Breadcrumb moduleId={moduleId} mod={mod} />
           <div className="top-sp" />
           <Search />
@@ -155,9 +158,10 @@ export default function Layout() {
             {menuOpen && (
               <div className="pmenu" onClick={e => e.stopPropagation()}>
                 <div className="pmenu-head"><span className="av">{initials(user)}</span><div><div className="pn">{user.name}</div><div className="pr">{user.email}</div></div></div>
-                <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings?tab=profile') }}><Icon name="id" size={16} /> My Profile</button>
-                <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="gear" size={16} /> Settings</button>
+                <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav(user.isSuperAdmin ? '/settings?tab=profile' : '/account') }}><Icon name="id" size={16} /> My Profile</button>
+                {user.isSuperAdmin && <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="gear" size={16} /> Settings</button>}
                 <div className="pmenu-sep" />
+                {moduleId === 'hrms' && hrms && <button className="pmenu-i" title={hrms.user.email} onClick={() => { setMenuOpen(false); leavePortal() }}><Icon name="logout" size={16} /> Log out of HRMS</button>}
                 <button className="pmenu-i danger" onClick={doLogout}><Icon name="logout" size={16} /> Log out</button>
               </div>
             )}

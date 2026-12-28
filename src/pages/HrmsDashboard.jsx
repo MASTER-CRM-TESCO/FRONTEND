@@ -4,7 +4,8 @@ import Icon from '../lib/icons.jsx'
 import { useApi } from '../live/useLive.js'
 import { ListState } from '../components/ListPage.jsx'
 import { todayISO, monthName } from '../lib/format.js'
-import { CalGrid, MonthSelect, TrackMap, monthNow } from './hrms/kit.jsx'
+import { CalGrid, MonthSelect, monthNow } from './hrms/kit.jsx'
+import TrackMap from './hrms/TrackMap.jsx'
 
 /* small self-contained donut matching the HRMS pie */
 function Donut({ data, total, centerNum, centerLbl }) {
@@ -139,7 +140,7 @@ export default function HrmsDashboard() {
             </div>
             <span className="card-action" onClick={() => go('live-tracking')}>Open map <Icon name="chev" size={13} /></span>
           </div>
-          <TrackMap points={d.live.points} height={230} labels={false} legend={<><span style={{ color: '#16a34a' }}>● {d.live.active} active</span><span style={{ color: '#64748b' }}>● {d.live.idle} idle</span></>} />
+          <TrackMap points={d.live.points} height={230} labels={false} note={d.live.points.length ? '' : 'Nobody is sharing a position right now.'} legend={<><span style={{ color: '#16a34a' }}>● {d.live.active} active</span><span style={{ color: '#64748b' }}>● {d.live.idle} idle</span></>} />
         </div>
 
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

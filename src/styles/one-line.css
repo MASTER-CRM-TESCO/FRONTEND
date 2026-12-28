@@ -1,0 +1,42 @@
+/* ============================================================
+   Filter bars, tabs and tables stay on one line in every module
+   and scroll sideways when they are wider than the page.
+   Loaded after the module style sheets (see main.jsx).
+   Lists opened from a bar are placed by Dropdown in lib/ui.jsx.
+   ============================================================ */
+.filter-row { display: flex; align-items: center; }
+.toolbar, .filter-row, .sd-bar, .sa-filter, .ap-bar, .tabrow, .ap-tabs,
+.hrms-scope .h-toolbar, .hrms-scope .h-tabs, .proc-scope .toolbar .right {
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-width: 100%;
+}
+.toolbar > *, .filter-row > *, .sd-bar > *, .sa-filter > *, .ap-bar > *, .tabrow > *, .ap-tabs > *,
+.hrms-scope .h-toolbar > *, .hrms-scope .h-tabs > *, .proc-scope .toolbar .right > * { flex-shrink: 0; white-space: nowrap; }
+.toolbar .tb-search, .filter-row .tb-search { flex: 1 0 220px; }
+.hrms-scope .h-toolbar .h-search { flex: 1 0 220px; }
+
+/* room for the glow around the box in use, which a scrolling bar would cut off */
+.filter-row, .sd-bar, .sa-filter, .ap-bar, .hrms-scope .h-toolbar, .proc-scope .toolbar .right { padding: 4px; margin-left: -4px; margin-right: -4px; }
+.panel > .toolbar { padding: 14px 16px; margin-bottom: 0; }
+
+/* keep the start of a right-aligned bar reachable when it scrolls */
+.sa-filter { justify-content: flex-start; }
+.sa-filter > :first-child { margin-left: auto; }
+
+/* Procurement: the title keeps its place and the filters beside it scroll.
+   The New PO menu hangs from the whole bar, so the scrolling part does not cut it off. */
+.proc-scope .toolbar { overflow: visible; position: relative; }
+.proc-scope .toolbar > * { white-space: normal; }
+.proc-scope .toolbar > .right { flex-shrink: 1; min-width: 0; }
+.proc-scope .toolbar .p-menu { position: static; }
+
+/* ---- tables ---- */
+.tbl-wrap, .ap-tablewrap { overflow-x: auto; }
+.ap-table th, .ap-table td, .hrms-scope .h-table td, .erm-scope table th, .erm-scope table td { white-space: nowrap; }
+.tbl .acct-acts, .ap-reqmeta { flex-wrap: nowrap; }
+
+/* ---- a scroll bar that can be seen ---- */
+.toolbar, .filter-row, .sd-bar, .sa-filter, .ap-bar, .tabrow, .ap-tabs, .tbl-wrap, .ap-tablewrap,
+.hrms-scope .h-toolbar, .hrms-scope .h-tabs, .hrms-scope .h-table-wrap, .proc-scope .tbl, .proc-scope .toolbar .right {
+  scrollbar-width: thin; scrollbar-color: #a9b6cb transparent;
+}
+@media (max-width: 760px) { .proc-scope .toolbar { flex-direction: column; align-items: stretch; } }

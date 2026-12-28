@@ -14,7 +14,7 @@ const FEATURES = [
 // Optional: go straight to one role's workspace. The backend checks that the account holds the
 // role and answers which dashboard to open.
 const ANY_ROLE = 'My account role'
-const LOGIN_ROLES = [...SALES_ROLES, ...DESIGN_ROLES, ...EXEC_ROLES, 'HR Admin', 'ERM', 'Purchase Manager', 'Accounts Manager']
+const LOGIN_ROLES = ['Managing Director', ...SALES_ROLES, ...DESIGN_ROLES, ...EXEC_ROLES, 'HR Admin', 'ERM', 'Purchase Manager', 'Accounts Manager']
 // For people who hold several roles in one module: the chosen one is the one they work in.
 const WORK_AS = [[SALES_ROLES, setSalesRole], [DESIGN_ROLES, setDesignRole], [EXEC_ROLES, setExecRole]]
 
@@ -70,21 +70,11 @@ export default function Login() {
           <h1 className="nx-head">Run Every Department<br />From One CRM.</h1>
           <p className="nx-lede">Sales, Design, Execution, Procurement, HR and ERM — six portals unified into a single secure platform, from first lead to final handover.</p>
 
-          {/* dashboard preview */}
-          <div className="nx-preview">
-            <div className="nx-pv-bar"><span /><span /><span /><em>Master CRM · Dashboard</em></div>
-            <div className="nx-pv-body">
-              <div className="nx-pv-stats">
-                <div className="nx-pv-stat"><b>6</b><span>Modules</span></div>
-                <div className="nx-pv-stat"><b>₹28.6 Cr</b><span>Pipeline</span></div>
-                <div className="nx-pv-stat"><b>42</b><span>Projects</span></div>
-              </div>
-              <svg className="nx-pv-chart" viewBox="0 0 320 90" preserveAspectRatio="none">
-                <polyline points="0,70 45,55 90,60 135,38 180,44 225,22 270,30 320,12" fill="none" stroke="#8b85ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                <polyline points="0,80 45,72 90,74 135,60 180,64 225,50 270,55 320,42" fill="none" stroke="#43b02a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity=".8" />
-              </svg>
-              <div className="nx-pv-bars">{[46, 68, 54, 80, 62, 90].map((h, i) => <i key={i} style={{ height: h + '%' }} />)}</div>
-            </div>
+          {/* what the CRM covers: site work, design and material delivery */}
+          <div className="nx-art">
+            <img src="/login/site.svg" width="400" height="270" alt="Steel building being put up on site with a crane" />
+            <img src="/login/design.svg" width="220" height="131" alt="Drawing of a steel frame" />
+            <img src="/login/delivery.svg" width="220" height="131" alt="Truck delivering steel sections" />
           </div>
 
           <ul className="nx-feats">

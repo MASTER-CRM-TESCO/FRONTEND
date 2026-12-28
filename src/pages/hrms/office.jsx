@@ -225,7 +225,7 @@ export function HrmsSettings() {
           </>}
           {sec === 'security' && <form onSubmit={change}>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Security Settings</h2>
-            <p className="h-sub" style={{ margin: '0 0 20px' }}>The password of your HRMS account {account}. Your Master CRM password is in Settings.</p>
+            <p className="h-sub" style={{ margin: '0 0 20px' }}>The password of your HRMS account {account}. Your Master CRM password is in My Profile, in the menu under your name.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 440 }}>
               {[['cur', 'Current Password', '••••••••', 'current-password'], ['nw', 'New Password', 'At least 6 characters', 'new-password'], ['cf', 'Confirm New Password', 'Re-enter new password', 'new-password']].map(([k, l, ph, ac]) => <div className="h-field" key={k}><label htmlFor={`pw-${k}`}>{l}</label><input id={`pw-${k}`} type="password" autoComplete={ac} placeholder={ph} value={pw[k]} onChange={(e) => setPw((s) => ({ ...s, [k]: e.target.value }))} /></div>)}
             </div>

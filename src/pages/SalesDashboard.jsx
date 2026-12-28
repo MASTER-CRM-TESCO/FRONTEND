@@ -222,7 +222,7 @@ export default function SalesDashboard() {
   /* Sales Manager — centered date filter, own scoped data, 6 sections */
   if (role === 'Sales Manager') return (
     <div className="sd">
-      <div className="sd-bar" style={{ justifyContent: 'center' }}>{dates}</div>
+      <div className="sd-bar" style={{ justifyContent: 'safe center' }}>{dates}</div>
       {wait || <ManagerSections d={d} />}
     </div>
   )

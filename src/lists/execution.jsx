@@ -27,7 +27,7 @@ const STAGE = { 'Pending Head Approval': 0, 'Pending Approval': 10, Approved: 30
 export const deliveryPct = (m) => (m.status === 'Rejected' ? 0 : STAGE[m.deliveryStage] || STAGE[m.status] || 0)
 
 const kindOf = (s) => tag(X_STATUS, s).k
-export const StatusCell = ({ p }) => <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}><Tag text={p.status} kind={kindOf(p.status)} />{p.overdue && p.status !== 'Delayed' && <Tag text="Delayed (overdue)" kind="red" />}</span>
+export const StatusCell = ({ p }) => <span style={{ display: 'inline-flex', gap: 6 }}><Tag text={p.status} kind={kindOf(p.status)} />{p.overdue && p.status !== 'Delayed' && <Tag text="Delayed (overdue)" kind="red" />}</span>
 export const LastUpdate = ({ p }) => (p.updatedToday ? <span style={{ color: '#16a34a', fontWeight: 700 }}>Today</span> : dmy(p.lastUpdate))
 
 export const Notice = ({ children, action, onAction }) => (
