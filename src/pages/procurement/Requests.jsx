@@ -87,7 +87,7 @@ export function ProcSalesHandovers() {
         <Drawer title={cur.projectName || cur.clientName} hint={`${cur.ref} · ${cur.clientName || ''} · ${money(cur.value)}`} onClose={() => setOpen('')}
           foot={<div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={() => setOpen('')}>Close</button>{waiting && admin && <><button className="btn danger" onClick={() => refuse(cur)}>Reject</button><button className="btn primary" onClick={() => accept(cur)}>Accept & create project</button></>}{cur.procProjectId && <button className="btn primary" onClick={() => nav(`/procurement/projects?open=${cur.procProjectId}`)}>Open project</button>}</div>}>
           <Info rows={[['Procurement', <Pill text={cap(stateOf(cur))} />], ['Reviewed by', cur.procReviewedBy && `${cur.procReviewedBy} · ${dmyt(cur.procReviewedAt)}`], ['Rejection reason', cur.procRejectReason], ['Execution', <Pill text={cur.status} />]]} />
-          {waiting && !admin && <p className="p-note" style={{ marginTop: 10 }}>A Purchase Admin accepts or rejects handovers.</p>}
+          {waiting && !admin && <p className="p-note" style={{ marginTop: 10 }}>An Accounts Manager accepts or rejects handovers.</p>}
           <HandoverBody h={cur} />
           {cur.procHistory?.length > 0 && <Block title="Procurement history"><Log items={[...cur.procHistory].reverse().map((x) => ({ title: x.status, text: x.note, by: x.by, at: x.at }))} /></Block>}
         </Drawer>

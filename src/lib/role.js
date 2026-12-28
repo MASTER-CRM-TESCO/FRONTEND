@@ -50,8 +50,8 @@ export function navFor(moduleId, nav) {
     : moduleId === 'design' ? DESIGN_MENUS[getDesignRole()]
       : moduleId === 'execution' ? EXEC_MENUS[getExecRole()] : null
   if (menu) return nav.filter((n) => menu.includes(n))
-  // Client money and vendor payments belong to the Purchase Admin.
-  if (moduleId === 'procurement' && !heldRoles('procurement', ['Purchase Admin']).length) return nav.filter((n) => n !== 'Payment Progress')
+  // Client money and vendor payments belong to the Accounts Manager.
+  if (moduleId === 'procurement' && !heldRoles('procurement', ['Accounts Manager']).length) return nav.filter((n) => n !== 'Payment Progress')
   if (moduleId === 'erm' && !ermSession()?.isManager) return nav.filter((n) => n !== 'Manager Access')
   return nav
 }

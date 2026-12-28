@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
-import { login, isAuthed, sessionEndedBy } from '../lib/auth.js'
-import { pref } from '../lib/prefs.js'
+import { login, isAuthed, getUser, sessionEndedBy } from '../lib/auth.js'
 import { MODULES, ORDER } from '../data.js'
 import { SALES_ROLES, DESIGN_ROLES, EXEC_ROLES, setSalesRole, setDesignRole, setExecRole } from '../lib/role.js'
 
@@ -12,12 +11,12 @@ const FEATURES = [
   'HR & Payroll', 'Enterprise Reports (ERM)',
 ]
 
-// Optional: go straight to one role's workspace. Access itself comes from the account.
+// Optional: go straight to one role's workspace. The backend checks that the account holds the
+// role and answers which dashboard to open.
 const ANY_ROLE = 'My account role'
-const ROLE_HOME = [
-  [SALES_ROLES, '/sales', setSalesRole], [DESIGN_ROLES, '/design', setDesignRole], [EXEC_ROLES, '/execution', setExecRole],
-  [['HR Admin', 'HR Manager'], '/hrms'], [['Employee', 'Manager'], '/erm'], [['Purchase Manager', 'Purchase Admin'], '/procurement'],
-]
+const LOGIN_ROLES = [...SALES_ROLES, ...DESIGN_ROLES, ...EXEC_ROLES, 'HR Admin', 'ERM', 'Purchase Manager', 'Accounts Manager']
+// For people who hold several roles in one module: the chosen one is the one they work in.
+const WORK_AS = [[SALES_ROLES, setSalesRole], [DESIGN_ROLES, setDesignRole], [EXEC_ROLES, setExecRole]]
 
 export default function Login() {
   const nav = useNavigate()
@@ -29,10 +28,11 @@ export default function Login() {
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(() => sessionEndedBy() === 'expired' ? 'Your session has ended. Please log in again.' : '')
-  // Where to go after login: the page asked for, else the landing page chosen in Settings.
+  // Where to go after login: the page asked for, else the landing page chosen in Settings, else their department.
   const dest = () => {
-    if (loc.state?.from) return loc.state.from
-    const id = ORDER.find((m) => MODULES[m].name === pref('landing'))
+    if (loc.state?.from && loc.state.from !== '/') return loc.state.from
+    const u = getUser(), chosen = u?.preferences?.landing
+    const id = chosen ? ORDER.find((m) => MODULES[m].name === chosen) : u?.home
     return id ? `/${id}` : '/'
   }
 
@@ -44,11 +44,11 @@ export default function Login() {
     if (!u.trim() || !p) { setMsg('Enter your email or employee ID and your password.'); return }
     setMsg('')
     setBusy(true)
-    const target = ROLE_HOME.find(([roles]) => roles.includes(role))
+    const chosen = role === ANY_ROLE ? null : role
     try {
-      await login(u.trim(), p, { remember, role: target && target[1] !== '/erm' ? role : null })
-      if (target?.[2]) target[2](role)
-      nav(target ? target[1] : dest(), { replace: true })
+      const { home } = await login(u.trim(), p, { remember, role: chosen })
+      WORK_AS.find(([roles]) => roles.includes(chosen))?.[1](chosen)
+      nav(chosen && home ? `/${home}` : dest(), { replace: true })
     } catch (err) {
       setMsg(err.message || 'Could not log in. Please try again.')
       setBusy(false)
@@ -103,7 +103,7 @@ export default function Login() {
             <label className="auth-l">Role</label>
             <div className="auth-inp nx-role">
               <select value={role} onChange={e => setRole(e.target.value)}>
-                {[ANY_ROLE, ...ROLE_HOME.flatMap(([roles]) => roles)].map(r => <option key={r} value={r}>{r}</option>)}
+                {[ANY_ROLE, ...LOGIN_ROLES].map(r => <option key={r} value={r}>{r}</option>)}
               </select>
               <Icon name="shield" size={17} />
             </div>

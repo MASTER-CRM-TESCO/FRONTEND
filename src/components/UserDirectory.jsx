@@ -51,8 +51,8 @@ export default function UserDirectory() {
   const { data: users, loading, error, reload } = useApi(me.isSuperAdmin ? '/users' : null, (r) => r.users)
   const catalog = useApi('/modules', (r) => r.modules).data
   const roles = me.isSuperAdmin && users && catalog
-    ? [['Managing Director', users.filter((u) => u.isSuperAdmin).length, 'All modules', 'Full access'], ...GRANTED.flatMap((m) => catalog[m].roles.map((r) => [r, users.filter((u) => rolesOf(u, m).includes(r)).length, MODULES[m].name, /head|manager|admin/i.test(r) ? 'Manage' : 'Standard'])), ['Employee', users.length, MODULES.erm.name, 'Own ERM account']]
-    : me.isSuperAdmin ? [] : [...me.access.filter((g) => g.module !== 'erm').map((g) => [g.role, null, MODULES[g.module]?.name || g.module, 'Your access']), ['Employee', null, MODULES.erm.name, 'Your own ERM account']]
+    ? [['Managing Director', users.filter((u) => u.isSuperAdmin).length, 'All modules', 'Full access'], ...GRANTED.flatMap((m) => catalog[m].roles.map((r) => [r, users.filter((u) => rolesOf(u, m).includes(r)).length, MODULES[m].name, /head|manager|admin/i.test(r) ? 'Manage' : 'Standard'])), ['ERM', users.length, MODULES.erm.name, 'Own ERM account']]
+    : me.isSuperAdmin ? [] : [...me.access.filter((g) => g.module !== 'erm').map((g) => [g.role, null, MODULES[g.module]?.name || g.module, 'Your access']), ['ERM', null, MODULES.erm.name, 'Your own ERM account']]
   return (
     <div className="panel" style={{ padding: 22 }}>
       <div className="form-sec-title"><Icon name="people" size={15} /> Roles & access</div>

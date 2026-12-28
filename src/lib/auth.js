@@ -58,13 +58,12 @@ export const isAuthed = () => !!user
 export const sessionEndedBy = () => endedBy
 
 export async function login(identifier, password, { remember = true, role = null } = {}) {
-  const r = await api.post('/auth/login', { email: identifier, password })
+  const r = await api.post('/auth/login', { email: identifier, password, ...(role ? { role } : {}) })
   if (!r.token || !r.user) throw new Error('The server did not return a valid login. Please try again.')
-  if (role && !hasRole(r.user, role)) throw new Error(`This account does not have the ${role} role.`)
   endedBy = null
   setToken(r.token, remember)
   saveUser(r.user)
-  return r.user
+  return r // home: the module to open, decided by the backend
 }
 
 // Re-read the profile and permissions, so a role change or deactivation takes effect.
@@ -87,8 +86,6 @@ export function heldRoles(moduleId, all, u = user) {
   if (u.isSuperAdmin) return all
   return all.filter((r) => u.access.some((g) => g.module === moduleId && g.role === r))
 }
-
-export const hasRole = (u, role) => u.isSuperAdmin || u.access.some((g) => g.role === role)
 
 export const firstName = (u) => (u?.name || '').trim().split(/\s+/)[0] || ''
 export const initials = (u) => (u?.name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'

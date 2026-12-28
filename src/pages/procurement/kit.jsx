@@ -16,8 +16,8 @@ export const VENDOR_STATUS = ['Ongoing', 'Inactive', 'Blocked']
 export const METHODS = ['UPI', 'Cash', 'Cheque', 'Bank Transfer', 'Card', 'Other']
 export const COMPANY = { name: 'TESCO STRUCTURES LLP', address: 'No.37, Ground Floor, 15th Street, Malligaipo Nagar, Ashok Nagar, Chennai - 600083', gst: '33AAXFT8541N1Z8' }
 
-// Payments, client prices and new projects are for the Purchase Admin (and the MD).
-export const isAdmin = () => heldRoles('procurement', ['Purchase Admin']).length > 0
+// Payments, client prices and new projects are for the Accounts Manager (and the MD).
+export const isAdmin = () => heldRoles('procurement', ['Accounts Manager']).length > 0
 
 export const money = (v) => inr(Math.round(num(v)))
 export const qty = (v) => num(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })
