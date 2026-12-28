@@ -36,7 +36,7 @@ export function VendorForm({ fab, vendor, onClose }) {
 function VendorView({ v, fab, onClose, onEdit }) {
   const nav = useNavigate(), orders = (useApi('/procurement/orders').data || []).filter((g) => g.vid === v.vid)
   return (
-    <Drawer title={v.name} hint={`${v.vid} · ${fab ? 'Fabricator' : 'Vendor'}`} onClose={onClose} foot={<div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onClose}>Close</button><button className="btn primary" onClick={onEdit}>Edit</button></div>}>
+    <Drawer title={v.name} hint={`${v.vid} · ${fab ? 'Fabricator' : 'Vendor'}`} onClose={onClose} foot={<div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onClose}>Close</button><button data-edit className="btn primary" onClick={onEdit}>Edit</button></div>}>
       <Info rows={[['Status', <Pill text={v.status} />], ['Contact', v.contact], ['Mobile', v.mobile], ['Email', v.email], ['Address', v.address], ['GST Number', v.gst], [fab ? 'Service' : 'Material / Service', v.material], ['Payment Terms', v.terms], ['Credit Limit', v.creditLimit ? money(v.creditLimit) : ''],
         ['Purchase Orders', v.orders], ['Purchase Value', money(v.value)], ['Paid', 'paid' in v && money(v.paid)], ['Outstanding', 'out' in v && money(v.out)], ['Available Credit', 'out' in v && v.creditLimit > 0 && money(v.creditLimit - v.out)]]} />
       <div style={{ height: 18 }} />
@@ -68,7 +68,7 @@ function Master({ fab }) {
       <Toolbar title={`${word} Registration`}>
         <Search q={q} setQ={setQ} ph={`Search ${word.toLowerCase()}s…`} />
         <Select value={status} onChange={setStatus} label="Status" options={[['', 'All statuses'], ...VENDOR_STATUS]} />
-        <button className="btn primary" onClick={() => setForm({})}>+ Add {word}</button>
+        <button data-edit className="btn primary" onClick={() => setForm({})}>+ Add {word}</button>
       </Toolbar>
       <Table list={list} rows={rows} empty={all.length ? `No ${word.toLowerCase()}s match your search.` : `No ${word.toLowerCase()}s yet. Add your first ${word.toLowerCase()} to start raising purchase orders.`}
         heads={fab ? ['Fabricator ID', 'Fabricator Name', 'Contact', 'Mobile', 'Service', 'Status', ...(admin ? ['#Outstanding'] : []), ''] : ['Vendor ID', 'Vendor Name', 'Contact', 'Mobile', 'Email', 'GST Number', 'Material / Service', '#Credit Limit', 'Terms', 'Status', ...(admin ? ['#Outstanding', '#Available Credit'] : []), '']}>
@@ -78,7 +78,7 @@ function Master({ fab }) {
             {!fab && <><td className="sub">{v.email || '—'}</td><td className="id">{v.gst || '—'}</td></>}
             <td>{v.material || '—'}</td>
             {!fab && <><td className="num">{v.creditLimit ? money(v.creditLimit) : '—'}</td><td>{v.terms || '—'}</td></>}
-            <td onClick={(e) => e.stopPropagation()}><Select value={v.status} onChange={(s) => setState(v, s)} label={`Status of ${v.name}`} options={VENDOR_STATUS} /></td>
+            <td onClick={(e) => e.stopPropagation()}><Select edit value={v.status} onChange={(s) => setState(v, s)} label={`Status of ${v.name}`} options={VENDOR_STATUS} /></td>
             {admin && <><td className="num">{money(v.out)}</td>{!fab && <td className={'num' + (v.creditLimit - v.out < 0 ? ' overdue' : '')}>{money(v.creditLimit - v.out)}{v.creditLimit - v.out < 0 ? ' ⚠' : ''}</td>}</>}<td>{acts(v)}</td>
           </tr>
         ))}

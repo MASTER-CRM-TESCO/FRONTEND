@@ -25,6 +25,9 @@ import ExecutionAlerts from './ExecutionAlerts.jsx'
 import { ErmGate, ErmAttendance, ErmLeave, ErmAllowance, ErmPayslip, ErmNotifications, ErmComplaint, ErmManagerAccess, ErmProfile } from './ErmPages.jsx'
 import { HrmsGate, HrmsEmployees, HrmsDepartment, HrmsDesignation, HrmsManagers, HrmsAccess, HrmsAttendanceRequests, HrmsAllowance, HrmsPayroll, HrmsAttendance, HrmsLeave, HrmsApprovals, HrmsAssets, HrmsAnnouncements, HrmsComplaint, HrmsReports, HrmsSettings, HrmsNewEmployee, HrmsLiveTracking, HrmsDailyRoutes } from './HrmsPages.jsx'
 import { ProcVendors, ProcFabricators, ProcProjects, ProcPurchaseOrders, ProcMaterialRequests, ProcSalesHandovers, ProcDeliveryChallan, ProcPaymentProgress } from './ProcurementPages.jsx'
+import IndividualAccounts, { ActivityHistory } from './IndividualAccounts.jsx'
+import { canViewAccounts } from '../lib/role.js'
+import { useViewed } from '../lib/viewing.js'
 import SalesAppointments from './SalesAppointments.jsx'
 import SalesNotifications from './SalesNotifications.jsx'
 import SalesSettings from './SalesSettings.jsx'
@@ -38,7 +41,13 @@ const FORMS = { sales: salesForms, design: designForms, execution: executionForm
 export default function Section() {
   const { moduleId, section } = useParams()
   const nav = useNavigate()
-  const key = `${moduleId}/${section}`
+  const key = `${moduleId}/${section}`, seen = useViewed(moduleId)
+
+  // The list closes as soon as an account is open: the page is then that employee's dashboard.
+  if (section === 'view-individual-accounts' && canViewAccounts(moduleId) && !seen) return <IndividualAccounts key={key} id={moduleId} />
+  if (section === 'activity-history' && seen) return <ActivityHistory key={key} id={moduleId} />
+  // Forms are not part of an account that is only viewed.
+  if (seen && (FORMS[moduleId]?.[section] || section === 'submit-update')) return <Navigate to={'/' + moduleId} replace />
 
   if (moduleId === 'sales' && section === 'team-logins') return <TeamAccounts key={key} moduleId="sales" title="Account Management" sub="Create and manage Sales Manager and Coordinator login accounts"
     roles={['Sales Manager', 'Sales Coordinator']} tabs={[['Manager Accounts', 'Sales Manager'], ['Coordinator Accounts', 'Sales Coordinator']]} />

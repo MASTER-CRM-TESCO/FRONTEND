@@ -137,7 +137,7 @@ function Comments({ r, head }) {
   return (
     <>
       <Block title="Comments & Review Notes" none={head ? 'No comments yet.' : 'No comments yet. Start a discussion with the Design Head below.'} items={(r.comments || []).map((c, i) => note(c, i, ''))} />
-      <form onSubmit={send} className="field" style={{ marginTop: 10, display: 'flex', flexDirection: 'row', gap: 8 }}>
+      <form data-edit onSubmit={send} className="field" style={{ marginTop: 10, display: 'flex', flexDirection: 'row', gap: 8 }}>
         <input aria-label="Comment" style={{ flex: 1, minWidth: 0 }} placeholder={head ? 'Type internal query or note...' : 'Add note or update for Design Head...'} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn pri" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</button>
       </form>
@@ -208,7 +208,7 @@ export function RequestExtra({ r, head = true, tab: first }) {
     <>
       {about && <Block title="Description" items={words(about)} />}
       <Submission r={r} subs={subs} />
-      <div className="tabrow" style={{ margin: '16px 0 0' }}>{['Requirements', 'Attachments', 'Comments', 'Timeline', head ? 'Revision Design' : 'Submit Deliverable'].map((t) => <button type="button" key={t} className={'tab' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tabrow" style={{ margin: '16px 0 0' }}>{['Requirements', 'Attachments', 'Comments', 'Timeline', head ? 'Revision Design' : 'Submit Deliverable'].map((t) => <button type="button" key={t} data-edit={t === 'Submit Deliverable' || undefined} className={'tab' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === 'Requirements' && <><Block title="Drawing Scope & Service" items={words([r.service, r.designType && `Format: ${r.designType}`, r.dueDate && `Due Date: ${dmy(r.dueDate)}`].filter(Boolean).join('\n') || '—')} />{r.instructions && <Block title="Instructions" items={words(r.instructions)} />}</>}
       {tab === 'Attachments' && <Block title="Input Attachments & Reference Files" none="No reference attachments uploaded." items={(r.attachments || []).map((f, i) => fileLine(f, i))} />}
       {tab === 'Comments' && <Comments r={r} head={head} />}

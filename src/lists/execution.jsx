@@ -9,6 +9,7 @@ import { dmy, dmyt, inr, toISO, uniq } from '../lib/format.js'
 import { connected, personIn } from '../lib/department.js'
 import { getExecRole } from '../lib/role.js'
 import { useInbox } from '../lib/inbox.js'
+import { viewOnly } from '../lib/viewing.js'
 import { useApi } from '../live/useLive.js'
 import { Bar, Tag } from '../lib/ui.jsx'
 import Photos from '../components/Photos.jsx'
@@ -33,7 +34,7 @@ export const LastUpdate = ({ p }) => (p.updatedToday ? <span style={{ color: '#1
 
 export const Notice = ({ children, action, onAction }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: '#fffbeb', color: '#854d0e', border: '1px solid #fde68a', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13.5, fontWeight: 600 }}>
-    <span>{children}</span><button className="btn sm" onClick={onAction}>{action}</button>
+    <span>{children}</span><button data-edit className="btn sm" onClick={onAction}>{action}</button>
   </div>
 )
 
@@ -57,8 +58,8 @@ export function Comment({ path, extra, label = 'Write a comment…' }) {
   }
   return (
     <>
-      <div className="field" style={{ marginTop: 10 }}><textarea rows={2} placeholder={label} value={text} onChange={(e) => setText(e.target.value)} /></div>
-      <button className="btn sm" style={{ marginTop: 8 }} disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
+      <div data-edit className="field" style={{ marginTop: 10 }}><textarea rows={2} placeholder={label} value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <button data-edit className="btn sm" style={{ marginTop: 8 }} disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
     </>
   )
 }
@@ -218,7 +219,7 @@ function DesignFiles({ r }) {
 const outcome = (r) => (['Rejected', 'Revision'].includes(r.status) && headRemark(r) ? `${r.status === 'Rejected' ? 'Rejected' : 'Changes requested'}: ${headRemark(r)}` : '')
 // What the Design team did since this person last looked.
 function DesignNews() {
-  const { items, markOne } = useInbox('execution')
+  const { items, markOne } = useInbox(viewOnly() && connected('execution') ? null : 'execution')
   const news = items.filter((n) => !n.read && /design-requests/.test(n.link || ''))
   return news.length > 0 && <Notice action="Mark read" onAction={() => news.forEach(markOne)}>{news.length} design update(s) from the Design team: {news.slice(0, 2).map((n) => n.title).join(', ')}</Notice>
 }

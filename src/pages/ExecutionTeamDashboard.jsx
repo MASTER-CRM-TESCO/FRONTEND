@@ -24,7 +24,7 @@ function Site({ p, onOpen, onUpdate }) {
       {onUpdate && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
           <span style={{ color: p.updatedToday ? '#16a34a' : '#b45309', fontWeight: 600, fontSize: 13 }}><Icon name={p.updatedToday ? 'check' : 'clock'} size={13} /> {p.updatedToday ? 'Updated today' : 'Update pending'}</span>
-          <button className={'btn sm' + (p.updatedToday ? '' : ' pri')} onClick={onUpdate}>{p.updatedToday ? 'Add another' : 'Update'}</button>
+          <button data-edit className={'btn sm' + (p.updatedToday ? '' : ' pri')} onClick={onUpdate}>{p.updatedToday ? 'Add another' : 'Update'}</button>
         </div>
       )}
     </div>
@@ -54,7 +54,7 @@ export default function ExecutionTeamDashboard() {
           <div className="page-sub">{dmy(todayISO())} · {active.length} active site(s)</div>
         </div>
         <div className="ph-actions">
-          <button className="btn pri" onClick={() => nav('/execution/submit-update')}><Icon name="plus" size={15} color="#fff" /> Submit Daily Update</button>
+          <button data-edit className="btn pri" onClick={() => nav('/execution/submit-update')}><Icon name="plus" size={15} color="#fff" /> Submit Daily Update</button>
         </div>
       </div>
 

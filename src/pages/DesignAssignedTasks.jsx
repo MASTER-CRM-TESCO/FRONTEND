@@ -58,8 +58,8 @@ export default function DesignAssignedTasks() {
                     <span style={{ fontSize: 13 }}>Due: <b>{dmy(t.dueDate)}</b></span>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <button className="btn sm" onClick={() => show(t.id)}>View Specs</button>
-                      {t.status === 'Assigned' && <button className="btn sm" onClick={() => startWork(t)}>Start Work</button>}
-                      {!isDone(t) && t.status !== 'Waiting Review' && <button className="btn pri sm" onClick={() => submitDialog(t)}><Icon name="upload" size={13} color="#fff" /> Upload File</button>}
+                      {t.status === 'Assigned' && <button data-edit className="btn sm" onClick={() => startWork(t)}>Start Work</button>}
+                      {!isDone(t) && t.status !== 'Waiting Review' && <button data-edit className="btn pri sm" onClick={() => submitDialog(t)}><Icon name="upload" size={13} color="#fff" /> Upload File</button>}
                     </div>
                   </div>
                 </div>

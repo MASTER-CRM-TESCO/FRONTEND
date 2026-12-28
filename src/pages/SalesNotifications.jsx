@@ -19,7 +19,7 @@ export default function SalesNotifications() {
     <div className="sn">
       <div className="sn-head">
         <h2 className="sn-title"><Icon name="bell" size={22} /> Notifications{unread > 0 ? ` (${unread})` : ''}</h2>
-        {unread > 0 && <button className="sn-markall" onClick={markAll}>Mark all as read</button>}
+        {unread > 0 && <button data-edit className="sn-markall" onClick={markAll}>Mark all as read</button>}
       </div>
       <div className="sn-list">
         {!items.length && <div className="card sn-empty"><ListState loading={loading} error={error} onRetry={reload} text="You're all caught up — no notifications." /></div>}
@@ -35,7 +35,7 @@ export default function SalesNotifications() {
                 </div>
                 <p className="sn-msg">{n.message}</p>
                 <div className="sn-at">{n.at}</div>
-                {!n.read && <div className="sn-mark"><button onClick={(e) => { e.stopPropagation(); markOne(n) }}>Mark as read</button></div>}
+                {!n.read && <div data-edit className="sn-mark"><button onClick={(e) => { e.stopPropagation(); markOne(n) }}>Mark as read</button></div>}
               </div>
             </div>
           )

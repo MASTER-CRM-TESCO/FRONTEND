@@ -38,18 +38,18 @@ function OrderPage({ po, onBack, onEdit, onCopy }) {
   if (!g) return <Scope><Toolbar title={po}>{back}</Toolbar><div className="tbl"><ListState loading={one.loading} error={one.error} onRetry={one.reload} text="Purchase order not found." /></div></Scope>
   const fab = g.poType === 'fabricator', files = g.attachments || []
   const upload = async (kind) => { const f = await pickAndUpload('procurement', kind === 'invoice' ? { accept: '.pdf,image/*' } : {}); if (f) act(() => api.edit(url(po), g, kind === 'invoice' ? { invoice: f } : { attachments: [...files, f] }), 'File saved') }
-  const file = (f, onRemove) => [f.name, <span key={f.id}><button className="link" onClick={() => openFile(f)}>View</button><button className="link" onClick={() => downloadFile(f)}>Download</button><button className="link" onClick={onRemove}>Remove</button></span>]
+  const file = (f, onRemove) => [f.name, <span key={f.id}><button className="link" onClick={() => openFile(f)}>View</button><button className="link" onClick={() => downloadFile(f)}>Download</button><button data-edit className="link" onClick={onRemove}>Remove</button></span>]
   return (
     <Scope>
       <Toolbar title={g.po} sub={`${fab ? 'Fabricator work order' : 'Purchase order'} · raised on ${dmy(g.poDate)}`} chip={<><Pill text={g.delivery} />{g.payment && <Pill text={g.payment} />}</>}>
         {back}
-        <button className="btn" onClick={() => onEdit(g)}><Icon name="pencil" size={14} /> Edit</button>
-        <button className="btn" onClick={() => onCopy(g)}><Icon name="doc" size={14} /> Copy</button>
-        <button className="btn" onClick={() => nav(`/procurement/delivery-challan?po=${encodeURIComponent(g.po)}`)}><Icon name="truck" size={14} /> Create DC</button>
+        <button data-edit className="btn" onClick={() => onEdit(g)}><Icon name="pencil" size={14} /> Edit</button>
+        <button data-edit className="btn" onClick={() => onCopy(g)}><Icon name="doc" size={14} /> Copy</button>
+        <button data-edit className="btn" onClick={() => nav(`/procurement/delivery-challan?po=${encodeURIComponent(g.po)}`)}><Icon name="truck" size={14} /> Create DC</button>
         {isAdmin() && g.out > 0 && <button className="btn" onClick={() => nav(`/procurement/payment-progress?tab=vendor&open=${encodeURIComponent(g.po)}`)}><Icon name="wallet" size={14} /> Record payment</button>}
         {g.invoice && <><button className="btn" onClick={() => openFile(g.invoice)}>View Invoice</button><button className="btn" onClick={() => downloadFile(g.invoice)}>Download Invoice</button></>}
         <button className="btn primary" onClick={() => printOrder(g, vendor)}><Icon name="download" size={14} /> Print / PDF</button>
-        <button className="btn danger" onClick={() => removeOrder(g, onBack)}><Icon name="trash" size={14} /> Delete</button>
+        <button data-edit className="btn danger" onClick={() => removeOrder(g, onBack)}><Icon name="trash" size={14} /> Delete</button>
       </Toolbar>
       <div className="p-cards">
         <Card title="Order"><Info rows={[['PO Number', g.po], ['Company GSTIN', !fab && COMPANY.gst], ['PO Date', dmy(g.poDate)], [g.projects.length > 1 ? 'Projects' : 'Project', g.projects.join(', ')], ['Client', g.client], ['Delivery Date', dmy(g.deliveryDate || g.expDate)], ['Delivery Address', g.deliveryAddress || g.siteAddress], ['Site Engineer', [g.siteEngineer, g.siteMobile].filter(Boolean).join(' · ')], ['GST Rate', !fab && ([...new Set(g.totals.byRate.filter((r) => r.gst > 0.004).map((r) => `${r.rate}%`))].join(' + ') || '0% (no GST)')], ['Payment Method', g.paymentMethod], ['Material Request', g.mrRef && <button className="link" onClick={() => nav(`/procurement/material-requests?open=${g.mrRef}`)}>{g.mrRef}</button>]]} /></Card>
@@ -64,8 +64,8 @@ function OrderPage({ po, onBack, onEdit, onCopy }) {
         <Card title="Terms & conditions"><p className="p-note">{g.terms || 'No terms recorded for this order.'}</p></Card>
         <Card title="Notes / remarks"><p className="p-note">{g.notes || 'No notes recorded for this order.'}</p><div style={{ height: 12 }} /><Info rows={[['Created', `${dmyt(g.createdAt)}${g.createdBy ? ` · ${g.createdBy}` : ''}`], ['Last updated', dmyt(g.updatedAt)], ['Line items', g.items.length]]} /></Card>
         <Card title="Order summary"><div className="p-sum">{totalRows(g.totals).map(([k, v], i, a) => <div key={k} className={i === a.length - 1 ? 't' : ''}><span>{k}</span><span>{v}</span></div>)}</div><p className="p-note" style={{ marginTop: 8 }}>{amountInWords(g.value)}</p></Card>
-        <Card title="Invoice" right={<button className="link" onClick={() => upload('invoice')}>{g.invoice ? 'Replace' : 'Upload'}</button>}>{g.invoice ? <Info rows={[file(g.invoice, () => act(() => api.edit(url(po), g, { invoice: null }), 'Invoice removed'))]} /> : <p className="p-note">Not uploaded.</p>}</Card>
-        <Card title="Attachments / Documents" right={<button className="link" onClick={() => upload()}>Upload</button>}>{files.length ? <Info rows={files.map((f) => file(f, () => act(() => api.edit(url(po), g, { attachments: files.filter((x) => x.id !== f.id) }), 'File removed')))} /> : <p className="p-note">No attachments.</p>}</Card>
+        <Card title="Invoice" right={<button data-edit className="link" onClick={() => upload('invoice')}>{g.invoice ? 'Replace' : 'Upload'}</button>}>{g.invoice ? <Info rows={[file(g.invoice, () => act(() => api.edit(url(po), g, { invoice: null }), 'Invoice removed'))]} /> : <p className="p-note">Not uploaded.</p>}</Card>
+        <Card title="Attachments / Documents" right={<button data-edit className="link" onClick={() => upload()}>Upload</button>}>{files.length ? <Info rows={files.map((f) => file(f, () => act(() => api.edit(url(po), g, { attachments: files.filter((x) => x.id !== f.id) }), 'File removed')))} /> : <p className="p-note">No attachments.</p>}</Card>
       </div>
     </Scope>
   )
@@ -107,7 +107,7 @@ export function ProcPurchaseOrders() {
         <Select value={state} onChange={setState} label="Delivery status" options={STATES} />
         {admin && <Select value={pay} onChange={setPay} label="Payment status" options={[['', 'All payments'], 'Unpaid', 'Partial', 'Paid', ['late', 'Payment overdue']]} />}
         <Select value={sort} onChange={setSort} label="Sort by" options={Object.entries(SORTS).map(([k, v]) => [k, v[0]])} />
-        <span className="p-menu"><button className="btn primary" onClick={() => setMenu(!menu)}>+ New PO ▾</button>
+        <span data-edit className="p-menu"><button className="btn primary" onClick={() => setMenu(!menu)}>+ New PO ▾</button>
           {menu && <div>{[['simple', 'Simple Form', 'Quick PO: project, material, invoice'], ['detailed', 'Detailed Form', 'Full PO: items, quantities, tax & terms'], ['fabricator', 'Fabricator Work Order', 'Labour work: fabrication, erection, painting']].map(([m, l, t]) => <button key={m} onClick={() => setForm({ mode: m })}>{l}<small>{t}</small></button>)}</div>}</span>
       </Toolbar>
       {(state || pay) && <Note>Showing {rows.length} of {all.length} purchase orders. <button className="link" onClick={() => { setState(''); setPay('') }}>Clear filter</button></Note>}

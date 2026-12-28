@@ -27,7 +27,7 @@ export default function DesignNotifications() {
       <div className="panel">
         <div className="panel-head">
           <div><div className="panel-title">{team ? 'Recent Alerts & Updates' : 'Notification History'}</div>{team && <div className="page-sub">{unread} unread notifications</div>}</div>
-          {unread > 0 && <button className="btn" onClick={markAll}>Mark All Read</button>}
+          {unread > 0 && <button data-edit className="btn" onClick={markAll}>Mark All Read</button>}
         </div>
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {!items.length && <ListState loading={loading} error={error} onRetry={reload} text="No notifications yet." />}

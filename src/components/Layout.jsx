@@ -14,12 +14,13 @@ import HrmsSidebar, { HrmsIcon } from './HrmsSidebar.jsx'
 import { useLocationPing } from '../lib/location.js'
 import { useErmSession, ermLogout } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsLogout } from '../lib/hrmsAuth.js'
-import { DEPARTMENTS, signIns, connected } from '../lib/department.js'
+import { DEPARTMENTS, signIns, connected, leaveAccount } from '../lib/department.js'
+import { useViewed } from '../lib/viewing.js'
 import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
 export default function Layout() {
   const nav = useNavigate()
-  const { moduleId } = useParams()
+  const { moduleId } = useParams(), seen = useViewed(moduleId)
   const loc = useLocation()
   const user = useUser(), erm = useErmSession(), hrms = useHrmsSession(), department = signIns[DEPARTMENTS[moduleId] ? moduleId : 'sales'].use()
   useEffect(() => { document.documentElement.setAttribute('data-theme', 'light') }, [])
@@ -35,6 +36,12 @@ export default function Layout() {
   const side = mod && (!portal || portal.at)
   const navItems = mod ? navFor(moduleId, mod.nav) : []
 
+  // Back to the department as a whole, which is what its head sees.
+  function backToDepartment() {
+    ({ sales: () => setSalesRole('Sales Head'), design: () => setDesignRole('Design Head'), execution: () => setExecRole('Execution Head') })[moduleId]?.()
+    leaveAccount(moduleId)
+    nav('/' + moduleId)
+  }
   function doLogout() { logout(); nav('/login', { replace: true }) }
 
   async function leavePortal() {
@@ -50,7 +57,7 @@ export default function Layout() {
   }, [mod])
 
   useEffect(() => { setSideOpen(false); closeDialog() }, [loc.pathname])
-  useEffect(() => { closeDialog() }, [erm?.token, hrms?.token, department?.token])
+  useEffect(() => { closeDialog() }, [erm?.token, hrms?.token, department?.token, seen?.id])
 
   useLocationPing()
 
@@ -67,13 +74,13 @@ export default function Layout() {
     const t = setInterval(() => { if (Date.now() - last > 30 * 60000) doLogout() }, 30000)
     return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, seen)) }
   }, [idle])
-  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at && moduleId === 'erm' ? '/erm/stats' : null).data
-  const stats = moduleId === 'erm' || moduleId === 'hrms' ? own : overview
+  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at && moduleId === 'erm' ? '/erm/stats' : null).data, theirs = useApi(seen && side ? `/overview/${moduleId}` : null).data
+  const stats = moduleId === 'erm' || moduleId === 'hrms' ? own : seen ? theirs : overview
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
   return (
-    <div className="shell">
+    <div className={'shell' + (seen ? ' view-only' : '')}>
       <nav className="rail">
         <div className="rail-logo" onClick={() => nav('/')}><img src="/favicon.png" alt="Tesco" width="30" height="30" /></div>
         <button className={'ritem' + (!moduleId ? ' on' : '')} onClick={() => nav('/')}>
@@ -96,27 +103,33 @@ export default function Layout() {
               <span className="side-badge"><Icon name={mod.icon} size={13} /> Module</span>
               <div className="side-name">{mod.name}</div>
               <div className="side-sub">{stats ? stats.map(s => s[0] + ' ' + s[1].toLowerCase()).join(' · ') : ' '}</div>
-              {portal && (
+              {seen && (
+                <div className="role-switch">
+                  <span className="role-lbl">Viewing account</span>
+                  <span className="u-txt"><span className="u-nm">{seen.name}</span><span className="cell-sub">{seen.role}</span></span>
+                </div>
+              )}
+              {portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Signed in to {portal.name}</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span><button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button></div>
                 </div>
               )}
-              {moduleId === 'sales' && !portal && (
+              {moduleId === 'sales' && !portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldSalesRoles()} value={salesRole}
                     onChange={r => { setSalesRole(r); setRoleTick(t => t + 1); nav('/sales') }} />
                 </div>
               )}
-              {moduleId === 'design' && !portal && (
+              {moduleId === 'design' && !portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldDesignRoles()} value={designRole}
                     onChange={r => { setDesignRole(r); setRoleTick(t => t + 1); nav('/design') }} />
                 </div>
               )}
-              {moduleId === 'execution' && !portal && (
+              {moduleId === 'execution' && !portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldExecRoles()} value={execRole}
@@ -170,6 +183,14 @@ export default function Layout() {
           </div>
           {menuOpen && <div className="pmenu-back" onClick={() => setMenuOpen(false)} />}
         </header>
+        {seen && side && (
+          <div className="view-bar" role="status">
+            <Icon name="eye" size={17} />
+            <span className="view-who">Viewing the account of <b>{seen.name}</b>{[seen.employeeId, seen.role].filter(Boolean).map((x) => ` · ${x}`)}</span>
+            <span className="tag t-amber">View only</span>
+            <button className="btn sm" onClick={backToDepartment}><span style={{ transform: 'rotate(180deg)' }}><Icon name="chev" size={13} /></span> Back to Department Dashboard</button>
+          </div>
+        )}
         <div className="content"><Outlet /></div>
       </main>
       <DialogHost />

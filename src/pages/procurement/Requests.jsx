@@ -11,6 +11,7 @@ import { short, dmy, dmyt } from '../../lib/format.js'
 import { materialDetails, MaterialExtra, HandoverBody, Block, Log } from '../../lists/execution.jsx'
 import { Scope, Toolbar, Kpis, Search, Select, Table, Acts, Pill, Drawer, Info, useOpen, isAdmin, hit, money, Note } from './kit.jsx'
 import { openFile, downloadFile } from '../../lib/files.js'
+import { viewOnly } from '../../lib/viewing.js'
 import { orderLink } from './Orders.jsx'
 
 const STAGES = ['Ordered', 'Processing', 'Dispatched', 'In Transit', 'Reached Site']
@@ -31,15 +32,15 @@ export function ProcMaterialRequests() {
   const rows = all.filter((m) => (!status || m.status === status) && hit(q, m.ref, m.projectName, m.category, m.material, m.spec, m.poRef, m.requestedBy))
   const create = (m) => nav(`/procurement/purchase-orders?mr=${encodeURIComponent(m.ref)}`)
   const stage = (m) => <Select value={m.deliveryStage || ''} onChange={(s) => s && setStage(m, s)} label="Delivery stage" options={[['', 'Update stage…'], ...STAGES.map((s) => [s, `${s} (${PERCENT[s]}%)`])]} />
-  const decide = (m) => (m.status === 'Pending Approval' ? <><button className="btn primary sm" onClick={() => approve(m)}><Icon name="check" size={13} color="#fff" /> Approve</button><button className="iact danger" title="Reject" aria-label="Reject" onClick={() => reject(m)}><Icon name="x" size={13} /></button></>
+  const decide = (m) => (viewOnly() ? null : m.status === 'Pending Approval' ? <><button className="btn primary sm" onClick={() => approve(m)}><Icon name="check" size={13} color="#fff" /> Approve</button><button className="iact danger" title="Reject" aria-label="Reject" onClick={() => reject(m)}><Icon name="x" size={13} /></button></>
     : m.status === 'Approved' ? <button className="btn primary sm" onClick={() => create(m)}><Icon name="plus" size={13} color="#fff" /> Create PO</button> : m.status === 'PO Created' ? stage(m) : null)
   return (
     <Scope>
       {cur && (
         <Drawer title={cur.material} hint={`${cur.ref} · ${cur.projectName || ''}`} onClose={() => setOpen('')}
-          foot={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn" onClick={() => setOpen('')}>Close</button>{['Pending Approval', 'Approved'].includes(cur.status) && <button className="btn danger" onClick={() => reject(cur)}>Reject</button>}{cur.status === 'Pending Approval' && <button className="btn primary" onClick={() => approve(cur)}>Approve</button>}{cur.status === 'Approved' && <button className="btn primary" onClick={() => create(cur)}>Create PO</button>}</div>}>
+          foot={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn" onClick={() => setOpen('')}>Close</button>{['Pending Approval', 'Approved'].includes(cur.status) && <button data-edit className="btn danger" onClick={() => reject(cur)}>Reject</button>}{cur.status === 'Pending Approval' && <button data-edit className="btn primary" onClick={() => approve(cur)}>Approve</button>}{cur.status === 'Approved' && <button data-edit className="btn primary" onClick={() => create(cur)}>Create PO</button>}</div>}>
           <Info rows={materialDetails(cur).map(([k, v]) => [k, v?.tag ? <Pill text={v.tag} /> : k === 'Purchase Order' ? <button className="link" onClick={() => nav(orderLink(v))}>{v}</button> : v])} />
-          {cur.status === 'PO Created' && <div className="fld" style={{ marginTop: 16 }}><span>Update delivery stage</span>{stage(cur)}</div>}
+          {cur.status === 'PO Created' && <div data-edit className="fld" style={{ marginTop: 16 }}><span>Update delivery stage</span>{stage(cur)}</div>}
           <MaterialExtra m={cur} />
         </Drawer>
       )}

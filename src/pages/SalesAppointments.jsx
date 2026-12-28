@@ -132,8 +132,8 @@ export default function SalesAppointments() {
       <div className="sa-head">
         <h2 className="sa-title">Appointments &amp; Visits</h2>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={() => nav('/sales/schedule-appointment?type=visit')}><Icon name="pin" size={15} /> Create Visit Plan</button>
-          <button className="sa-btn-primary" onClick={() => nav('/sales/schedule-appointment')}><Icon name="cal" size={16} /> Schedule Appointment</button>
+          <button data-edit className="btn" onClick={() => nav('/sales/schedule-appointment?type=visit')}><Icon name="pin" size={15} /> Create Visit Plan</button>
+          <button data-edit className="sa-btn-primary" onClick={() => nav('/sales/schedule-appointment')}><Icon name="cal" size={16} /> Schedule Appointment</button>
         </div>
       </div>
 
@@ -197,14 +197,14 @@ export default function SalesAppointments() {
                   {a.siteImage && <button className="link" onClick={() => openFile(a.siteImage)}>Site image</button>}
                 </div>}
               </div>
-              {open && <div className="sa-acts">
+              {open && <div data-edit className="sa-acts">
                 {office && a.rescheduleStatus === 'Pending' && <><button className="sa-act sa-act-done" onClick={() => decide(a, 'accept')}>Accept</button><button className="sa-act" onClick={() => decide(a, 'decline')}>Decline</button></>}
                 {a.status !== 'Started' ? <button className="sa-act sa-act-done" onClick={() => start(a)}>Start {word}</button> : <button className="sa-act sa-act-done" onClick={() => complete(a)}>End {word}</button>}
                 {a.status !== 'Started' && <button className="sa-act" onClick={() => reschedule(a)}>Reschedule</button>}
                 <button className="sa-act" onClick={() => nav(`/sales/schedule-appointment?id=${a._id}`)}>Edit</button>
                 <button className="sa-act" onClick={() => cancel(a)}>Cancel</button>
               </div>}
-              {a.status === 'Completed' && !isVisit(a) && a.leadId && <div className="sa-acts"><button className="sa-act" onClick={() => nav(`/sales/schedule-appointment?type=visit&lead=${a.leadId}`)}>Plan Site Visit</button></div>}
+              {a.status === 'Completed' && !isVisit(a) && a.leadId && <div data-edit className="sa-acts"><button className="sa-act" onClick={() => nav(`/sales/schedule-appointment?type=visit&lead=${a.leadId}`)}>Plan Site Visit</button></div>}
             </div>
           )
         })}

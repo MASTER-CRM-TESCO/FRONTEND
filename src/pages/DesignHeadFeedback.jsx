@@ -50,7 +50,7 @@ export default function DesignHeadFeedback() {
                 <span style={{ fontSize: 13 }}>Assigned Designer: <b>{r.assignedDesigner}</b></span>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button className="btn sm" onClick={() => show(r.id)}>View Specs</button>
-                  <button className="btn pri sm" onClick={() => submitDialog(r)}><Icon name="upload" size={13} color="#fff" /> Re-Upload Revised Drawing (v{(r.submissionCount || 0) + 1}.0)</button>
+                  <button data-edit className="btn pri sm" onClick={() => submitDialog(r)}><Icon name="upload" size={13} color="#fff" /> Re-Upload Revised Drawing (v{(r.submissionCount || 0) + 1}.0)</button>
                 </div>
               </div>
             </div>

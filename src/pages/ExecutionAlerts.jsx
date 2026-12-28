@@ -11,7 +11,7 @@ export default function ExecutionAlerts() {
     <>
       <div className="page-head">
         <div><div className="page-title">Notifications</div><div className="page-sub">{unread ? `${unread} unread` : 'All caught up'}</div></div>
-        {unread > 0 && <div className="ph-actions"><button className="btn" onClick={markAll}>Mark all read</button></div>}
+        {unread > 0 && <div className="ph-actions"><button data-edit className="btn" onClick={markAll}>Mark all read</button></div>}
       </div>
       {!items.length && <div className="panel"><ListState loading={loading} error={error} onRetry={reload} text="No notifications yet." /></div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

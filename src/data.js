@@ -43,6 +43,7 @@ export const MODULES = {
 export const ORDER = ['sales', 'design', 'execution', 'hrms', 'erm', 'procurement']
 
 export const navIcons = {
+  'View Individual Accounts':'people','Activity History':'activity',
   'Dashboard':'grid','Lead Management':'lead','Sales Pipeline':'trend','Appointments':'cal','Quotations':'quote',
   'Order Confirmation':'folder','Payment Collection':'wallet','Notifications':'bell','Settings':'gear',
   'Assigned Tasks':'ruler','Head Feedback':'shield','File Manager':'folder',

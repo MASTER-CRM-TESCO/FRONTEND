@@ -11,6 +11,7 @@ import { dmy, dmyt, inr, toISO, todayISO } from '../lib/format.js'
 import { useApi } from '../live/useLive.js'
 import { ListState, Pager, colorOf } from '../components/ListPage.jsx'
 import ScheduleEditor from '../components/ScheduleEditor.jsx'
+import { viewOnly } from '../lib/viewing.js'
 import Photos from '../components/Photos.jsx'
 import { X_STATUS, PRIORITY, MAT_STATUS, MR_STATUS, isHead, mine, mrTag, mrProgress, StatusCell, LastUpdate, workOf, planOf, printReports, materialFields, handoverDialog } from '../lists/execution.jsx'
 
@@ -104,7 +105,7 @@ function Tasks({ p, head }) {
               <td><span className="u-txt"><span className="u-nm">{t.title}</span><span className="cell-sub">{t.details}</span></span></td>
               <td>{t.assignee}{t.history?.length > 0 && <button className="link" style={{ background: 'none', border: 0, display: 'block', padding: 0, fontSize: 12 }} onClick={() => setHist(hist === t.id ? null : t.id)}>reassigned {t.history.length}×</button>}</td>
               <td>{dmy(t.dueDate)} {t.status !== 'Done' && t.dueDate && t.dueDate < todayISO() && <Tag text="Overdue" kind="red" />}</td>
-              <td>{head || mine(t.assignee) ? <select className={`tag-sel t-${colorOf(TASKS, t.status)}`} value={t.status} onChange={(e) => act(() => api.patch(`${url}/${t.id}`, { status: e.target.value }), 'Task updated')}>{TASKS.map(([s]) => <option key={s}>{s}</option>)}</select> : <Tag text={t.status} kind={colorOf(TASKS, t.status)} />}</td>
+              <td>{!viewOnly() && (head || mine(t.assignee)) ? <select className={`tag-sel t-${colorOf(TASKS, t.status)}`} value={t.status} onChange={(e) => act(() => api.patch(`${url}/${t.id}`, { status: e.target.value }), 'Task updated')}>{TASKS.map(([s]) => <option key={s}>{s}</option>)}</select> : <Tag text={t.status} kind={colorOf(TASKS, t.status)} />}</td>
               <td>{head && <span className="act-icons"><button className="act-ic" title="Edit / Reassign" onClick={() => edit(t)}><Icon name="pencil" size={15} /></button><button className="act-ic danger" title="Delete" onClick={() => remove(t)}><Icon name="trash" size={15} /></button></span>}</td>
             </tr>{hist === t.id && <tr><td colSpan={5}><div className="cell-sub" style={{ whiteSpace: 'normal' }}>{t.history.map((h, i) => <div key={i}>{h.from} → {h.to} · {dmyt(h.at)} by {h.by}</div>)}</div></td></tr>}</Fragment>
           ))}</tbody>
@@ -134,8 +135,8 @@ function Materials({ p, head }) {
       <div style={{ fontWeight: 800, marginBottom: 14 }}><Icon name="doc" size={15} /> Material Requirements <span className="cell-sub">· {head ? 'to Procurement' : 'approved by the Execution Head, then sent to Procurement'}</span></div>
       {(head || mine(p.engineerName)) && (
         <>
-          <div className="form-grid">{materialFields.map((f) => <Field key={f.k} f={f.type === 'textarea' ? { ...f, type: 'text', placeholder: 'Any detail for the purchase team' } : f} vals={v} error={bad[f.k]} module="execution" onChange={(k, x) => { setV((s) => ({ ...s, [k]: x })); setBad((b) => ({ ...b, [k]: undefined })) }} />)}</div>
-          <button className="btn pri" style={{ margin: '14px 0 18px' }} onClick={request} disabled={busy}><Icon name="plus" size={14} color="#fff" /> {busy ? 'Requesting…' : 'Request'}</button>
+          <div data-edit className="form-grid">{materialFields.map((f) => <Field key={f.k} f={f.type === 'textarea' ? { ...f, type: 'text', placeholder: 'Any detail for the purchase team' } : f} vals={v} error={bad[f.k]} module="execution" onChange={(k, x) => { setV((s) => ({ ...s, [k]: x })); setBad((b) => ({ ...b, [k]: undefined })) }} />)}</div>
+          <button data-edit className="btn pri" style={{ margin: '14px 0 18px' }} onClick={request} disabled={busy}><Icon name="plus" size={14} color="#fff" /> {busy ? 'Requesting…' : 'Request'}</button>
         </>
       )}
       {!data?.length ? <ListState loading={loading} error={error} onRetry={reload} text="No material has been requested for this site." /> : (
@@ -146,9 +147,9 @@ function Materials({ p, head }) {
               <td style={{ fontWeight: 600 }}>{m.ref}</td><td>{m.category || '—'}</td>
               <td><span className="u-txt"><span className="u-nm">{m.material}</span><span className="cell-sub">{[m.spec, m.rejectReason && `Rejected: ${m.rejectReason}`, m.notes].filter(Boolean).join(' · ')}</span></span></td>
               <td>{m.qty || '—'} {m.unit}</td><td>{dmy(m.neededBy)}</td>
-              <td>{(m.boq || []).map((f) => <div key={f.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}><button className="link" style={{ background: 'none', border: 0 }} title="View" onClick={() => openFile(f)}>{f.name}</button><button className="act-ic" title="Download" onClick={() => downloadFile(f)}><Icon name="download" size={13} /></button></div>)}<button className="link" style={{ background: 'none', border: 0 }} onClick={() => addBoq(m)}>+ Add</button></td>
+              <td>{(m.boq || []).map((f) => <div key={f.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}><button className="link" style={{ background: 'none', border: 0 }} title="View" onClick={() => openFile(f)}>{f.name}</button><button className="act-ic" title="Download" onClick={() => downloadFile(f)}><Icon name="download" size={13} /></button></div>)}<button data-edit className="link" style={{ background: 'none', border: 0 }} onClick={() => addBoq(m)}>+ Add</button></td>
               <td><Tag text={mrTag(m).tag} kind={mrTag(m).k} /><div className="cell-sub" style={{ marginTop: 4 }}>{mrProgress(m)}</div></td><td>{m.poRef || '—'}</td>
-              <td>{(head || mine(m.requestedBy)) && ['Pending Head Approval', 'Pending Approval'].includes(m.status) && <button className="act-ic danger" title="Withdraw" onClick={() => withdraw(m)}><Icon name="trash" size={15} /></button>}</td>
+              <td>{(head || mine(m.requestedBy)) && ['Pending Head Approval', 'Pending Approval'].includes(m.status) && <button data-edit className="act-ic danger" title="Withdraw" onClick={() => withdraw(m)}><Icon name="trash" size={15} /></button>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -217,16 +218,16 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
         </div>
         <div className="ph-actions">
           {handover && <button className="btn" onClick={() => handoverDialog(handover)}><Icon name="doc" size={14} /> View Handover Form</button>}
-          <button className="btn" onClick={() => nav(`/execution/new-design-request?project=${p.id}`)}><Icon name="ruler" size={14} /> Request Design</button>
+          <button data-edit className="btn" onClick={() => nav(`/execution/new-design-request?project=${p.id}`)}><Icon name="ruler" size={14} /> Request Design</button>
           {head ? <button className="btn pri" onClick={() => editProject(p)}><Icon name="pencil" size={14} color="#fff" /> Edit / Reassign</button>
-            : mine(p.engineerName) && p.status !== 'Completed' && <button className="btn pri" onClick={() => nav(`/execution/submit-update?project=${p.id}`)}><Icon name="plus" size={14} color="#fff" /> Submit Update</button>}
+            : mine(p.engineerName) && p.status !== 'Completed' && <button data-edit className="btn pri" onClick={() => nav(`/execution/submit-update?project=${p.id}`)}><Icon name="plus" size={14} color="#fff" /> Submit Update</button>}
         </div>
       </div>
 
       <div className="grid g-2-1" style={{ marginBottom: 18 }}>
         <div className="panel"><div className="panel-body">
           <div style={cols3}>
-            <div><Fact label="Status">{head || mine(p.engineerName) ? <select value={p.status} style={inp} onChange={(e) => act(() => api.patch(`/execution/projects/${p.id}/status`, { status: e.target.value }), 'Status updated')}>{X_STATUS.map(([s]) => <option key={s}>{s}</option>)}</select> : <Tag text={p.status} kind={colorOf(X_STATUS, p.status)} />}</Fact>{p.overdue && <div style={{ color: '#dc2626', fontSize: 12.5, fontWeight: 600, marginTop: 6 }}>Past expected completion date</div>}</div>
+            <div><Fact label="Status">{!viewOnly() && (head || mine(p.engineerName)) ? <select value={p.status} style={inp} onChange={(e) => act(() => api.patch(`/execution/projects/${p.id}/status`, { status: e.target.value }), 'Status updated')}>{X_STATUS.map(([s]) => <option key={s}>{s}</option>)}</select> : <Tag text={p.status} kind={colorOf(X_STATUS, p.status)} />}</Fact>{p.overdue && <div style={{ color: '#dc2626', fontSize: 12.5, fontWeight: 600, marginTop: 6 }}>Past expected completion date</div>}</div>
             <Fact label="Priority"><Tag text={p.priority} kind={colorOf(PRIORITY, p.priority)} /></Fact>
             <Fact label="Total Value">{p.projectValue ? inr(p.projectValue) : ''}</Fact>
           </div>
@@ -256,7 +257,7 @@ export function ProjectDetail({ id, onBack, back = 'Back to Projects' }) {
               {c.reportId && <button className="link" style={{ background: 'none', border: 0, padding: 0, marginTop: 4, fontSize: 12 }} onClick={() => openReport({ id: c.reportId })}>on a daily update</button>}
             </div>
           ))}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div data-edit style={{ display: 'flex', gap: 8 }}>
             <input placeholder={head ? 'Add instruction for engineer…' : 'Write a reply…'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} style={{ ...inp, flex: 1 }} />
             <button className="btn pri" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
           </div>

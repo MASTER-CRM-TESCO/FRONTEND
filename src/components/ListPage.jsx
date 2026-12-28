@@ -27,6 +27,7 @@ import { confirmDialog } from '../lib/dialog.jsx'
 import { toISO } from '../lib/format.js'
 import { useApi } from '../live/useLive.js'
 import { toast } from '../lib/toast.jsx'
+import { viewOnly } from '../lib/viewing.js'
 
 export const idOf = (r) => r.id ?? r.ref ?? r._id
 
@@ -46,12 +47,28 @@ export function plain(v) {
   if (v.upload) return 'No file uploaded'
   return ''
 }
+// A cell without the means to change it.
+function look(v) {
+  if (!v || typeof v !== 'object') return v
+  if ('sel' in v) return v.sel ? { ...v, save: undefined } : ''
+  if ('date' in v || v.upload) return plain(v)
+  if (v.edit) return v.note ? { ...v, edit: undefined, view: v.view } : ''
+  if (v.btn) return ''
+  if (v.links) return { links: v.links.filter(([l, fn]) => !fn || reading(l)) }
+  if (v.acts) return { acts: v.acts.filter((a) => a && READS.includes(a[0])) }
+  return v
+}
 export const colorOf = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || 'gray'
 
 const ACT = { view: ['eye', 'View'], edit: ['pencil', 'Edit'], download: ['download', 'Download'], delete: ['trash', 'Delete'], upload: ['upload', 'Upload'], money: ['money', 'Log payment'], bell: ['bell', 'Send reminder'], clock: ['clock', 'Follow-up'], print: ['doc', 'Print'], check: ['check', 'Approve'], history: ['clock', 'History'], timeline: ['activity', 'Timeline & Notes'], junk: ['trash', 'Move to Junk'] }
 
-export function Cell({ v }) {
+// In an account that is only viewed: what stays of a record's buttons and links.
+const READS = ['view', 'download', 'print', 'timeline', 'history']
+const reading = (label) => /^(view|open|print|download|project$|full site history)/i.test(label)
+
+export function Cell({ v: given }) {
   const [busy, setBusy] = useState(false)
+  const v = viewOnly() ? look(given) : given
   const stop = (e) => e.stopPropagation()
   if (v == null || v === '') return <span className="mut">—</span>
   if (typeof v !== 'object') return String(v)
@@ -61,9 +78,9 @@ export function Cell({ v }) {
   if (v.bar != null) return <Bar pct={v.bar} color={v.c} />
   if (v.tel) return <a className="link" href={`tel:${v.tel.replace(/[^\d+]/g, '')}`} onClick={stop}>{v.tel}</a>
   if (v.stack) return <span className="cell-stack">{v.stack.filter(Boolean).map((x, i) => <Cell key={i} v={x} />)}</span>
-  if (v.btn) return <button type="button" className="btn sm" title={v.title} onClick={(e) => { stop(e); v.run() }}>{v.btn}</button>
-  if (v.edit) return v.note
-    ? <span className="cell-stack" onClick={stop}><span className="cell-note" title={v.note}>{v.note}</span><span><button type="button" className="link" onClick={v.edit}>Edit</button> · <button type="button" className="link" onClick={v.view}>View More</button></span></span>
+  if (v.btn) return <button type="button" className={`btn sm ${v.kind || ''}`} title={v.title} onClick={(e) => { stop(e); v.run() }}>{v.btn}</button>
+  if (v.edit || v.view) return v.note
+    ? <span className="cell-stack" onClick={stop}><span className="cell-note" title={v.note}>{v.note}</span><span>{v.edit && <><button type="button" className="link" onClick={v.edit}>Edit</button> · </>}<button type="button" className="link" onClick={v.view}>View More</button></span></span>
     : <button type="button" className="btn sm" title="Add remarks" onClick={(e) => { stop(e); v.edit() }}><Icon name="pencil" size={12} /> Add</button>
   if (v.links) return <span onClick={stop}>{v.links.map(([l, fn], i) => <span key={l}>{i > 0 && ' · '}{fn ? <button type="button" className="link" onClick={fn}>{l}</button> : <span className="mut">{l}</span>}</span>)}</span>
   if ('sel' in v) {
@@ -143,7 +160,7 @@ export function PageHead({ title, sub, newLabel, onNew, onExport }) {
       </div>
       <div className="ph-actions">
         {onExport && <button className="btn" onClick={onExport}><Icon name="download" size={14} /> Export</button>}
-        {newLabel && onNew && <button className="btn pri" onClick={onNew}><Icon name="plus" size={15} color="#fff" /> {newLabel}</button>}
+        {newLabel && onNew && <button data-edit className="btn pri" onClick={onNew}><Icon name="plus" size={15} color="#fff" /> {newLabel}</button>}
       </div>
     </div>
   )
@@ -158,7 +175,7 @@ export function ListState({ loading, error, onRetry, text }) {
 export function RecordDrawer({ cfg, rec, cells, onClose, onEdit, onDelete }) {
   const head = cfg.name ? cfg.name(rec) : plain(cells.find((c) => c?.av) || cells.find((c) => typeof c === 'string'))
   const status = cfg.status?.(rec) || cells.find((c) => c?.tag || c?.sel)
-  const actions = (cfg.actions?.(rec) || []).filter(Boolean)
+  const actions = (cfg.actions?.(rec) || []).filter((a) => a && (!viewOnly() || reading(a.label)))
   const [pane, setPane] = useState(0)
   const panes = cfg.panes?.(rec)
   const rows = panes ? (Array.isArray(panes[pane][1]) ? panes[pane][1] : []) : cfg.details ? cfg.details(rec) : cfg.cols.map((c, i) => [c, cells[i]]).filter(([, v]) => !v?.acts && !v?.links)
@@ -181,8 +198,8 @@ export function RecordDrawer({ cfg, rec, cells, onClose, onEdit, onDelete }) {
         </div>
         <div className="drawer-foot" style={{ flexWrap: 'wrap' }}>
           {actions.map((a) => <button key={a.label} className={`btn ${a.kind || ''}`} onClick={() => a.run(onClose)}>{a.label}</button>)}
-          {onDelete && <button className="btn danger-btn" onClick={onDelete}><Icon name="x" size={14} /> Delete</button>}
-          {onEdit && <button className="btn pri" onClick={onEdit}><Icon name="doc" size={14} color="#fff" /> Edit record</button>}
+          {onDelete && <button data-edit className="btn danger-btn" onClick={onDelete}><Icon name="x" size={14} /> Delete</button>}
+          {onEdit && <button data-edit className="btn pri" onClick={onEdit}><Icon name="doc" size={14} color="#fff" /> Edit record</button>}
         </div>
       </aside>
     </>
@@ -205,7 +222,7 @@ export default function ListPage({ cfg: make }) {
   const [tile, setTile] = useState('') // label of the clicked tile
   cfg.figs = useApi(cfg.figures?.(fvals) || null, (r) => r).data
   useEffect(() => {
-    if (!cfg.remind) return undefined
+    if (!cfg.remind || viewOnly()) return undefined
     cfg.remind(recs)
     const t = setInterval(() => cfg.remind(recs), 60000) // a call falls due while the page is open, too
     return () => clearInterval(t)
@@ -268,7 +285,7 @@ export default function ListPage({ cfg: make }) {
       )}
       <div className="panel">
         <div className="toolbar">
-          <div className="tb-search"><Icon name="search" size={15} /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder={`Search ${cfg.title.toLowerCase()}…`} /></div>
+          <div className="tb-search"><Icon name="search" size={15} /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder={cfg.search || `Search ${cfg.title.toLowerCase()}…`} /></div>
           {(cfg.filters || []).map((f) => (typeof f === 'string'
             ? <label className="sd-date mini date-pick" key={f}>
                 <span className="sd-date-l">{f}</span>

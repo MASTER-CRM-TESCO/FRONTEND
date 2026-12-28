@@ -5,6 +5,7 @@ import Icon from '../lib/icons.jsx'
 import { MODULES } from '../data.js'
 import { api } from '../lib/api.js'
 import { ermSession } from '../lib/ermAuth.js'
+import { leaveAccount } from '../lib/department.js'
 import { hrmsSession } from '../lib/hrmsAuth.js'
 
 export default function Search() {
@@ -30,7 +31,7 @@ export default function Search() {
     document.addEventListener('mousedown', h)
     return () => document.removeEventListener('mousedown', h)
   }, [])
-  const go = (r) => { setOpen(false); setQ(''); nav(`${r.link}${r.link.includes('?') ? '&' : '?'}open=${encodeURIComponent(r.id)}`) }
+  const go = (r) => { setOpen(false); setQ(''); leaveAccount(r.module); nav(`${r.link}${r.link.includes('?') ? '&' : '?'}open=${encodeURIComponent(r.id)}`) }
   const ready = res?.q === text ? res : null
   return (
     <div className="search" ref={box} style={{ position: 'relative' }}>

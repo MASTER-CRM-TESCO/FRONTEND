@@ -10,6 +10,7 @@ import { useApi } from '../live/useLive.js'
 import { HandoverSignIn } from '../components/PortalLogin.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
+import { viewOnly } from '../lib/viewing.js'
 import { sameText as same } from '../components/ListPage.jsx'
 
 const unassigned = (m) => !m || /unassigned/i.test(m)
@@ -57,7 +58,7 @@ function notesDialog(l) {
 }
 const viewNotes = (l) => infoDialog({
   title: `Remarks: ${l.name}`, body: <><p style={{ whiteSpace: 'pre-wrap', margin: 0, lineHeight: 1.6 }}>{l.notes}</p>{l.notesAt && <p className="cell-sub" style={{ marginTop: 12 }}>Last updated by {l.notesBy}, {dmyt(l.notesAt)}</p>}</>,
-  foot: <button className="btn pri" onClick={() => notesDialog(l)}>Edit</button>,
+  foot: <button data-edit className="btn pri" onClick={() => notesDialog(l)}>Edit</button>,
 })
 
 const product = (v, a, b) => (num(v[a]) && num(v[b]) ? String(+(num(v[a]) * num(v[b])).toFixed(2)) : '')
@@ -261,7 +262,7 @@ export function printOrder(o) {
 }
 const orders = (nav) => {
   const cfg = {
-    title: 'Order Confirm', sub: 'Manage all sales to project handovers.', notice: () => <HandoverSignIn />, path: '/sales/orders', name: (o) => o.client, dateOf: (o) => toISO(o.dateOfOrder || o.createdAt),
+    title: 'Order Confirm', sub: 'Manage all sales to project handovers.', notice: () => !viewOnly() && <HandoverSignIn />, path: '/sales/orders', name: (o) => o.client, dateOf: (o) => toISO(o.dateOfOrder || o.createdAt),
     newLabel: 'New Handover Form', newTo: '/sales/order-confirm', editTo: (o) => `/sales/order-confirm?id=${o.id}`, canDelete: () => getSalesRole() !== 'Sales Manager',
     filters: ['From', 'To', pick('All Managers', (o) => o.manager || o.salesperson)], empty: 'No orders yet. Click New Handover Form to confirm one.',
     cols: ['Lead id', 'Client name', 'Project type', 'Location', 'Salesperson', 'Value', 'Actions'],
@@ -286,7 +287,7 @@ function OrderProgress({ o }) {
       {!terms.length && <p className="mut">No payment terms on this order.</p>}
       {terms.map((t, i) => (
         <label key={i} className="drawer-row" style={{ cursor: 'pointer', alignItems: 'center' }}>
-          <span className="dr-k" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><input type="checkbox" checked={!!t.collected} onChange={() => act(() => api.post(`${url('/sales/orders', o.id)}/milestones/${i}`, { collected: !t.collected }), t.collected ? 'Marked as pending' : 'Marked as collected')} /> {t.term} ({t.percentage}%)</span>
+          <span className="dr-k" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><input type="checkbox" disabled={viewOnly()} checked={!!t.collected} onChange={() => act(() => api.post(`${url('/sales/orders', o.id)}/milestones/${i}`, { collected: !t.collected }), t.collected ? 'Marked as pending' : 'Marked as collected')} /> {t.term} ({t.percentage}%)</span>
           <span className="dr-v">{inr(t.value)} <Tag text={t.collected ? 'COLLECTED' : 'PENDING'} kind={t.collected ? 'green' : 'amber'} /></span>
         </label>
       ))}
@@ -319,7 +320,7 @@ function Billing({ p }) {
     fields: BILLING.map(([k, label]) => ({ k, label, type: /mobile/i.test(k) ? 'phone' : k === 'email' ? 'email' : /Address/.test(k) ? 'textarea' : undefined, wide: /Address/.test(k) })),
     onSubmit: async (v) => { await api.edit(url('/sales/payments', p.id), p, { billing: Object.fromEntries(BILLING.map(([k]) => [k, v[k] || ''])) }); saved('Billing details saved') },
   })
-  return <><div className="drawer-eyebrow">Client &amp; Project Details</div>{BILLING.map(([k, l]) => <div className="drawer-row" key={k}><span className="dr-k">{l}</span><span className="dr-v">{b[k] || '—'}</span></div>)}<button className="btn sm" style={{ marginTop: 14 }} onClick={edit}>Edit billing details</button></>
+  return <><div className="drawer-eyebrow">Client &amp; Project Details</div>{BILLING.map(([k, l]) => <div className="drawer-row" key={k}><span className="dr-k">{l}</span><span className="dr-v">{b[k] || '—'}</span></div>)}<button data-edit className="btn sm" style={{ marginTop: 14 }} onClick={edit}>Edit billing details</button></>
 }
 const uploadInvoice = (p) => formDialog({
   title: 'Upload Invoice', submitLabel: 'Submit', module: 'sales', values: { invoiceValue: String(p.invoiceValue || ''), invoiceFile: p.invoiceFile },
@@ -360,7 +361,7 @@ const payments = (nav) => {
       ['Billing Details', <Billing key="b" p={p} />],
       ['Upload Invoice', [['Invoice Value (₹)', inr(p.invoiceValue)], ['Document', p.invoiceFile ? { file: p.invoiceFile, open: () => openFile(p.invoiceFile) } : 'No file uploaded'], ['', { btn: p.invoiceFile ? 'Replace invoice' : 'Upload invoice', run: () => uploadInvoice(p) }]]],
       ['Timeline', <History key="t" title="Timeline" items={payEvents(p)} empty="No timeline events yet." />],
-      ['Notes', <div key="n"><button className="btn sm" onClick={() => addNote(p)}>Add Note</button><History title="Notes" empty="No notes yet." items={[...(p.notes ? [{ message: p.notes, timestamp: 'Original payment note' }] : []), ...(p.notesLog || []).map((n) => ({ message: n.text, timestamp: dmyt(n.at), by: n.by }))]} /></div>],
+      ['Notes', <div key="n"><button data-edit className="btn sm" onClick={() => addNote(p)}>Add Note</button><History title="Notes" empty="No notes yet." items={[...(p.notes ? [{ message: p.notes, timestamp: 'Original payment note' }] : []), ...(p.notesLog || []).map((n) => ({ message: n.text, timestamp: dmyt(n.at), by: n.by }))]} /></div>],
     ],
     actions: (p) => [
       num(p.pendingPayments) > 0 && { label: 'Log payment', kind: 'ok-btn', run: () => logPayment(p) },

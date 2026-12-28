@@ -1,6 +1,7 @@
 import { getUser } from './auth.js'
-import { rolesIn as heldRoles } from './department.js'
+import { connected, rolesIn as heldRoles } from './department.js'
 import { ermSession } from './ermAuth.js'
+import { viewed } from './viewing.js'
 
 // The role a user is working in: their last choice if they hold it, else the first they hold.
 function activeRole(key, moduleId, all, preferred) {
@@ -45,8 +46,20 @@ export const heldExecRoles = () => heldRoles('execution', EXEC_ROLES)
 export function getExecRole() { return activeRole(EXK, 'execution', EXEC_ROLES, 'Execution Head') }
 export function setExecRole(r) { try { localStorage.setItem(EXK, r) } catch {} }
 
-// Sidebar entries for the current user in a module.
+// The Managing Directors can open the accounts of employees in these modules, view only.
+export const VIEW_ACCOUNTS = 'View Individual Accounts'
+export const canViewAccounts = (moduleId) => !!getUser()?.isSuperAdmin && ['sales', 'design', 'execution', 'procurement'].includes(moduleId)
+
+// Sidebar entries for the current user in a module. While an account is viewed: the employee's own
+// menu without the pages that only change something, and what the employee has done.
 export function navFor(moduleId, nav) {
+  const items = menuFor(moduleId, nav)
+  // The Execution Portal hands out the alerts of a member only to that member.
+  const leave = ['Settings', 'Submit Update', ...(connected('execution') ? ['Alerts'] : [])]
+  if (viewed(moduleId)) return [...items.filter((n) => !leave.includes(n)), 'Activity History']
+  return canViewAccounts(moduleId) ? [items[0], VIEW_ACCOUNTS, ...items.slice(1)] : items
+}
+function menuFor(moduleId, nav) {
   const menu = moduleId === 'sales' ? SALES_MENUS[getSalesRole()]
     : moduleId === 'design' ? DESIGN_MENUS[getDesignRole()]
       : moduleId === 'execution' ? EXEC_MENUS[getExecRole()] : null

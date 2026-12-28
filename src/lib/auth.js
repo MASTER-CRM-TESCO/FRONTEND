@@ -3,6 +3,7 @@
 // The backend checks the token and permissions again on every request.
 import { useSyncExternalStore } from 'react'
 import { api, getToken, setToken, onUnauthorized } from './api.js'
+import { onViewer, setViewed } from './viewing.js'
 
 const UKEY = 'mcrm-user'
 const ROLE_KEYS = ['crm-sales-role', 'crm-design-role', 'crm-exec-role', 'crm-sales-view', 'crm-sales-emp']
@@ -20,6 +21,7 @@ function readUser() {
 }
 
 let user = readUser()
+onViewer(() => user)
 let endedBy = null // 'logout' | 'expired' | null
 const subs = new Set()
 const emit = () => subs.forEach((f) => f())
@@ -38,6 +40,7 @@ function clear(reason) {
   endedBy = reason
   user = null
   setToken(null)
+  setViewed(null)
   try { stores().forEach((s) => { s.removeItem(UKEY); ROLE_KEYS.forEach((k) => s.removeItem(k)) }) } catch { /* storage off */ }
   emit()
 }

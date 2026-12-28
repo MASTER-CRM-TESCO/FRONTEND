@@ -1,5 +1,6 @@
 // The notifications of one module: list, unread count, and marking as read.
 import { api } from './api.js'
+import { viewed } from './viewing.js'
 import { useApi, refreshLive } from '../live/useLive.js'
 import { toast } from './toast.jsx'
 import { timeAgo } from './format.js'
@@ -13,6 +14,6 @@ export function useInbox(moduleId) {
   return {
     items, loading, error, reload, unread: items.filter((n) => !n.read).length,
     markAll: () => quiet(() => api.post(`${pathOf(moduleId)}/read-all`)),
-    markOne: (n) => (n.read ? null : quiet(() => api.patch(`${pathOf(n.module || moduleId)}/${n.id}/read`))),
+    markOne: (n) => (n.read || viewed(moduleId) ? null : quiet(() => api.patch(`${pathOf(n.module || moduleId)}/${n.id}/read`))),
   }
 }

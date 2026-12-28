@@ -8,6 +8,7 @@ import { Picker, FileInput } from '../../lib/fields.jsx'
 import { ListState } from '../../components/ListPage.jsx'
 import { refreshLive } from '../../live/useLive.js'
 import { toast } from '../../lib/toast.jsx'
+import { viewOnly } from '../../lib/viewing.js'
 import { num, inr } from '../../lib/format.js'
 
 export const UNITS = ['MT', 'Kg', 'Nos', 'Sq.ft', 'Sq.m', 'Rft', 'Mtr', 'Ltr', 'Bag', 'Set', 'Lot']
@@ -37,15 +38,16 @@ export function Kpis({ items }) {
   return <div className="kpis">{items.map(([l, v, icon, bad]) => <div className="kpi" key={l}>{icon && <span className="kpi-ic"><Icon name={icon} size={16} /></span>}<div className="l">{l}</div><div className={'v' + (bad ? ' bad' : '')}>{v}</div></div>)}</div>
 }
 export function Search({ q, setQ, ph }) { return <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ph} aria-label={ph} /> }
-export function Select({ value, onChange, options, label }) {
-  return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>{options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{t}</option> })}</select>
+// `edit` marks a list that changes a record: it cannot be used in an account that is only viewed.
+export function Select({ value, onChange, options, label, edit }) {
+  return <select disabled={edit && viewOnly()} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>{options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{t}</option> })}</select>
 }
 export const hit = (q, ...parts) => !q.trim() || parts.flat().filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
 
 const TITLE = { eye: 'View', pencil: 'Edit', trash: 'Delete', download: 'Print / PDF', wallet: 'Record payment', doc: 'Copy', truck: 'Create challan' }
 // Row buttons: [[icon, handler, title]]. Falsy entries are left out.
 export function Acts({ items }) {
-  return <span className="iacts" onClick={(e) => e.stopPropagation()}>{items.filter(Boolean).map(([a, fn, title]) => <button key={a} type="button" title={title || TITLE[a]} aria-label={title || TITLE[a]} className={`iact ${a === 'trash' ? 'danger' : ''}`} onClick={fn}><Icon name={a} size={14} /></button>)}</span>
+  return <span className="iacts" onClick={(e) => e.stopPropagation()}>{items.filter((x) => x && (!viewOnly() || ['eye', 'download'].includes(x[0]))).map(([a, fn, title]) => <button key={a} type="button" title={title || TITLE[a]} aria-label={title || TITLE[a]} className={`iact ${a === 'trash' ? 'danger' : ''}`} onClick={fn}><Icon name={a} size={14} /></button>)}</span>
 }
 // heads: 'Name' or '#Name' for a number column. `list` is a useApi() result.
 export function Table({ heads, list, empty, foot, rows, children }) {

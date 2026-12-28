@@ -110,8 +110,8 @@ function Record({ form, onEdit }) {
   return (
     <div className="p-row">
       <div className="p-row-h" style={{ flexWrap: 'wrap' }}><span style={{ color: 'var(--p-fg)' }}>{form.title || form.ref || form.id}<div className="sub">{[form.id, form.ref, design && form.data?.designType, dmy(form.date, '')].filter(Boolean).join(' · ')} {design && <Pill text={form.data?.status} />}</div></span>
-        <span>{!design && <button className="link" onClick={() => print(form)}>Print / PDF</button>}<button className="link" onClick={onEdit}>Edit</button><button className="link" onClick={() => upload(design ? 'design' : 'completed')}>{design ? 'Upload design file' : 'Upload completed form'}</button><button className="link" onClick={() => upload('support')}>+ Supporting document</button><button className="link" onClick={remove}>Delete</button></span></div>
-      {files.length > 0 && <Info rows={files.map((x) => [`${TAG[x.category] || 'File'} · ${x.name}`, <span key={x.id}><button className="link" onClick={() => openFile(x)}>View</button><button className="link" onClick={() => downloadFile(x)}>Download</button><button className="link" onClick={() => save(files.filter((y) => y.id !== x.id), 'File removed')}>Remove</button></span>])} />}
+        <span>{!design && <button className="link" onClick={() => print(form)}>Print / PDF</button>}<button data-edit className="link" onClick={onEdit}>Edit</button><button data-edit className="link" onClick={() => upload(design ? 'design' : 'completed')}>{design ? 'Upload design file' : 'Upload completed form'}</button><button data-edit className="link" onClick={() => upload('support')}>+ Supporting document</button><button data-edit className="link" onClick={remove}>Delete</button></span></div>
+      {files.length > 0 && <Info rows={files.map((x) => [`${TAG[x.category] || 'File'} · ${x.name}`, <span key={x.id}><button className="link" onClick={() => openFile(x)}>View</button><button className="link" onClick={() => downloadFile(x)}>Download</button><button data-edit className="link" onClick={() => save(files.filter((y) => y.id !== x.id), 'File removed')}>Remove</button></span>])} />}
     </div>
   )
 }
@@ -124,7 +124,7 @@ export default function ProjectForms({ project, forms, kinds }) {
       {edit && <Editor {...edit} project={project} bank={bank} onClose={() => setEdit(null)} />}
       {kinds.map((kind) => {
         const list = forms.filter((x) => x.kind === kind)
-        return <Card key={kind} title={TITLE[kind]} right={<button className="btn primary sm" onClick={() => setEdit({ kind })}>+ New {NAME[kind]}</button>}>{list.length ? <div style={{ display: 'grid', gap: 10 }}>{list.map((x) => <Record key={x.id} form={x} onEdit={() => setEdit({ kind, form: x })} />)}</div> : <p className="p-note">None yet. A new one is filled in from this project.</p>}</Card>
+        return <Card key={kind} title={TITLE[kind]} right={<button data-edit className="btn primary sm" onClick={() => setEdit({ kind })}>+ New {NAME[kind]}</button>}>{list.length ? <div style={{ display: 'grid', gap: 10 }}>{list.map((x) => <Record key={x.id} form={x} onEdit={() => setEdit({ kind, form: x })} />)}</div> : <p className="p-note">None yet. A new one is filled in from this project.</p>}</Card>
       })}
     </>
   )

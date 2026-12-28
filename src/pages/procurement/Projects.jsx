@@ -7,6 +7,7 @@ import { act } from '../../lib/act.js'
 import { confirmDialog } from '../../lib/dialog.jsx'
 import { toast } from '../../lib/toast.jsx'
 import { exportCsv } from '../../lib/exportCsv.js'
+import { viewOnly } from '../../lib/viewing.js'
 import { useApi } from '../../live/useLive.js'
 import { short, dmy, dmyt, todayISO, num } from '../../lib/format.js'
 import { openFile, downloadFile } from '../../lib/files.js'
@@ -101,14 +102,14 @@ function Budget({ p }) {
   return (
     <>
       <Kpis items={[['Allocated Budget', money(p.budget), 'money'], ['Total Approved', money(sum('approved')), 'check'], ['Total Actual Cost', money(sum('actual')), 'wallet'], ['Balance', money(sum('approved') - sum('actual')), 'chart', sum('approved') < sum('actual')], ['Budget Utilised', used, 'chart']]} />
-      <Toolbar title="Project Budget Planning Sheet"><label className="p-check">Allocated Budget (₹) <input type="number" min="0" value={plan ?? p.budget ?? ''} onChange={(e) => setPlan(e.target.value)} style={{ width: 150 }} /></label><button className="btn" disabled={plan === null || num(plan) < 0} onClick={savePlan}>Save allocated</button><button className="btn" onClick={csv}><Icon name="download" size={14} /> Export</button><button className="btn" onClick={() => change([...rows, { head: '' }])}>+ Add budget head</button><button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save budget sheet'}</button></Toolbar>
+      <Toolbar title="Project Budget Planning Sheet"><label className="p-check">Allocated Budget (₹) <input type="number" min="0" disabled={viewOnly()} value={plan ?? p.budget ?? ''} onChange={(e) => setPlan(e.target.value)} style={{ width: 150 }} /></label><button className="btn" data-edit disabled={plan === null || num(plan) < 0} onClick={savePlan}>Save allocated</button><button className="btn" onClick={csv}><Icon name="download" size={14} /> Export</button><button data-edit className="btn" onClick={() => change([...rows, { head: '' }])}>+ Add budget head</button><button data-edit className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save budget sheet'}</button></Toolbar>
       <Table list={{}} rows={rows} empty="" heads={['Sl. No', 'Description', ...COLS.map((c) => `#${c[1]}`), '#Balance', 'Remarks', '']} foot={<tr><td colSpan={2}>TOTAL PROJECT BUDGET</td>{COLS.map((c) => <td key={c[0]} className="num">{money(sum(c[0]))}</td>)}<td className="num">{money(sum('approved') - sum('actual'))}</td><td colSpan={2} /></tr>}>
         {rows.map((r, i) => (
           <tr key={i}>
-            <td>{i + 1}</td><td><input value={r.head || ''} placeholder="Description" onChange={(e) => put(i, 'head', e.target.value)} aria-label="Budget head" style={{ minWidth: 190 }} /></td>
-            {COLS.map(([k, l]) => <td key={k} className="num"><input type="number" min="0" value={r[k] || ''} aria-label={`${r.head} ${l}`} onChange={(e) => put(i, k, e.target.value)} style={{ width: 118, textAlign: 'right' }} /></td>)}
+            <td>{i + 1}</td><td><input disabled={viewOnly()} value={r.head || ''} placeholder="Description" onChange={(e) => put(i, 'head', e.target.value)} aria-label="Budget head" style={{ minWidth: 190 }} /></td>
+            {COLS.map(([k, l]) => <td key={k} className="num"><input type="number" min="0" disabled={viewOnly()} value={r[k] || ''} aria-label={`${r.head} ${l}`} onChange={(e) => put(i, k, e.target.value)} style={{ width: 118, textAlign: 'right' }} /></td>)}
             <td className={'num' + (num(r.approved) < num(r.actual) ? ' overdue' : '')}>{money(num(r.approved) - num(r.actual))}</td>
-            <td><input value={r.remarks || ''} aria-label="Remarks" onChange={(e) => put(i, 'remarks', e.target.value)} /></td><td><Acts items={[['trash', () => change(rows.filter((_, j) => j !== i)), 'Remove']]} /></td>
+            <td><input disabled={viewOnly()} value={r.remarks || ''} aria-label="Remarks" onChange={(e) => put(i, 'remarks', e.target.value)} /></td><td><Acts items={[['trash', () => change(rows.filter((_, j) => j !== i)), 'Remove']]} /></td>
           </tr>
         ))}
       </Table>
@@ -127,7 +128,7 @@ function Design({ p, d }) {
   return (
     <>
       {add && <FormDrawer title="Raise Design Request" hint={`For ${p.name}${p.code ? ` · ${p.code}` : ''}. This is sent to the Design team and tracked here.`} fields={REQUEST} values={{ designType: '2D + 3D', projectType: 'PEB', priority: 'Medium', attachments: [] }} submitLabel="Send Request" done={(r) => `${r.data.id} sent to the Design team`} onClose={() => setAdd(false)} onSave={(v) => api.post('/procurement/design-requests', { ...v, projectId: p.id })} />}
-      <Card title="Design requests" right={<button className="btn primary sm" onClick={() => setAdd(true)}>+ Raise Design Request</button>}>
+      <Card title="Design requests" right={<button data-edit className="btn primary sm" onClick={() => setAdd(true)}>+ Raise Design Request</button>}>
         {d.designs.length ? <div style={{ display: 'grid', gap: 10 }}>{d.designs.map((r) => {
           const done = ['Approved', 'Completed'].includes(r.status), out = done ? r.approvedFiles || [] : r.submittals.map((s) => s.file).filter(Boolean)
           return <div className="p-row" key={r.id}><div className="p-row-h"><span style={{ color: 'var(--p-fg)' }}>{r.id} · {r.designType}<div className="sub">{[`Designer: ${r.assignedDesigner || 'Unassigned'}`, r.dueDate && `Due ${dmy(r.dueDate)}`, r.priority].filter(Boolean).join(' · ')}</div></span><Pill text={r.status} /></div>{r.notes && <p className="p-note">{r.notes}</p>}{r.attachments?.length > 0 && <><div className="sub" style={{ marginTop: 8 }}>Attachments</div>{files(r.attachments)}</>}{r.feedback && !done && <p className="p-note"><b>{r.status === 'Rejected' ? 'Rejected' : 'Changes requested'}:</b> {r.feedback}</p>}{out.length > 0 && <><div className="sub" style={{ marginTop: 8 }}>{done ? 'Approved design files' : 'Submitted files'}</div>{files(out)}</>}</div>
@@ -186,7 +187,7 @@ function ProjectPage({ id, onBack }) {
   return (
     <Scope>
       {edit && <ProjectForm project={p} onClose={() => setEdit(false)} />}
-      <Toolbar title={p.name} sub={[p.code, p.client].filter(Boolean).join(' · ') || p.id} chip={<Select value={p.status} onChange={(x) => setStatus(p, x)} label="Project status" options={STATUS} />}>{back}<button className="btn primary" onClick={() => setEdit(true)}><Icon name="pencil" size={14} /> Edit project</button></Toolbar>
+      <Toolbar title={p.name} sub={[p.code, p.client].filter(Boolean).join(' · ') || p.id} chip={<Select edit value={p.status} onChange={(x) => setStatus(p, x)} label="Project status" options={STATUS} />}>{back}<button data-edit className="btn primary" onClick={() => setEdit(true)}><Icon name="pencil" size={14} /> Edit project</button></Toolbar>
       <div className="ptabs">{TABS.map(([k, l, ic]) => <button key={k} className={`ptab ${on === k ? 'active' : ''}`} onClick={() => setTab(k)}><Icon name={ic} size={15} /> {l}</button>)}</div>
       {on === 'overview' && <>
         <Kpis items={[['Allocated Budget', money(p.budget), 'money'], ['Total PO Value', money(value), 'receipt'], ...(admin ? [['Payments', money(paid), 'hand'], ['Outstanding', money(due), 'wallet']] : [['Purchase Orders', d.orders.length, 'cart']])]} />
@@ -233,7 +234,7 @@ export function ProcProjects() {
         {rows.map((p) => (
           <tr key={p.id} className="row-click" onClick={() => setOpen(p.id)}>
             <td style={{ fontWeight: 600 }}>{p.name}<div className="sub">{p.id}</div></td><td className="id">{p.code || '—'}</td><td>{p.client || '—'}</td><td className="num">{money(p.budget)}</td>{admin ? <><td className="num">{money(p.poValue)}{p.poCount > 0 && <div className="sub">{p.poCount} PO{p.poCount > 1 ? 's' : ''}</div>}</td><td className="num">{money(p.paid)}</td><td className="num">{money(p.out)}</td></> : <td className="num">{p.poCount}</td>}
-            <td className="sub">{dmy(p.creationDate || p.createdAt)}</td><td onClick={(e) => e.stopPropagation()}><Select value={p.status} onChange={(x) => setStatus(p, x)} label={`Status of ${p.name}`} options={STATUS} /></td><td><Acts items={[['eye', () => setOpen(p.id)], ['pencil', () => setForm({ project: p })], ['trash', () => remove(p)]]} /></td>
+            <td className="sub">{dmy(p.creationDate || p.createdAt)}</td><td onClick={(e) => e.stopPropagation()}><Select edit value={p.status} onChange={(x) => setStatus(p, x)} label={`Status of ${p.name}`} options={STATUS} /></td><td><Acts items={[['eye', () => setOpen(p.id)], ['pencil', () => setForm({ project: p })], ['trash', () => remove(p)]]} /></td>
           </tr>
         ))}
       </Table>

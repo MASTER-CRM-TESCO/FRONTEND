@@ -84,7 +84,7 @@ export default function DesignTeamDashboard() {
                     <td>
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button className="btn sm" onClick={() => setOpen(r.id)}>Specs</button>
-                        {(isActive(r) || isBack(r)) && <button className="btn pri sm" onClick={() => submitDialog(r)}><Icon name="upload" size={13} color="#fff" /> Upload</button>}
+                        {(isActive(r) || isBack(r)) && <button data-edit className="btn pri sm" onClick={() => submitDialog(r)}><Icon name="upload" size={13} color="#fff" /> Upload</button>}
                       </div>
                     </td>
                   </tr>

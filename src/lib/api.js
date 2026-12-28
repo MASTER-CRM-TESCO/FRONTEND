@@ -1,5 +1,7 @@
 // Master CRM API client — talks to the unified backend.
 // Base URL comes from VITE_API_URL (set in .env), defaults to local dev.
+import { viewedFor } from './viewing.js'
+
 const BASE = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api'
 const TKEY = 'mcrm-token'
 
@@ -32,10 +34,11 @@ const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login', '/
 
 // `file` sends its bytes as they are; `blob` returns the answer as a file.
 async function req(path, { method = 'GET', body, file, blob } = {}) {
-  const tok = getToken(), tokens = portalTokens(path)
+  const tok = getToken(), tokens = portalTokens(path), who = viewedFor(path)
+  if (who && method !== 'GET') throw new Error(`You are viewing the account of ${who.name}. It is view only, so nothing was changed.`)
   let res
   try {
-    res = await fetch(BASE + path, { method, headers: { ...authHeaders(tokens), 'Content-Type': file ? 'application/octet-stream' : 'application/json' }, body: file || (body ? JSON.stringify(body) : undefined) })
+    res = await fetch(BASE + path, { method, headers: { ...authHeaders(tokens), ...(who && !who.names && { 'X-View-Account': who.id }), 'Content-Type': file ? 'application/octet-stream' : 'application/json' }, body: file || (body ? JSON.stringify(body) : undefined) })
   } catch {
     throw new Error('Cannot reach the server. Check your connection and try again.')
   }

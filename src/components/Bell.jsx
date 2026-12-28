@@ -6,6 +6,7 @@ import { MODULES } from '../data.js'
 import { pref } from '../lib/prefs.js'
 import { useInbox } from '../lib/inbox.js'
 import { useErmSession } from '../lib/ermAuth.js'
+import { leaveAccount } from '../lib/department.js'
 import { useHrmsSession } from '../lib/hrmsAuth.js'
 
 export default function Bell() {
@@ -29,7 +30,7 @@ export default function Bell() {
     if (!fresh?.length || !pref('browserAlerts') || window.Notification?.permission !== 'granted') return
     for (const n of fresh.slice(0, 3)) {
       const alert = new window.Notification(n.title, { body: n.message, icon: '/favicon.png' })
-      alert.onclick = () => { window.focus(); if (n.link) nav(n.link) }
+      alert.onclick = () => { window.focus(); if (n.link) { leaveAccount(n.module); nav(n.link) } }
     }
   }, [items, loading, error, nav])
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function Bell() {
           </div>
           {!items.length && <div className="pmenu-i" style={{ color: 'var(--mut)', cursor: 'default' }}>{error || (loading ? 'Loading…' : "You're all caught up.")}</div>}
           {items.slice(0, 20).map((n) => (
-            <button key={n.id} className="pmenu-i" style={{ alignItems: 'flex-start', background: n.read ? undefined : 'var(--acc-soft)', marginBottom: 3 }} onClick={() => { markOne(n); setOpen(false); if (n.link) nav(n.link) }}>
+            <button key={n.id} className="pmenu-i" style={{ alignItems: 'flex-start', background: n.read ? undefined : 'var(--acc-soft)', marginBottom: 3 }} onClick={() => { markOne(n); setOpen(false); if (n.link) { leaveAccount(n.module); nav(n.link) } }}>
               <span className="u-txt" style={{ whiteSpace: 'normal' }}><span className="u-nm">{n.title}</span><span className="cell-sub" style={{ whiteSpace: 'normal' }}>{n.message}</span><span className="cell-sub">{MODULES[n.module]?.short} · {n.when}</span></span>
             </button>
           ))}

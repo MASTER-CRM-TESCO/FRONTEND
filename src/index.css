@@ -723,3 +723,11 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .sa-visit b{width:100%;color:var(--ink)}
 @media(max-width:1200px){.sa-body{grid-template-columns:minmax(0,1fr)}.sa-tiles.four{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.sa-tiles.four{grid-template-columns:1fr}}
+
+/* View Individual Accounts: whose account is open, and nothing to change it with */
+.view-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 22px;background:var(--acc-soft);border-bottom:1px solid var(--line);color:var(--acc);font-size:13.5px;flex:none}
+.view-bar .view-who{color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.view-bar .btn{margin-left:auto}
+.view-only [data-edit]{display:none!important}
+.view-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc-soft);color:var(--acc);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13.5px}
+.view-strip span{color:var(--ink);flex:1;min-width:200px}
