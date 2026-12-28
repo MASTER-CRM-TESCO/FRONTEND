@@ -29,7 +29,7 @@ export function VendorForm({ fab, vendor, onClose }) {
   return (
     <FormDrawer title={vendor ? `Edit ${word}` : `Add ${word}`} hint={`Fields marked * are required.${fab ? '' : ' Outstanding and available credit are calculated from purchase orders.'}`} fields={fields} values={values}
       submitLabel={vendor ? 'Save changes' : `Add ${word}`} done={vendor ? `${word} saved` : `${word} added`} onClose={onClose}
-      onSave={(v) => { const { vid, ...b } = v; return vendor ? api.patch(`/procurement/vendors/${vendor.vid}`, b) : api.post('/procurement/vendors', { ...b, vid: vid || undefined, type: fab ? 'Fabricator' : 'Supplier' }) }} />
+      onSave={(v) => { const { vid, ...b } = v; return vendor ? api.edit(`/procurement/vendors/${vendor.vid}`, vendor, b) : api.post('/procurement/vendors', { ...b, vid: vid || undefined, type: fab ? 'Fabricator' : 'Supplier' }) }} />
   )
 }
 
@@ -56,7 +56,7 @@ function Master({ fab }) {
   const cur = all.find((v) => v.vid === open)
   const rows = all.filter((v) => (!status || v.status === status) && hit(q, v.vid, v.name, v.contact, v.mobile, v.email, v.gst, v.material))
   const admin = isAdmin(), sum = (k) => all.reduce((s, v) => s + v[k], 0), value = short(sum('value'))
-  const setState = (v, s) => act(() => api.patch(`/procurement/vendors/${v.vid}`, { status: s }), `${v.name}: ${s}`)
+  const setState = (v, s) => act(() => api.edit(`/procurement/vendors/${v.vid}`, v, { status: s }), `${v.name}: ${s}`)
   const remove = async (v) => { if (await confirmDialog({ title: `Delete ${v.name}?`, message: `${v.vid} will be removed permanently.`, confirmLabel: 'Delete', danger: true })) act(() => api.del(`/procurement/vendors/${v.vid}`), `${word} deleted`) }
   const acts = (v) => <Acts items={[['eye', () => setOpen(v.vid)], ['pencil', () => setForm({ vendor: v })], ['trash', () => remove(v)]]} />
   const name = (v) => <td style={{ fontWeight: 600 }}>{v.name}</td>

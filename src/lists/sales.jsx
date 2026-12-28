@@ -7,6 +7,7 @@ import { dmy, dmyt, inr, short, num, uniq, toISO, todayISO } from '../lib/format
 import { getSalesRole } from '../lib/role.js'
 import { LEAD_STATUS, SOURCES, DESIGN_REQ } from '../forms/sales.js'
 import { useApi } from '../live/useLive.js'
+import { HandoverSignIn } from '../components/PortalLogin.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { sameText as same } from '../components/ListPage.jsx'
@@ -51,7 +52,7 @@ function notesDialog(l) {
   formDialog({
     title: l.notes ? 'Edit remarks' : 'Add remarks', submitLabel: 'Save', message: `${l.name} (${l.id})`, values: { notes: l.notes },
     fields: [{ k: 'notes', label: 'Remarks', type: 'textarea', wide: true, placeholder: 'Type the complete remarks here…' }],
-    onSubmit: async (v) => { await api.patch(url('/sales/leads', l.id), { notes: v.notes || '' }); saved('Remarks saved') },
+    onSubmit: async (v) => { await api.edit(url('/sales/leads', l.id), l, { notes: v.notes || '' }); saved('Remarks saved') },
   })
 }
 const viewNotes = (l) => infoDialog({
@@ -80,7 +81,7 @@ export function designDialog(l) {
       { type: 'head', k: 'h5', label: 'Section 3: Doors & windows', step: 1 }, { k: 'doorsWindows', label: 'Doors & Windows', type: 'textarea', wide: true, step: 1, placeholder: 'No doors or windows specified yet.' },
     ],
     onSubmit: async (v) => {
-      await api.patch(url('/sales/leads', l.id), { designDetails: { ...v, totalArea: product(v, 'plotLength', 'plotWidth'), buildingArea: product(v, 'buildingLength', 'buildingWidth') } })
+      await api.edit(url('/sales/leads', l.id), l, { designDetails: { ...v, totalArea: product(v, 'plotLength', 'plotWidth'), buildingArea: product(v, 'buildingLength', 'buildingWidth') } })
       saved('Design requirements saved')
     },
   })
@@ -97,7 +98,7 @@ export function printLead(l) {
   ${l.notes ? `<h2>Notes</h2><p>${esc(l.notes)}</p>` : ''}${l.history?.length ? `<h2>Activity</h2>${tableHtml(['When', 'Activity', 'By'], l.history.map((h) => [h.timestamp, [h.message, h.remark].filter(Boolean).join('. '), h.by]))}` : ''}`)
 }
 async function toJunk(l) {
-  if (await confirmDialog({ title: 'Move lead to Junk?', message: `This will move ${l.name || 'this lead'} to Junk. The lead is not permanently deleted. You can still view it with the Junk filter.`, confirmLabel: 'Move to Junk', danger: true })) act(() => api.patch(url('/sales/leads', l.id), { status: 'JUNK', remark: 'Lead moved to Junk' }), 'Lead moved to Junk')
+  if (await confirmDialog({ title: 'Move lead to Junk?', message: `This will move ${l.name || 'this lead'} to Junk. The lead is not permanently deleted. You can still view it with the Junk filter.`, confirmLabel: 'Move to Junk', danger: true })) act(() => api.edit(url('/sales/leads', l.id), l, { status: 'JUNK', remark: 'Lead moved to Junk' }), 'Lead moved to Junk')
 }
 
 function History({ items, title = 'History', empty }) {
@@ -123,7 +124,7 @@ const leads = (nav) => {
       title: 'Status Update Remark', submitLabel: 'Change Status', message: `${l.name} (${l.id}): ${l.status} to ${status}.`,
       fields: [{ k: 'remark', label: 'Add a Remark / Note for this transition', type: 'textarea', wide: true, required: true, placeholder: 'Enter details or reason for this status change...' }], resolve,
       onSubmit: async (v) => {
-        await api.patch(url('/sales/leads', l.id), { status, remark: v.remark })
+        await api.edit(url('/sales/leads', l.id), l, { status, remark: v.remark })
         saved('Status updated')
         // These two statuses continue with their own form, as in the original portal.
         if (status === 'APPT FIXED') nav(`/sales/schedule-appointment?lead=${l.id}`)
@@ -159,11 +160,11 @@ const leads = (nav) => {
       const own = (o) => { if (look) delete o.save; return o }
       return [
         String(i + 1), dmy(l.date || l.createdAt), l.id, { av: l.name || '—' }, l.workType, l.location, l.services, num(l.projectValue) ? inr(l.projectValue) : '', l.phone ? { tel: l.phone } : '', l.email, l.city, dmy(l.expectedStart, ''), l.area,
-        own({ sel: l.source || '', opts: SOURCES.map((s) => [s, 'gray']), save: (v) => act(() => api.patch(url('/sales/leads', l.id), { source: v }), 'Lead source updated') }),
+        own({ sel: l.source || '', opts: SOURCES.map((s) => [s, 'gray']), save: (v) => act(() => api.edit(url('/sales/leads', l.id), l, { source: v }), 'Lead source updated') }),
         own({ sel: l.status, opts: LEAD_STATUS, save: (v) => setStatus(l, v) }),
-        own({ sel: DESIGN_REQ.includes(l.designReq) ? l.designReq : '', opts: [['', 'gray'], ...DESIGN_REQ.map((d) => [d, 'violet'])], save: async (v) => { if (await act(() => api.patch(url('/sales/leads', l.id), { designReq: v }), 'Design requirement updated') && v && getSalesRole() === 'Sales Head') designDialog({ ...l, designReq: v }) } }),
+        own({ sel: DESIGN_REQ.includes(l.designReq) ? l.designReq : '', opts: [['', 'gray'], ...DESIGN_REQ.map((d) => [d, 'violet'])], save: async (v) => { if (await act(() => api.edit(url('/sales/leads', l.id), l, { designReq: v }), 'Design requirement updated') && v && getSalesRole() === 'Sales Head') designDialog({ ...l, designReq: v }) } }),
         getSalesRole() === 'Sales Manager' ? (unassigned(l.manager) ? { tag: 'UNASSIGNED', k: 'gray' } : { av: l.manager })
-          : { sel: unassigned(l.manager) ? 'Unassigned' : l.manager, opts: [['Unassigned', 'gray'], ...cfg.look.map((u) => [u.name, 'blue'])], save: (v) => act(() => api.patch(url('/sales/leads', l.id), { manager: v }), v === 'Unassigned' ? 'Lead unassigned' : `Assigned to ${v}`) },
+          : { sel: unassigned(l.manager) ? 'Unassigned' : l.manager, opts: [['Unassigned', 'gray'], ...cfg.look.map((u) => [u.name, 'blue'])], save: (v) => act(() => api.edit(url('/sales/leads', l.id), l, { manager: v }), v === 'Unassigned' ? 'Lead unassigned' : `Assigned to ${v}`) },
         { stack: [dmyt(l.followUp, ''), f === 'overdue' ? { tag: 'Overdue', k: 'red' } : f === 'completed' && { tag: 'Completed', k: 'green' }, !look && { btn: f === 'completed' ? 'New follow-up' : toISO(l.followUp) ? 'Log call' : 'Schedule', title: 'Enter the remarks of the call', run: () => followUpDialog(l) }] },
         { acts: [['timeline', () => cfg.open(l)], !look && ['edit', () => nav(cfg.editTo(l))], ['download', () => printLead(l), 'Download'], !look && l.status !== 'JUNK' && ['junk', () => toJunk(l)]] },
         look ? l.notes : { note: l.notes, edit: () => notesDialog(l), view: () => viewNotes(l) },
@@ -192,7 +193,7 @@ const leads = (nav) => {
 
 const STAGES = [['New', 'teal'], ['Hot', 'red'], ['Warm', 'amber'], ['Cold', 'blue'], ['Appointment Fixed', 'green'], ['Lost', 'gray']]
 const pipeline = (nav) => {
-  const patch = (p, body) => act(() => api.patch(url('/sales/pipeline', p.id), body), 'Updated')
+  const patch = (p, body) => act(() => api.edit(url('/sales/pipeline', p.id), p, body), 'Updated')
   const edit = (p) => formDialog({
     title: `Edit opportunity: ${p.customer}`,
     fields: [
@@ -201,7 +202,7 @@ const pipeline = (nav) => {
       { k: 'expectedClose', label: 'Expected close', type: 'date' }, { k: 'followUp', label: 'Follow-up', type: 'date' },
     ],
     values: { customer: p.customer, company: p.company, service: p.service, manager: p.assignedTo, value: String(p.value || ''), stage: p.stage, expectedClose: toISO(p.expectedClose), followUp: toISO(p.followUp) },
-    onSubmit: async (v) => { await api.patch(url('/sales/pipeline', p.id), { ...v, value: num(v.value) }); saved('Opportunity updated') },
+    onSubmit: async (v) => { await api.edit(url('/sales/pipeline', p.id), p, { ...v, value: num(v.value) }); saved('Opportunity updated') },
   })
   const cfg = {
     title: 'Sales Pipeline', sub: 'Open opportunities by stage', path: '/sales/pipeline', lookup: '/team/sales/names?role=Sales Manager', name: (p) => p.customer, canDelete: () => true,
@@ -229,7 +230,7 @@ export function decideQuotation(q, decision, after) {
   return formDialog({ title: decision === 'Rejected' ? 'Reject quotation' : 'Request changes', submitLabel: decision === 'Rejected' ? 'Reject' : 'Send Back', danger: decision === 'Rejected', fields: [{ k: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true }], onSubmit: (v) => send(v.reason) })
 }
 const quotations = (nav) => {
-  const upload = async (q) => { const f = await pickAndUpload('sales', { accept: '.pdf' }); if (f) act(() => api.patch(url('/sales/quotations', q.id), { file: f }), 'Quotation uploaded. Waiting for approval.') }
+  const upload = async (q) => { const f = await pickAndUpload('sales', { accept: '.pdf' }); if (f) act(() => api.edit(url('/sales/quotations', q.id), q, { file: f }), 'Quotation uploaded. Waiting for approval.') }
   const locked = (q) => q.approvalStatus === 'Approved'
   const cfg = {
     title: 'Quotations', sub: 'Prepared and sent quotations', path: '/sales/quotations', name: (q) => q.client,
@@ -240,7 +241,7 @@ const quotations = (nav) => {
     filters: [{ label: 'Approval Status', options: () => APPROVAL.map((a) => a[0]), match: (r, v) => r.approvalStatus === v }],
     cols: ['Description', 'Amount', 'Lead ID', 'Customer Name', 'Approval Status', 'Quotations Status', 'Upload Quotation', 'Action'],
     row: (q) => [q.description || q.project, inr(q.amount), q.leadId, { av: q.client || '—', sub: q.services || q.project }, q.rejectionReason && q.approvalStatus !== 'Approved' ? { stack: [{ sel: q.approvalStatus, opts: APPROVAL }, `Reason: ${q.rejectionReason}`] } : { sel: q.approvalStatus, opts: APPROVAL },
-      { sel: q.quotationStatus, opts: QSTATUS, save: locked(q) ? undefined : (v) => act(() => api.patch(url('/sales/quotations', q.id), { quotationStatus: v }), 'Updated') },
+      { sel: q.quotationStatus, opts: QSTATUS, save: locked(q) ? undefined : (v) => act(() => api.edit(url('/sales/quotations', q.id), q, { quotationStatus: v }), 'Updated') },
       q.file ? { file: q.file, open: () => openFile(q.file) } : q.fileName ? q.fileName : { upload: () => upload(q) },
       { acts: [['view', () => cfg.open(q)], q.file && ['download', () => downloadFile(q.file)], !locked(q) && ['edit', () => nav(cfg.editTo(q))], !locked(q) && q.file && ['upload', () => upload(q), 'Replace file'], cfg.canDelete(q) && ['delete', () => cfg.remove(q)]] }],
     details: (q) => [['Quotation', q.id], ['Lead ID', q.leadId], ['Service', q.services || q.project], ['Type', q.quotationType], ['Amount', inr(q.amount)], ['GST', q.gst], ['Priority', q.priority], ['Revision', q.revision], ['Manager', q.manager],
@@ -260,12 +261,12 @@ export function printOrder(o) {
 }
 const orders = (nav) => {
   const cfg = {
-    title: 'Order Confirm', sub: 'Manage all sales to project handovers.', path: '/sales/orders', name: (o) => o.client, dateOf: (o) => toISO(o.dateOfOrder || o.createdAt),
+    title: 'Order Confirm', sub: 'Manage all sales to project handovers.', notice: () => <HandoverSignIn />, path: '/sales/orders', name: (o) => o.client, dateOf: (o) => toISO(o.dateOfOrder || o.createdAt),
     newLabel: 'New Handover Form', newTo: '/sales/order-confirm', editTo: (o) => `/sales/order-confirm?id=${o.id}`, canDelete: () => getSalesRole() !== 'Sales Manager',
     filters: ['From', 'To', pick('All Managers', (o) => o.manager || o.salesperson)], empty: 'No orders yet. Click New Handover Form to confirm one.',
     cols: ['Lead id', 'Client name', 'Project type', 'Location', 'Salesperson', 'Value', 'Actions'],
     row: (o) => [{ two: o.leadId || '—', sub: o.id }, { av: o.client || '—' }, o.type, o.location, { av: o.salesperson || '—' }, short(o.value), { acts: [['view', () => cfg.open(o)], ['edit', () => nav(cfg.editTo(o))], ['print', () => printOrder(o), 'Print / PDF'], cfg.canDelete(o) && ['delete', () => cfg.remove(o)]] }],
-    panes: (o) => [['Payment Collection', <OrderProgress key="p" o={o} />], ['Handover Form', [['Order', o.id], ['Lead ID', o.leadId], ['Mobile', o.mobile], ['Site address', o.siteAddress], ['GST', o.gst], ['Salesperson', o.salesperson], ['Date of order', dmy(o.dateOfOrder)], ['Proposal ref', o.proposalRef], ['Project type', o.type], ['Size / area', o.size], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime], ['Quoted price', inr(o.value)],
+    panes: (o) => [['Payment Collection', <OrderProgress key="p" o={o} />], ['Handover Form', [['Order', o.id], ...(o.handoverRef ? [['Handover to Execution', [o.handoverRef, o.handoverStatus].filter(Boolean).join(' · ')]] : []), ['Lead ID', o.leadId], ['Mobile', o.mobile], ['Site address', o.siteAddress], ['GST', o.gst], ['Salesperson', o.salesperson], ['Date of order', dmy(o.dateOfOrder)], ['Proposal ref', o.proposalRef], ['Project type', o.type], ['Size / area', o.size], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime], ['Quoted price', inr(o.value)],
       ['3D design', o.design3d ? 'Yes' : 'No'], ['2D design', o.design2d ? 'Yes' : 'No'], ['Transportation client scope', o.transportClientScope], ['Scaffolding client scope', o.scaffoldingClientScope], ['Site engineer visit', o.siteEngineerVisit ? 'Completed' : 'Not completed'], ['Billing name', o.billingName], ['Billing address', o.billingAddress],
       ...(o.paymentTerms || []).map((t) => [t.term, `${t.percentage}% · ${inr(t.value)}`])]], ['Lead & Activity', <LeadActivity key="l" id={o.leadId} />]],
     actions: (o) => [{ label: 'Print / PDF', run: () => printOrder(o) }, { label: 'Record payment', kind: 'ok-btn', run: () => nav(`/sales/record-payment?lead=${o.leadId}`) }],
@@ -316,14 +317,14 @@ function Billing({ p }) {
   const edit = () => formDialog({
     title: `Billing details: ${p.id}`, values: b,
     fields: BILLING.map(([k, label]) => ({ k, label, type: /mobile/i.test(k) ? 'phone' : k === 'email' ? 'email' : /Address/.test(k) ? 'textarea' : undefined, wide: /Address/.test(k) })),
-    onSubmit: async (v) => { await api.patch(url('/sales/payments', p.id), { billing: Object.fromEntries(BILLING.map(([k]) => [k, v[k] || ''])) }); saved('Billing details saved') },
+    onSubmit: async (v) => { await api.edit(url('/sales/payments', p.id), p, { billing: Object.fromEntries(BILLING.map(([k]) => [k, v[k] || ''])) }); saved('Billing details saved') },
   })
   return <><div className="drawer-eyebrow">Client &amp; Project Details</div>{BILLING.map(([k, l]) => <div className="drawer-row" key={k}><span className="dr-k">{l}</span><span className="dr-v">{b[k] || '—'}</span></div>)}<button className="btn sm" style={{ marginTop: 14 }} onClick={edit}>Edit billing details</button></>
 }
 const uploadInvoice = (p) => formDialog({
   title: 'Upload Invoice', submitLabel: 'Submit', module: 'sales', values: { invoiceValue: String(p.invoiceValue || ''), invoiceFile: p.invoiceFile },
   fields: [{ k: 'invoiceValue', label: 'Invoice Value (₹)', type: 'amount', placeholder: 'e.g. 425000' }, { k: 'invoiceFile', label: 'Upload Document', type: 'file', required: true, accept: '.pdf,.doc,.docx,.png,.jpg,.jpeg', wide: true }],
-  onSubmit: async (v) => { await api.patch(url('/sales/payments', p.id), { invoiceValue: num(v.invoiceValue), invoiceFile: v.invoiceFile }); saved('Invoice uploaded') },
+  onSubmit: async (v) => { await api.edit(url('/sales/payments', p.id), p, { invoiceValue: num(v.invoiceValue), invoiceFile: v.invoiceFile }); saved('Invoice uploaded') },
 })
 const addNote = (p) => formDialog({
   title: 'Add Note', submitLabel: 'Save Note', fields: [{ k: 'text', label: 'Add Note', type: 'textarea', required: true, wide: true, placeholder: 'Write a note…' }],
@@ -345,7 +346,7 @@ const dueIn = (p, v) => {
   return v === 'No due date' ? days === null : days !== null && num(p.pendingPayments) > 0 && (v === 'Past due' ? days < 0 : days >= 0 && days <= (v === 'Due in 7 days' ? 7 : 30))
 }
 const payments = (nav) => {
-  const patch = (p, body, msg = 'Updated') => act(() => api.patch(url('/sales/payments', p.id), body), msg)
+  const patch = (p, body, msg = 'Updated') => act(() => api.edit(url('/sales/payments', p.id), p, body), msg)
   const cfg = {
     title: 'Payment Collection', sub: 'Invoices, collections and dues', path: '/sales/payments', name: (p) => p.customer, dateOf: (p) => toISO(p.paymentDate || p.createdAt),
     newLabel: 'Record Payment', newTo: '/sales/record-payment', editTo: (p) => `/sales/record-payment?id=${p.id}`, canDelete: () => getSalesRole() !== 'Sales Manager',

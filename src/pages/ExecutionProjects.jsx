@@ -41,7 +41,7 @@ async function editProject(p) {
       { k: 'scope', label: 'Scope of Work', type: 'textarea', wide: true }, { k: 'instructions', label: 'Work Instructions', type: 'textarea', wide: true, placeholder: 'Instructions the engineer will see for this site' },
     ],
     onSubmit: async (v) => {
-      if (p) await api.patch(`/execution/projects/${p.id}`, v); else await api.post('/execution/projects', v)
+      if (p) await api.edit(`/execution/projects/${p.id}`, p, v); else await api.post('/execution/projects', v)
       saved(p ? (v.engineerName !== (p.engineerName || 'Unassigned') && !nobody(v.engineerName) ? `Assigned to ${v.engineerName}` : 'Project updated') : 'Project added')
     },
   })
@@ -127,7 +127,7 @@ function Materials({ p, head }) {
     if (await act(() => api.post('/execution/materials', { ...v, projectId: p.id }), head ? 'Material requested from Procurement' : 'Request sent to the Execution Head')) setV({})
     setBusy(false)
   }
-  const addBoq = async (m) => { const f = await pickAndUpload('execution', { accept: '.xls,.xlsx,.pdf' }); if (f) act(() => api.patch(`/execution/materials/${m.ref}`, { boq: [...(m.boq || []), f] }), 'BOQ added') }
+  const addBoq = async (m) => { const f = await pickAndUpload('execution', { accept: '.xls,.xlsx,.pdf' }); if (f) act(() => api.edit(`/execution/materials/${m.ref}`, m, { boq: [...(m.boq || []), f] }), 'BOQ added') }
   const withdraw = async (m) => { if (await confirmDialog({ title: 'Withdraw this request?', message: `${m.ref} · ${m.material}`, confirmLabel: 'Withdraw', danger: true })) act(() => api.del(`/execution/materials/${m.ref}`), 'Request withdrawn') }
   return (
     <>
@@ -312,7 +312,7 @@ export default function ExecutionProjects() {
   const status = params.get('status') || '', engineer = params.get('engineer') || ''
   const set = (k, v) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setPage(0); setParams(n) }
   if (params.get('open')) return <ProjectDetail id={params.get('open')} onBack={() => set('open')} />
-  const assign = async (p, name) => { setMoving(p.id); await act(() => api.patch(`/execution/projects/${p.id}`, { engineerName: name }), nobody(name) ? 'Assignment removed' : `Assigned to ${name}`); setMoving('') }
+  const assign = async (p, name) => { setMoving(p.id); await act(() => api.edit(`/execution/projects/${p.id}`, p, { engineerName: name }), nobody(name) ? 'Assignment removed' : `Assigned to ${name}`); setMoving('') }
   const rows = (data || []).filter((p) => fits(p, status) && (!engineer || p.engineerName === engineer) && `${p.projectName} ${p.clientName} ${p.location} ${p.engineerName} ${p.id}`.toLowerCase().includes(q.trim().toLowerCase()))
   const cur = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE) - 1))
   const pick = { ...inp, width: 'auto' }

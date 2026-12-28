@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import '../../styles/procurement.css'
 import Icon from '../../lib/icons.jsx'
-import { heldRoles } from '../../lib/auth.js'
+import { rolesIn } from '../../lib/department.js'
 import { Picker, FileInput } from '../../lib/fields.jsx'
 import { ListState } from '../../components/ListPage.jsx'
 import { refreshLive } from '../../live/useLive.js'
@@ -17,7 +17,7 @@ export const METHODS = ['UPI', 'Cash', 'Cheque', 'Bank Transfer', 'Card', 'Other
 export const COMPANY = { name: 'TESCO STRUCTURES LLP', address: 'No.37, Ground Floor, 15th Street, Malligaipo Nagar, Ashok Nagar, Chennai - 600083', gst: '33AAXFT8541N1Z8' }
 
 // Payments, client prices and new projects are for the Accounts Manager (and the MD).
-export const isAdmin = () => heldRoles('procurement', ['Accounts Manager']).length > 0
+export const isAdmin = () => rolesIn('procurement', ['Accounts Manager']).length > 0
 
 export const money = (v) => inr(Math.round(num(v)))
 export const qty = (v) => num(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })
@@ -171,7 +171,7 @@ export function FormDrawer({ title, hint, fields = [], values, submitLabel = 'Sa
     setBusy(true); setErr('')
     try {
       const r = await onSave(vals)
-      refreshLive(); toast(typeof done === 'function' ? done(r) : done || 'Saved'); onClose(r)
+      refreshLive(); if (r?.warning) toast(r.warning, 'error'); else toast(typeof done === 'function' ? done(r) : done || 'Saved'); onClose(r)
     } catch (x) { setErr(x.message || 'Could not save.'); setBusy(false) }
   }
   return (

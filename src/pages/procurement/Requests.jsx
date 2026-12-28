@@ -70,7 +70,9 @@ export function ProcSalesHandovers() {
   const nav = useNavigate(), admin = isAdmin(), list = useApi('/procurement/handovers'), all = list.data || []
   const [open, setOpen] = useOpen()
   const [q, setQ] = useState(''), [state, setState] = useState('')
-  const cur = all.find((h) => h.ref === open), waiting = cur && stateOf(cur) === 'pending'
+  // The list leaves out the files and the activity of a handover; they are read when it is opened.
+  const full = useApi(open ? `/procurement/handovers/${encodeURIComponent(open)}` : null).data
+  const row = all.find((h) => h.ref === open), cur = row && { ...row, ...full }, waiting = cur && stateOf(cur) === 'pending'
   const rows = all.filter((h) => (!state || stateOf(h) === state) && hit(q, h.ref, h.projectName, h.clientName, h.location, h.salespersonName))
   const accept = async (h) => {
     if (!(await confirmDialog({ title: `Accept ${h.ref}?`, message: 'A procurement project and its client order are created from this handover, and Sales is told.', confirmLabel: 'Accept' }))) return
@@ -99,7 +101,7 @@ export function ProcSalesHandovers() {
         {rows.map((h) => (
           <tr key={h.ref} className="row-click" onClick={() => setOpen(h.ref)}>
             <td className="id">{h.ref}</td><td className="sub">{dmy(h.createdAt)}</td><td style={{ fontWeight: 600 }}>{h.projectName || '—'}</td><td>{h.clientName || '—'}</td><td><Pill text={h.details?.type || h.projectType || '—'} k="p-mute" /></td>
-            <td className="num">{h.value ? money(h.value) : '—'}</td><td className="num">{(h.attachments || []).length}</td><td><Pill text={h.status || 'Submitted'} /></td><td><Pill text={LABEL[stateOf(h)]} k={{ accepted: 'p-ok', rejected: 'p-bad' }[stateOf(h)]} /></td>
+            <td className="num">{h.value ? money(h.value) : '—'}</td><td className="num">{h.attachmentCount ?? (h.attachments || []).length}</td><td><Pill text={h.status || 'Submitted'} /></td><td><Pill text={LABEL[stateOf(h)]} k={{ accepted: 'p-ok', rejected: 'p-bad' }[stateOf(h)]} /></td>
             <td onClick={(e) => e.stopPropagation()}>{stateOf(h) === 'pending' && admin ? <button className="btn primary sm" onClick={() => setOpen(h.ref)}>Review</button> : <Acts items={[['eye', () => setOpen(h.ref)]]} />}</td>
           </tr>
         ))}

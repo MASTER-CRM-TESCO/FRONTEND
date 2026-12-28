@@ -1,6 +1,7 @@
 // Every file the design team has handed in.
 import { useState } from 'react'
-import { getUser, roleLabel } from '../lib/auth.js'
+import { roleLabel } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { Table } from '../lib/ui.jsx'
 import { exportCsv } from '../lib/exportCsv.js'
@@ -22,7 +23,7 @@ export default function DesignFileManager() {
       <div className="page-head">
         <div>
           <div className="page-title">File Manager &amp; Submittal History</div>
-          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{getUser()?.name} · {roleLabel(getUser())}</b></div>
+          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{personIn('design')?.name} · {roleLabel(personIn('design'))}</b></div>
         </div>
       </div>
       <TaskDates dates={dates} />

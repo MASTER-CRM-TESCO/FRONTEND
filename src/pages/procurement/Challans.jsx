@@ -44,7 +44,7 @@ function ChallanForm({ challan, order, orders, onClose }) {
     : { date: todayISO(), status: 'Received', purpose: PURPOSES[0], items: [line()], ...(order ? fromOrder(order) : {}) }
   return (
     <FormDrawer wide title={challan ? `Edit ${challan.id}` : 'New delivery challan'} hint="Record a material delivery. The DC number is generated automatically. Fill the dispatch details to print a delivery challan." submitLabel={challan ? 'Save changes' : 'Create challan'} fields={fields} values={values} onClose={onClose}
-      done={(r) => `${r.data.id} saved`} onSave={(v) => (challan ? api.patch(`/procurement/challans/${challan.id}`, v) : api.post('/procurement/challans', v))}
+      done={(r) => `${r.data.id} saved`} onSave={(v) => (challan ? api.edit(`/procurement/challans/${challan.id}`, challan, v) : api.post('/procurement/challans', v))}
       change={(k, x, old) => {
         const g = k === 'po' && orders.find((o) => o.po === x)
         if (!g) return {}

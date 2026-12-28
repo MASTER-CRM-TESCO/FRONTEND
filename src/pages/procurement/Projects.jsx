@@ -49,7 +49,7 @@ function ProjectForm({ project, onClose }) {
     if (v.paymentTerms) v.paymentTerms = v.paymentTerms.map((t) => ({ ...t, value: Math.round(num(v.quotedPrice) * num(t.percentage)) / 100 }))
     const rows = pos.filter((p) => p.poNumber || num(p.poAmount) > 0 || p.file)
     if (rows.some((p) => !String(p.poNumber || '').trim())) throw new Error('Enter a PO number for each attached PO (or remove that row).')
-    const r = await (project ? api.patch(link(project), v) : api.post('/procurement/projects', v)), said = []
+    const r = await (project ? api.edit(link(project), project, v) : api.post('/procurement/projects', v)), said = []
     // The project is saved first; a purchase order that cannot be added is reported, not hidden.
     for (const p of rows) { try { said.push((await api.post(`${link(r.data)}/attach-po`, p)).message) } catch (e) { said.push(`${p.poNumber}: ${e.message}`) } }
     return { ...r, said }
@@ -94,9 +94,9 @@ function Budget({ p }) {
   useEffect(() => { if (!dirty) setRows(p.budgetHeads?.length ? p.budgetHeads : HEADS.map((head) => ({ head }))) }, [saved])
   const change = (x) => { setRows(x); setDirty(true) }
   const put = (i, k, v) => change(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r))), sum = (k) => rows.reduce((s, r) => s + num(r[k]), 0)
-  const save = async () => { setBusy(true); if (await act(() => api.patch(link(p), { budgetHeads: rows }), 'Budget saved')) setDirty(false); setBusy(false) }
+  const save = async () => { setBusy(true); if (await act(() => api.edit(link(p), p, { budgetHeads: rows }), 'Budget saved')) setDirty(false); setBusy(false) }
   const [plan, setPlan] = useState(null), used = sum('approved') > 0 ? `${Math.round(sum('actual') / sum('approved') * 100)}%` : '—'
-  const savePlan = async () => { if (await act(() => api.patch(link(p), { budget: num(plan) }), 'Allocated budget saved')) setPlan(null) }
+  const savePlan = async () => { if (await act(() => api.edit(link(p), p, { budget: num(plan) }), 'Allocated budget saved')) setPlan(null) }
   const csv = () => exportCsv(`budget-${p.id}`, ['Budget Head', ...COLS.map((c) => c[1]), 'Balance', 'Remarks'], rows.map((r) => [r.head, ...COLS.map((c) => num(r[c[0]])), num(r.approved) - num(r.actual), r.remarks || '']))
   return (
     <>
@@ -146,7 +146,7 @@ const RECORD = [
 ]
 function PaymentRecord({ p, record, onClose }) {
   const values = record ? { ...Object.fromEntries([...RECORD, f('notes')].map((x) => [x.k, record[x.k] ?? ''])), collectionSoFar: record.received || '', installments: record.payments.map((x, n) => ({ n, amount: x.amount, date: x.date })) } : { condition: 'Payment Pending', totalOrderValue: p.quotedPrice || '', installments: [] }
-  const save = ({ balance, ...v }) => { const b = { ...v, project: p.name, clientName: record?.clientName || p.client || '' }; return record ? api.patch(`/procurement/client-payments/${record.id}`, b) : api.post('/procurement/client-payments', b) }
+  const save = ({ balance, ...v }) => { const b = { ...v, project: p.name, clientName: record?.clientName || p.client || '' }; return record ? api.edit(`/procurement/client-payments/${record.id}`, record, b) : api.post('/procurement/client-payments', b) }
   // The installments add up to the collection.
   const pay = (x, set) => { set('installments', x); const t = x.reduce((s, r) => s + num(r.amount), 0); set('collectionSoFar', t || '') }
   return (
@@ -172,7 +172,7 @@ function Payments({ p, d }) {
 
 const text = (x, v) => (x.type === 'date' ? v && dmy(v) : x.type === 'number' ? num(v) > 0 && money(v) : x.type === 'check' ? (v ? 'Yes' : 'No') : v)
 const show = (p, fields) => fields.filter((x) => x.k && !['name', 'status'].includes(x.k)).map((x) => [x.label, text(x, p[x.k]) || '—'])
-const setStatus = (p, status) => act(() => api.patch(link(p), { status }), `${p.name}: ${status}`)
+const setStatus = (p, status) => act(() => api.edit(link(p), p, { status }), `${p.name}: ${status}`)
 const FileLinks = ({ f: file }) => <span style={{ whiteSpace: 'nowrap' }}><button className="link" title={file.name} onClick={() => openFile(file)}>{file.name.length > 18 ? `${file.name.slice(0, 16)}…` : file.name}</button><button className="link" onClick={() => downloadFile(file)}>Download</button></span>
 function ProjectPage({ id, onBack }) {
   const nav = useNavigate(), one = useApi(`/procurement/projects/${id}`), d = one.data, admin = isAdmin()

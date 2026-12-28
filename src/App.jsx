@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams, Outlet } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import Home from './pages/Home.jsx'
@@ -10,6 +10,8 @@ import Login from './pages/Login.jsx'
 import { useUser, refreshUser, canOpen, sessionEndedBy } from './lib/auth.js'
 import { navFor } from './lib/role.js'
 import { useErmSession } from './lib/ermAuth.js'
+import { needsSignIn, sessionOf, signIns } from './lib/department.js'
+import PortalLogin from './components/PortalLogin.jsx'
 import { MODULES, slug } from './data.js'
 
 function Guard({ children }) {
@@ -29,13 +31,21 @@ function ModuleGuard() {
   const { moduleId, section } = useParams()
   const user = useUser(), erm = useErmSession()
   const mod = MODULES[moduleId]
+  signIns.sales.use(); signIns.design.use(); signIns.procurement.use(); signIns.execution.use()
   if (!mod || !canOpen(moduleId, user)) return <Navigate to="/" replace />
   // Manager Access in ERM depends on the ERM account, which is known after signing in there.
-  if (section && (moduleId === 'erm' ? erm : !user.isSuperAdmin)) {
+  if (section && (moduleId === 'erm' ? erm : !user.isSuperAdmin || sessionOf(moduleId))) {
     const isSection = (n) => slug(n) === section
     if (mod.nav.some(isSection) && !navFor(moduleId, mod.nav).some(isSection)) return <Navigate to={'/' + moduleId} replace />
   }
-  return <Outlet />
+  return needsSignIn(moduleId) ? <PortalLogin key={moduleId} id={moduleId} /> : <Department key={moduleId} id={moduleId}><Outlet /></Department>
+}
+
+// The page inside is rebuilt for every sign-in, so nothing of a previous person remains.
+function Department({ id, children }) {
+  const token = sessionOf(id)?.token
+  useEffect(() => { if (token) signIns[id].refresh() }, [id, token])
+  return <Fragment key={token}>{children}</Fragment>
 }
 
 // Settings are for the Managing Directors; everyone else has their profile and password.

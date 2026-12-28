@@ -1,4 +1,5 @@
-import { getUser, roleLabel } from '../lib/auth.js'
+import { roleLabel } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { useNavigate } from 'react-router-dom'
 import { Panel, Table, Avatar, Tag } from '../lib/ui.jsx'
@@ -29,7 +30,7 @@ function HeadDashboard() {
       <div className="page-head">
         <div>
           <div className="page-title">Dashboard</div>
-          <div className="page-sub">Tesco Structures Execution Workspace · Logged in as <b>{getUser()?.name} · {roleLabel(getUser())}</b> · Today {dmy(todayISO())}</div>
+          <div className="page-sub">Tesco Structures Execution Workspace · Logged in as <b>{personIn('execution')?.name} · {roleLabel(personIn('execution'))}</b> · Today {dmy(todayISO())}</div>
         </div>
       </div>
 

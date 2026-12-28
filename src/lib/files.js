@@ -1,6 +1,6 @@
 // Upload, open and download files kept by the backend (/api/files). A stored file is
 // referred to by { id, name, size, type } on the record it belongs to; one of another
-// portal also has the `path` it is read from.
+// portal also has the `path` or `url` it is read from.
 import { api } from './api.js'
 import { toast } from './toast.jsx'
 
@@ -23,7 +23,12 @@ export async function uploadFile(moduleId, file) {
   return (await api.send(`/files?${q}`, file)).data
 }
 
-const blobOf = (ref) => (ref.data ? fetch(`data:${ref.type};base64,${ref.data}`).then((r) => r.blob()) : api.blob(ref.path || `/files/${ref.id}`))
+// An original portal may hold only the name of an old file.
+const missing = (ref) => /^name-/.test(ref.id || '') && 'The original portal holds only the name of this file, not the file itself.'
+const blobOf = (ref) => (missing(ref) ? Promise.reject(new Error(missing(ref))) : ref.data ? fetch(`data:${ref.type};base64,${ref.data}`).then((r) => r.blob()) : api.blob(ref.path || `/files/${ref.id}`))
+// Some files are links to where the original portal keeps them.
+const isLink = (ref) => /^https?:\/\//.test(ref.url || '')
+const openLink = (ref) => window.open(ref.url, '_blank', 'noopener')
 
 export function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob)
@@ -34,11 +39,13 @@ export function saveBlob(blob, name) {
 }
 
 export async function downloadFile(ref) {
+  if (isLink(ref)) { openLink(ref); return }
   try { saveBlob(await blobOf(ref), ref.name || 'file') } catch (e) { toast(e.message, 'error') }
 }
 
 // Show a PDF, image or text file in a new tab; other types download.
 export async function openFile(ref) {
+  if (isLink(ref)) { openLink(ref); return }
   const tab = window.open('', '_blank') // opened now, while the click still allows it
   try {
     const blob = await blobOf(ref)
@@ -51,7 +58,7 @@ export async function openFile(ref) {
 }
 
 // Object URL for showing a stored image inside the page. The caller revokes it.
-export async function fileUrl(ref) { return URL.createObjectURL(await blobOf(ref)) }
+export async function fileUrl(ref) { return isLink(ref) ? ref.url : URL.createObjectURL(await blobOf(ref)) }
 
 // Ask for a file, upload it and return its reference, or null when nothing was chosen.
 export function pickAndUpload(moduleId, { accept = '', capture } = {}) {

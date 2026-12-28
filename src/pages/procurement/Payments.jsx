@@ -20,7 +20,7 @@ const send = async (call, text) => { await call; refreshLive(); toast(text) }
 const addReceipt = (r) => formDialog({ title: `Receipt · ${r.project || r.clientName}`, submitLabel: 'Record receipt', fields: PAY, values: start(0), message: `Outstanding ${money(r.out)}`, onSubmit: (v) => send(api.post(`/procurement/client-payments/${r.id}/receipts`, { ...v, amount: num(v.amount) }), 'Receipt recorded') })
 const dueField = { k: 'dueDate', label: 'Payment Due Date', type: 'date' }
 const addPayment = (r) => formDialog({ title: `Payment · ${r.po}`, submitLabel: 'Record payment', fields: [...PAY, dueField], values: start(r.out), message: `${r.vendorName} · ${r.project} · outstanding ${money(r.out)}`, onSubmit: (v) => send(api.post('/procurement/vendor-payments', { ...v, amount: num(v.amount), po: r.po, project: r.split ? r.project : undefined }), 'Payment recorded') })
-const editPayment = (r, p) => formDialog({ title: `Edit ${p.id}`, fields: [...PAY, dueField], values: { ...p, amount: String(p.amount) }, onSubmit: (v) => send(api.patch(`/procurement/vendor-payments/${p.id}`, { ...Object.fromEntries([...PAY, dueField].map((f) => [f.k, v[f.k] ?? ''])), amount: num(v.amount) }), 'Payment saved') })
+const editPayment = (r, p) => formDialog({ title: `Edit ${p.id}`, fields: [...PAY, dueField], values: { ...p, amount: String(p.amount) }, onSubmit: (v) => send(api.edit(`/procurement/vendor-payments/${p.id}`, p, { ...Object.fromEntries([...PAY, dueField].map((f) => [f.k, v[f.k] ?? ''])), amount: num(v.amount) }), 'Payment saved') })
 // Paid on the order itself, before any payment entry.
 const editPaid = (r) => formDialog({ title: `Paid amount · ${r.po}`, fields: [{ k: 'paid', label: 'Paid amount (₹)', type: 'amount', required: true }], values: { paid: String(r.paid) }, onSubmit: (v) => send(api.post(`/procurement/orders/${encodeURIComponent(r.po)}/paid`, { paid: num(v.paid) }), 'Paid amount updated') })
 const count = (rows, status) => rows.filter((r) => r.status === status).length
@@ -44,7 +44,7 @@ function OrderValueForm({ row, onClose }) {
   return (
     <FormDrawer title={row ? 'Edit client order' : 'New client order'} hint="Record the client order, then collect receipts against it. Choose a project, or enter a client name for an order without one." fields={fields} values={row ? Object.fromEntries(fields.map((f) => [f.k, row[f.k] ?? ''])) : {}} submitLabel={row ? 'Save details' : 'Create order'} done="Client order saved" onClose={onClose}
       change={(k, x) => { const p = k === 'project' && projects.find((y) => y.name === x); return p ? { clientName: p.client || '', ...(p.quotedPrice ? { totalOrderValue: p.quotedPrice } : {}) } : {} }}
-      onSave={(v) => (row ? api.patch(`/procurement/client-payments/${row.id}`, v) : api.post('/procurement/client-payments', v))} />
+      onSave={(v) => (row ? api.edit(`/procurement/client-payments/${row.id}`, row, v) : api.post('/procurement/client-payments', v))} />
   )
 }
 

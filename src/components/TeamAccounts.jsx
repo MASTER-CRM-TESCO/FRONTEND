@@ -7,6 +7,7 @@ import { act, saved } from '../lib/act.js'
 import { formDialog, confirmDialog } from '../lib/dialog.jsx'
 import { useApi } from '../live/useLive.js'
 import { useUser } from '../lib/auth.js'
+import { connected, sessionOf } from '../lib/department.js'
 import { ListState } from './ListPage.jsx'
 
 const same = (a, b) => String(a || '') === String(b || '')
@@ -22,17 +23,19 @@ export const accountFields = (roles, designations) => [
   { k: 'isActive', label: 'Account Status', type: 'select', options: [[true, 'Active'], [false, 'Inactive']] },
 ]
 
+// The Sales and Design portals keep no phone number with a login.
+const fieldsOf = (moduleId, ...a) => accountFields(...a).filter((f) => f.k !== 'phone' || !['sales', 'design'].includes(moduleId) || !connected(moduleId))
 export function createAccount(moduleId, roles, designations, role = roles[0]) {
   formDialog({
     title: 'Create Account', submitLabel: 'Create Account', values: { role, isActive: true },
-    fields: [...accountFields(roles, designations), ...pwFields],
+    fields: [...fieldsOf(moduleId, roles, designations), ...pwFields],
     onSubmit: async (v) => { await api.post(`/team/${moduleId}`, v); saved(`Account created for ${v.name}`) },
   })
 }
 export function editAccount(moduleId, u, roles, designations) {
   formDialog({
     title: `Edit account: ${u.name}`, submitLabel: 'Save Changes', values: { isActive: u.isActive, name: u.name, email: u.email, employeeId: u.employeeId, phone: u.phone, designation: u.designation, role: u.role },
-    fields: accountFields(roles, designations && [...new Set([u.designation, ...designations].filter(Boolean))]), message: 'A new name is also updated on this person\'s existing records.',
+    fields: fieldsOf(moduleId, roles, designations && [...new Set([u.designation, ...designations].filter(Boolean))]), message: 'A new name is also updated on this person\'s existing records.',
     onSubmit: async (v) => { await api.patch(`/team/${moduleId}/${u._id}`, v); saved('Account updated') },
   })
 }
@@ -51,7 +54,7 @@ export async function removeAccount(moduleId, u) {
 }
 
 export default function TeamAccounts({ moduleId, title, sub, roles, designations, onWork, tabs }) {
-  const me = useUser()
+  const me = useUser(), own = sessionOf(moduleId)?.user.id || me.id, permanent = moduleId === 'sales' && connected('sales') // the original keeps every account
   const { data, loading, error, reload } = useApi(`/team/${moduleId}`)
   const [tab, setTab] = useState(0)
   const rows = (data || []).filter((u) => !tabs || u.role === tabs[tab][1])
@@ -77,9 +80,9 @@ export default function TeamAccounts({ moduleId, title, sub, roles, designations
                       <div className="acct-acts">
                         <button onClick={() => editAccount(moduleId, u, roles, designations)}><Icon name="pencil" size={13} /> Edit</button>
                         <button onClick={() => resetPassword(`/team/${moduleId}/${u._id}/password`, u)}><Icon name="lock" size={13} /> Reset</button>
-                        {!same(u._id, me.id) && <button onClick={() => toggleAccount(moduleId, u)}><Icon name="logout" size={13} /> {u.isActive ? 'Deactivate' : 'Activate'}</button>}
+                        {!same(u._id, own) && <button onClick={() => toggleAccount(moduleId, u)}><Icon name="logout" size={13} /> {u.isActive ? 'Deactivate' : 'Activate'}</button>}
                         {onWork && <button onClick={() => onWork(u)}><Icon name="eye" size={13} /> Work</button>}
-                        {!same(u._id, me.id) && <button className="danger" onClick={() => removeAccount(moduleId, u)}><Icon name="trash" size={13} /> Delete</button>}
+                        {!same(u._id, own) && !permanent && <button className="danger" onClick={() => removeAccount(moduleId, u)}><Icon name="trash" size={13} /> Delete</button>}
                       </div>
                     </td>
                   </tr>

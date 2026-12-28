@@ -1,7 +1,8 @@
 // What the Design Head decided: work sent back, and designs signed off.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getUser, roleLabel } from '../lib/auth.js'
+import { roleLabel } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { Tag, Table } from '../lib/ui.jsx'
 import { useApi } from '../live/useLive.js'
@@ -23,7 +24,7 @@ export default function DesignHeadFeedback() {
       <div className="page-head">
         <div>
           <div className="page-title">Head Feedback</div>
-          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{getUser()?.name} · {roleLabel(getUser())}</b></div>
+          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{personIn('design')?.name} · {roleLabel(personIn('design'))}</b></div>
         </div>
       </div>
       <TaskDates dates={dates} />

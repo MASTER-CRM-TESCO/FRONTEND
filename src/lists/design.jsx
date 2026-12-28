@@ -9,7 +9,7 @@ import { FileInput } from '../lib/fields.jsx'
 import { formDialog } from '../lib/dialog.jsx'
 import { openFile, downloadFile } from '../lib/files.js'
 import { dmy, dmyt, toISO, todayISO } from '../lib/format.js'
-import { getUser } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import { useApi } from '../live/useLive.js'
 import { RecordDrawer } from '../components/ListPage.jsx'
 
@@ -53,7 +53,7 @@ export async function assignDialog(r) {
   })
 }
 export const assignTo = (r, designer) => act(() => api.post(url(r, 'assign'), { designer }), designer === 'Unassigned' ? 'Task taken back' : `Assigned to ${designer}`)
-export const setDueDate = (r, dueDate) => act(() => api.patch(url(r), { dueDate }), 'Due date changed')
+export const setDueDate = (r, dueDate) => act(() => api.edit(url(r), r, { dueDate }), 'Due date changed')
 const REVIEW = {
   Approved: ['Approve design', 'Approve', 'Remarks (optional)', 'Design approved', 'The approved files go to the team that asked for the design.'],
   Revision: ['Request changes', 'Send back', 'What changes are required?', 'Sent back to the designer for changes', 'The designer will see these remarks.'],
@@ -286,5 +286,5 @@ const documents = () => {
 }
 
 export const overdue = (r) => !isDone(r) && toISO(r.dueDate) && toISO(r.dueDate) < todayISO()
-export const isMine = (r) => r.assignedDesigner === getUser()?.name
+export const isMine = (r) => r.assignedDesigner === personIn('design')?.name
 export default { 'design-requests': requests, documents }

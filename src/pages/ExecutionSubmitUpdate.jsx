@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getUser } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { toast } from '../lib/toast.jsx'
 import { api } from '../lib/api.js'
@@ -76,7 +76,7 @@ export default function ExecutionSubmitUpdate() {
       {!sites.length ? <div className="panel"><ListState loading={loading} error={error} onRetry={reload} text="No active site is assigned to you." /></div> : (
         <div className="panel"><div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={two}>
-            <div className="field"><label>Engineer Name</label><input value={getUser()?.name || ''} disabled style={{ background: 'var(--soft)' }} /></div>
+            <div className="field"><label>Engineer Name</label><input value={personIn('execution')?.name || ''} disabled style={{ background: 'var(--soft)' }} /></div>
             <div className="field"><label>Report Date</label><input value={dmy(todayISO())} disabled style={{ background: 'var(--soft)' }} /></div>
           </div>
           <div className="field"><label>Site / Project Name<span className="req">*</span></label><select style={inp} {...bind('projectId')}><option value="">— Select site —</option>{sites.map((p) => <option key={p.id} value={p.id}>{p.projectName}{p.location ? ` – ${p.location}` : ''}{p.updatedToday ? ' ✓ updated today' : ''}</option>)}</select></div>

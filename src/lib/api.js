@@ -16,31 +16,34 @@ export const setToken = (t, remember = true) => {
 // lib/auth.js registers here to end the session when the backend rejects the token.
 let unauthorized = () => {}
 export const onUnauthorized = (fn) => { unauthorized = fn }
-// ERM and HRMS have a sign-in of their own. lib/portal.js registers each here: its token, sent to
-// that module's paths only, and what to do when the original portal no longer accepts it. That
-// ends the sign-in to the portal, not the Master CRM session.
+// The original portals have a sign-in of their own. lib/portal.js registers each here: its token,
+// and what to do when the original portal no longer accepts it. That ends the sign-in to the
+// portal, not the Master CRM session. The tokens of ERM and HRMS go to their own paths only; those
+// of the departments to every path, because search, the bell and the overview read them as well.
 export const portals = {}
-const portalOf = (path) => Object.keys(portals).find((id) => path.startsWith(`/${id}/`))
-function authHeaders(path) {
-  const tok = getToken(), id = portalOf(path), portalTok = id && portals[id].token()
-  return { ...(tok && { Authorization: `Bearer ${tok}` }), ...(portalTok && { [`X-${id.toUpperCase()}-Token`]: portalTok }) }
+const OWN_PATHS = ['erm', 'hrms']
+const portalTokens = (path) => Object.keys(portals).filter((id) => portals[id].token() && (!OWN_PATHS.includes(id) || path.startsWith(`/${id}/`))).map((id) => [id, portals[id].token()])
+function authHeaders(tokens) {
+  const tok = getToken()
+  return { ...(tok && { Authorization: `Bearer ${tok}` }), ...Object.fromEntries(tokens.map(([id, t]) => [`X-${id.toUpperCase()}-Token`, t])) }
 }
 // These answer 401 for a wrong password or code, which says nothing about the session.
-const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login', '/hrms/login', '/hrms/forgot/verify', '/hrms/forgot/reset']
+const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login', '/hrms/login', '/hrms/forgot/verify', '/hrms/forgot/reset', '/sales/login', '/design/login', '/procurement/login', '/execution/login', '/handover/login']
 
 // `file` sends its bytes as they are; `blob` returns the answer as a file.
 async function req(path, { method = 'GET', body, file, blob } = {}) {
-  const tok = getToken(), id = portalOf(path), portalTok = id && portals[id].token()
+  const tok = getToken(), tokens = portalTokens(path)
   let res
   try {
-    res = await fetch(BASE + path, { method, headers: { ...authHeaders(path), 'Content-Type': file ? 'application/octet-stream' : 'application/json' }, body: file || (body ? JSON.stringify(body) : undefined) })
+    res = await fetch(BASE + path, { method, headers: { ...authHeaders(tokens), 'Content-Type': file ? 'application/octet-stream' : 'application/json' }, body: file || (body ? JSON.stringify(body) : undefined) })
   } catch {
     throw new Error('Cannot reach the server. Check your connection and try again.')
   }
   if (blob && res.ok) return res.blob()
   const json = await res.json().catch(() => ({}))
   if (res.status === 401 && tok && tok === getToken() && !PASSWORD_PATHS.includes(path)) unauthorized()
-  if (portalTok && json.code === `${id.toUpperCase()}_LOGIN`) portals[id].ended(portalTok)
+  const ended = tokens.find(([id]) => json.code === `${id.toUpperCase()}_LOGIN`)
+  if (ended) portals[ended[0]].ended(ended[1])
   if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status })
   return json
 }
@@ -51,6 +54,9 @@ export const api = {
   post: (p, b) => req(p, { method: 'POST', body: b }),
   put: (p, b) => req(p, { method: 'PUT', body: b }),
   patch: (p, b) => req(p, { method: 'PATCH', body: b }),
+  // Saves changes to a record. The values that were on the screen go along, so the server can tell
+  // when someone else has changed the same field meanwhile, here or in the original portal.
+  edit: (p, rec, b) => req(p, { method: 'PATCH', body: { ...b, _was: Object.fromEntries(Object.keys(b).filter((k) => k in rec).map((k) => [k, rec[k]])) } }),
   del: (p) => req(p, { method: 'DELETE' }),
   send: (p, file) => req(p, { method: 'POST', file }),
   blob: (p) => req(p, { blob: true }),

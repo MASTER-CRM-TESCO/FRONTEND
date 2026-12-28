@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
-import { getUser, firstName } from '../lib/auth.js'
+import { firstName } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import { Tag } from '../lib/ui.jsx'
 import { dmy, todayISO } from '../lib/format.js'
 import { useApi } from '../live/useLive.js'
@@ -49,7 +50,7 @@ export default function ExecutionTeamDashboard() {
     <>
       <div className="page-head">
         <div>
-          <div className="page-title">Hi, {firstName(getUser())}</div>
+          <div className="page-title">Hi, {firstName(personIn('execution'))}</div>
           <div className="page-sub">{dmy(todayISO())} · {active.length} active site(s)</div>
         </div>
         <div className="ph-actions">

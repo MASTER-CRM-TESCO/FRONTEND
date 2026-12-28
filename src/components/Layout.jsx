@@ -14,13 +14,14 @@ import HrmsSidebar, { HrmsIcon } from './HrmsSidebar.jsx'
 import { useLocationPing } from '../lib/location.js'
 import { useErmSession, ermLogout } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsLogout } from '../lib/hrmsAuth.js'
+import { DEPARTMENTS, signIns, connected } from '../lib/department.js'
 import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
 export default function Layout() {
   const nav = useNavigate()
   const { moduleId } = useParams()
   const loc = useLocation()
-  const user = useUser(), erm = useErmSession(), hrms = useHrmsSession()
+  const user = useUser(), erm = useErmSession(), hrms = useHrmsSession(), department = signIns[DEPARTMENTS[moduleId] ? moduleId : 'sales'].use()
   useEffect(() => { document.documentElement.setAttribute('data-theme', 'light') }, [])
   const [sideOpen, setSideOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -28,8 +29,9 @@ export default function Layout() {
   const [, setRoleTick] = useState(0) // re-render after a role switch
   const salesRole = getSalesRole(), designRole = getDesignRole(), execRole = getExecRole()
   const mod = moduleId && MODULES[moduleId]
-  // ERM and HRMS use the sign-in of the original portals, and have no menu until someone has signed in.
+  // Modules on an original portal use its sign-in, and have no menu until someone has signed in.
   const portal = { erm: { name: 'ERM', at: erm, id: erm?.user.employeeId, need: 'ERM Employee ID and password', end: ermLogout }, hrms: { name: 'HRMS', at: hrms, id: hrms?.user.email, need: 'HRMS email and password', end: hrmsLogout } }[moduleId]
+    || (connected(moduleId) ? { name: DEPARTMENTS[moduleId].name, at: department, id: department?.user.role, need: `${DEPARTMENTS[moduleId].name} login`, end: () => { signIns[moduleId].end(); if (moduleId === 'sales') signIns.handover.end() } } : undefined)
   const side = mod && (!portal || portal.at)
   const navItems = mod ? navFor(moduleId, mod.nav) : []
 
@@ -48,7 +50,7 @@ export default function Layout() {
   }, [mod])
 
   useEffect(() => { setSideOpen(false); closeDialog() }, [loc.pathname])
-  useEffect(() => { closeDialog() }, [erm?.token, hrms?.token])
+  useEffect(() => { closeDialog() }, [erm?.token, hrms?.token, department?.token])
 
   useLocationPing()
 
@@ -65,8 +67,8 @@ export default function Layout() {
     const t = setInterval(() => { if (Date.now() - last > 30 * 60000) doLogout() }, 30000)
     return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, seen)) }
   }, [idle])
-  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at && moduleId !== 'hrms' ? `/${moduleId}/stats` : null).data
-  const stats = portal ? own : overview
+  const overview = useApi('/overview').data?.modules[moduleId], own = useApi(portal?.at && moduleId === 'erm' ? '/erm/stats' : null).data
+  const stats = moduleId === 'erm' || moduleId === 'hrms' ? own : overview
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
@@ -100,21 +102,21 @@ export default function Layout() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span><button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button></div>
                 </div>
               )}
-              {moduleId === 'sales' && (
+              {moduleId === 'sales' && !portal && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldSalesRoles()} value={salesRole}
                     onChange={r => { setSalesRole(r); setRoleTick(t => t + 1); nav('/sales') }} />
                 </div>
               )}
-              {moduleId === 'design' && (
+              {moduleId === 'design' && !portal && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldDesignRoles()} value={designRole}
                     onChange={r => { setDesignRole(r); setRoleTick(t => t + 1); nav('/design') }} />
                 </div>
               )}
-              {moduleId === 'execution' && (
+              {moduleId === 'execution' && !portal && (
                 <div className="role-switch">
                   <span className="role-lbl">Role</span>
                   <Dropdown className="role-sel" options={heldExecRoles()} value={execRole}

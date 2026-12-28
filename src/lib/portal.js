@@ -1,4 +1,4 @@
-// Signing in to an original portal (ERM or HRMS) inside Master CRM. The original checks the
+// Signing in to an original portal inside Master CRM. The original checks the
 // person's existing login and answers with a token; this keeps that answer. It belongs to the
 // Master CRM user who signed in, and ends with them: nothing is left for the next person.
 import { useSyncExternalStore } from 'react'
@@ -6,7 +6,7 @@ import { api, portals } from './api.js'
 import { getUser, onUserChange } from './auth.js'
 
 // `also` names other session-storage keys that end with the sign-in.
-export function portal(id, also = []) {
+export function portal(id, also = [], name = id.toUpperCase()) {
   const KEY = `mcrm-${id}`
   let session = null // { uid, token, user, … }
   let endedBy = null // 'expired' after the original stopped accepting the token
@@ -48,7 +48,7 @@ export function portal(id, also = []) {
     async login(body, remember) {
       const uid = getUser()?.id
       const { data } = await api.post(`/${id}/login`, body)
-      if (!data?.token || getUser()?.id !== uid) throw new Error(`${id.toUpperCase()} did not return a valid sign-in. Please try again.`)
+      if (!data?.token || getUser()?.id !== uid) throw new Error(`${name} did not return a valid sign-in. Please try again.`)
       endedBy = null
       keep({ uid, ...data }, remember)
     },

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getUser, roleLabel } from '../lib/auth.js'
+import { roleLabel } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { Tag } from '../lib/ui.jsx'
 import { useApi } from '../live/useLive.js'
@@ -23,7 +24,7 @@ export default function DesignAssignedTasks() {
       <div className="page-head">
         <div>
           <div className="page-title">Assigned Tasks &amp; Project Requirements</div>
-          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{getUser()?.name} · {roleLabel(getUser())}</b></div>
+          <div className="page-sub">Tesco Structures Design Workspace · Logged in as <b>{personIn('design')?.name} · {roleLabel(personIn('design'))}</b></div>
         </div>
       </div>
 

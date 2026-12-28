@@ -13,6 +13,7 @@ import { PageHead, ListState } from './ListPage.jsx'
 import { Field, validateFields, isShown } from '../lib/fields.jsx'
 import { api } from '../lib/api.js'
 import { getUser } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import { toast } from '../lib/toast.jsx'
 import { refreshLive } from '../live/useLive.js'
 import { dmyt, dmy, inr } from '../lib/format.js'
@@ -55,7 +56,7 @@ export default function FormPage({ def }) {
     Promise.all([...names.map((n) => api.get(def.sources[n]).then((r) => r.data)), id ? api.get(`${def.path}/${encodeURIComponent(id)}`).then((r) => r.data) : null])
       .then((got) => {
         if (!alive) return
-        const c = { user: getUser(), params, rec: got[names.length] }
+        const c = { user: personIn(def.module), params, rec: got[names.length] }
         names.forEach((n, i) => { c[n] = got[i] })
         let start = id ? def.fromRec(c.rec, c) : def.init?.(c) || {}
         if (!id && def.steps) {
@@ -92,10 +93,10 @@ export default function FormPage({ def }) {
     setSaving(true); setErr('')
     try {
       const body = def.toBody ? def.toBody(vals, ctx) : vals
-      const r = def.submit ? await def.submit(vals, ctx) : id ? await api.patch(`${def.path}/${encodeURIComponent(id)}`, body) : await api.post(def.path, body)
+      const r = def.submit ? await def.submit(vals, ctx) : id ? await api.edit(`${def.path}/${encodeURIComponent(id)}`, ctx.rec, body) : await api.post(def.path, body)
       try { localStorage.removeItem(draftKey(def)) } catch { /* storage off */ }
       refreshLive()
-      toast(def.saved ? def.saved(r.data, ctx) : id ? 'Changes saved' : 'Saved')
+      if (r.warning) toast(r.warning, 'error'); else toast(def.saved ? def.saved(r.data, ctx) : id ? 'Changes saved' : 'Saved')
       nav((then || def.next)?.(r.data, ctx) || def.back, { replace: true })
     } catch (e) { setErr(e.message); toast(`Could not save: ${e.message}`, 'error'); setSaving(false) }
   }
@@ -110,6 +111,7 @@ export default function FormPage({ def }) {
   return (
     <>
       <PageHead title={title} sub={def.sub} />
+      {def.notice && <def.notice />}
       {def.steps && (
         <div className="steps">
           {def.steps.map((s, i) => (

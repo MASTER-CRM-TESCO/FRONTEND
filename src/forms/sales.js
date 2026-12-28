@@ -1,6 +1,7 @@
 // Sales forms. Fields, options and rules follow the original Sales Coordinator / Manager / Head portals.
 import { todayISO, num, inr, dmy } from '../lib/format.js'
 import { pref } from '../lib/prefs.js'
+import { HandoverSignIn } from '../components/PortalLogin.jsx'
 
 export const SERVICES = ['PEB Building', 'Tensile', 'Other Roofing', '2D Design', '3D Design', 'Other Service']
 export const LEAD_STATUS = [['NEW LEAD', 'teal'], ['HOT', 'red'], ['WARM', 'amber'], ['COLD', 'blue'], ['APPT FIXED', 'green'], ['QUOTATION SEND', 'violet'], ['NEGOTIATION', 'amber'], ['ORDER CONFIRMED', 'green'], ['PAYMENT COLLECTION', 'blue'], ['COMPLETED', 'green'], ['JUNK', 'gray'], ['LOST', 'red']]
@@ -184,7 +185,7 @@ const quotation = {
 
 const [client, scope, timeline, pricing, declare] = orderGroups(true)
 const order = {
-  title: 'New Project File', editTitle: 'Edit Project File', sub: 'Sales to Project Handover Form', submitLabel: 'Submit Handover',
+  notice: HandoverSignIn, title: 'New Project File', editTitle: 'Edit Project File', sub: 'Sales to Project Handover Form', submitLabel: 'Submit Handover',
   module: 'sales', path: '/sales/orders', back: '/sales/order-confirmation', sources: { leads: '/sales/leads', orders: '/sales/orders' },
   steps: ['Client & Project', 'Scope & Timeline', 'Pricing & Declaration'],
   stepGroups: [

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { getUser, roleLabel } from '../lib/auth.js'
+import { roleLabel } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { useInbox } from '../lib/inbox.js'
 import { ListState } from '../components/ListPage.jsx'
@@ -19,7 +20,7 @@ export default function DesignNotifications() {
       <div className="page-head">
         <div>
           <div className="page-title">Notifications</div>
-          <div className="page-sub">{team ? 'Tesco Structures Design Workspace · Logged in as ' : 'Design department alerts and updates'}{team ? <b>{getUser()?.name} · {roleLabel(getUser())}</b> : (unread ? ` · ${unread} unread` : '')}</div>
+          <div className="page-sub">{team ? 'Tesco Structures Design Workspace · Logged in as ' : 'Design department alerts and updates'}{team ? <b>{personIn('design')?.name} · {roleLabel(personIn('design'))}</b> : (unread ? ` · ${unread} unread` : '')}</div>
         </div>
       </div>
 

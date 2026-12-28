@@ -37,7 +37,7 @@ function OrderPage({ po, onBack, onEdit, onCopy }) {
   const back = <button className="btn" onClick={onBack}>‹ Back</button>
   if (!g) return <Scope><Toolbar title={po}>{back}</Toolbar><div className="tbl"><ListState loading={one.loading} error={one.error} onRetry={one.reload} text="Purchase order not found." /></div></Scope>
   const fab = g.poType === 'fabricator', files = g.attachments || []
-  const upload = async (kind) => { const f = await pickAndUpload('procurement', kind === 'invoice' ? { accept: '.pdf,image/*' } : {}); if (f) act(() => api.patch(url(po), kind === 'invoice' ? { invoice: f } : { attachments: [...files, f] }), 'File saved') }
+  const upload = async (kind) => { const f = await pickAndUpload('procurement', kind === 'invoice' ? { accept: '.pdf,image/*' } : {}); if (f) act(() => api.edit(url(po), g, kind === 'invoice' ? { invoice: f } : { attachments: [...files, f] }), 'File saved') }
   const file = (f, onRemove) => [f.name, <span key={f.id}><button className="link" onClick={() => openFile(f)}>View</button><button className="link" onClick={() => downloadFile(f)}>Download</button><button className="link" onClick={onRemove}>Remove</button></span>]
   return (
     <Scope>
@@ -64,8 +64,8 @@ function OrderPage({ po, onBack, onEdit, onCopy }) {
         <Card title="Terms & conditions"><p className="p-note">{g.terms || 'No terms recorded for this order.'}</p></Card>
         <Card title="Notes / remarks"><p className="p-note">{g.notes || 'No notes recorded for this order.'}</p><div style={{ height: 12 }} /><Info rows={[['Created', `${dmyt(g.createdAt)}${g.createdBy ? ` · ${g.createdBy}` : ''}`], ['Last updated', dmyt(g.updatedAt)], ['Line items', g.items.length]]} /></Card>
         <Card title="Order summary"><div className="p-sum">{totalRows(g.totals).map(([k, v], i, a) => <div key={k} className={i === a.length - 1 ? 't' : ''}><span>{k}</span><span>{v}</span></div>)}</div><p className="p-note" style={{ marginTop: 8 }}>{amountInWords(g.value)}</p></Card>
-        <Card title="Invoice" right={<button className="link" onClick={() => upload('invoice')}>{g.invoice ? 'Replace' : 'Upload'}</button>}>{g.invoice ? <Info rows={[file(g.invoice, () => act(() => api.patch(url(po), { invoice: null }), 'Invoice removed'))]} /> : <p className="p-note">Not uploaded.</p>}</Card>
-        <Card title="Attachments / Documents" right={<button className="link" onClick={() => upload()}>Upload</button>}>{files.length ? <Info rows={files.map((f) => file(f, () => act(() => api.patch(url(po), { attachments: files.filter((x) => x.id !== f.id) }), 'File removed')))} /> : <p className="p-note">No attachments.</p>}</Card>
+        <Card title="Invoice" right={<button className="link" onClick={() => upload('invoice')}>{g.invoice ? 'Replace' : 'Upload'}</button>}>{g.invoice ? <Info rows={[file(g.invoice, () => act(() => api.edit(url(po), g, { invoice: null }), 'Invoice removed'))]} /> : <p className="p-note">Not uploaded.</p>}</Card>
+        <Card title="Attachments / Documents" right={<button className="link" onClick={() => upload()}>Upload</button>}>{files.length ? <Info rows={files.map((f) => file(f, () => act(() => api.edit(url(po), g, { attachments: files.filter((x) => x.id !== f.id) }), 'File removed')))} /> : <p className="p-note">No attachments.</p>}</Card>
       </div>
     </Scope>
   )

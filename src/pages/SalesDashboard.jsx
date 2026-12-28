@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getUser } from '../lib/auth.js'
+import { personIn } from '../lib/department.js'
 import Icon from '../lib/icons.jsx'
 import { Dropdown } from '../lib/ui.jsx'
 import { getSalesRole } from '../lib/role.js'
@@ -213,7 +213,7 @@ export default function SalesDashboard() {
   /* Sales Coordinator — welcome banner + filter row + coordinator sections */
   if (role === 'Sales Coordinator') return (
     <div className="sd">
-      <WelcomeBanner name={getUser()?.name} sub="Manage construction leads, appointments, quotations, and project coordination efficiently." />
+      <WelcomeBanner name={personIn('sales')?.name} sub="Manage construction leads, appointments, quotations, and project coordination efficiently." />
       <div className="sd-bar">{dates}{person}</div>
       {wait || <CoordinatorSections d={d} />}
     </div>
@@ -236,7 +236,7 @@ export default function SalesDashboard() {
         ))}
       </div>
       <div className="sd-bar">{dates}{person}</div>
-      <WelcomeBanner name={getUser()?.name} sub={`Showing ${who || ALL[kind]} • ${d ? d.leads.total : '…'} leads in scope`} />
+      <WelcomeBanner name={personIn('sales')?.name} sub={`Showing ${who || ALL[kind]} • ${d ? d.leads.total : '…'} leads in scope`} />
       {wait || (view === 'manager' ? <><ManagersOverview rows={d.managers} picked={who} onPick={setWho} /><ManagerSections d={d} /></> : <CoordinatorSections d={d} />)}
     </div>
   )

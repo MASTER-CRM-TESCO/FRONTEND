@@ -1,4 +1,5 @@
-import { getUser, heldRoles } from './auth.js'
+import { getUser } from './auth.js'
+import { rolesIn as heldRoles } from './department.js'
 import { ermSession } from './ermAuth.js'
 
 // The role a user is working in: their last choice if they hold it, else the first they hold.

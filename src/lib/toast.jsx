@@ -10,7 +10,7 @@ export function toast(message, type = 'success') {
   const id = ++seq
   items = [...items, { id, message, type }]
   emit()
-  setTimeout(() => { items = items.filter(t => t.id !== id); emit() }, 3200)
+  setTimeout(() => { items = items.filter(t => t.id !== id); emit() }, Math.max(3200, message.length * 65)) // long messages need more time to read
 }
 
 const ICONS = { success: 'check', error: 'x', info: 'bell' }

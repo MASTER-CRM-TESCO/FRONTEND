@@ -1,4 +1,5 @@
 // The three purchase order forms: simple, detailed and fabricator work order.
+import { useState } from 'react'
 import { api } from '../../lib/api.js'
 import { useApi } from '../../live/useLive.js'
 import { todayISO, num, dmy } from '../../lib/format.js'
@@ -87,17 +88,21 @@ export default function OrderForm({ mode, order, from, request, next, onClose })
     { k: 'transportGst', label: 'Transport GST', type: 'select', options: [['yes', 'With GST'], ['no', 'Without GST']] }, { k: 'taxType', label: 'Tax Type', type: 'select', options: [['cgst_sgst', 'CGST + SGST'], ['igst', 'IGST']] }, { k: 'paymentMethod', label: 'Payment Method', type: 'select', options: [['', '— Select —'], ...METHODS] },
     { k: 'terms', label: 'Terms & Conditions', type: 'textarea', full: true, ph: 'Payment terms, delivery terms, warranty, penalties, or any conditions for this PO (shown on the details page and the PDF).' }, { k: 'notes', label: 'Notes / Remarks', type: 'textarea', full: true, ph: 'Terms, delivery instructions, or any remarks for this PO (shown on the details page and the PDF).' }, ...files,
   ]
-  const save = (v) => {
+  const [first] = useState(values) // what was on the screen at the start
+  const bodyOf = (v) => {
     const { value, material, site, made: _, ...b } = v
     if (fab) { b.projects = [site]; b.items = b.items.filter((i) => num(i.qty) || num(i.rate) || !FAB_WORKS.some((w) => w[0] === i.material)) }
     b.transportGst = v.transportGst !== 'no'
-    if (!simple && !b.items.length) throw new Error(fab ? 'Add at least one work item with a description, quantity and rate.' : 'Add at least one material item.')
-    if (!simple && b.items.some((i) => i.material === 'Other')) throw new Error(fab ? 'Enter the scope of work for the row marked Other.' : 'Enter the material for the item marked Other.')
-    const body = {
+    return {
       ...b, vid: b.vid === 'other' ? '' : b.vid, poType: fab ? 'fabricator' : '', quick: simple, mrRef: request?.ref,
       items: simple ? [{ material, qty: 1, unit: 'Lot', rate: num(value), gstPct: 0, expDate: b.deliveryDate, project: b.projects[0] }] : b.items,
     }
-    return order ? api.patch(`/procurement/orders/${encodeURIComponent(order.po)}`, body) : api.post('/procurement/orders', body)
+  }
+  const save = (v) => {
+    const body = bodyOf(v)
+    if (!simple && !body.items.length) throw new Error(fab ? 'Add at least one work item with a description, quantity and rate.' : 'Add at least one material item.')
+    if (!simple && body.items.some((i) => i.material === 'Other')) throw new Error(fab ? 'Enter the scope of work for the row marked Other.' : 'Enter the material for the item marked Other.')
+    return order ? api.edit(`/procurement/orders/${encodeURIComponent(order.po)}`, bodyOf(first), body) : api.post('/procurement/orders', body)
   }
   const what = fab ? 'fabricator work order' : 'purchase order'
   return (

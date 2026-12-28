@@ -6,7 +6,7 @@ import { act, saved } from '../lib/act.js'
 import { formDialog, infoDialog } from '../lib/dialog.jsx'
 import { openFile, downloadFile, printPage, kv, tableHtml, esc } from '../lib/files.js'
 import { dmy, dmyt, inr, toISO, uniq } from '../lib/format.js'
-import { getUser } from '../lib/auth.js'
+import { connected, personIn } from '../lib/department.js'
 import { getExecRole } from '../lib/role.js'
 import { useInbox } from '../lib/inbox.js'
 import { useApi } from '../live/useLive.js'
@@ -20,7 +20,8 @@ export const isHead = () => getExecRole() === 'Execution Head'
 export const X_STATUS = [['Not Started', 'gray'], ['Work In Progress', 'blue'], ['On Hold', 'amber'], ['Material Pending', 'amber'], ['Completed', 'green'], ['Delayed', 'red']]
 export const MAT_STATUS = [['Required', 'red'], ['Ordered', 'amber'], ['Delivered', 'green']]
 export const MR_STATUS = [['Pending Head Approval', 'amber'], ['Pending Approval', 'blue'], ['Approved', 'green'], ['PO Created', 'violet'], ['Rejected', 'red']]
-const HO_STATUS = [['Submitted', 'amber'], ['Accepted', 'green'], ['Rejected', 'red']]
+const waiting = (h) => ['Submitted', 'Under Review'].includes(h.status)
+const HO_STATUS = [['Submitted', 'amber'], ['Under Review', 'blue'], ['Accepted', 'green'], ['Rejected', 'red']]
 export const CATEGORIES = ['Sheet Material', 'Steel Material', 'Civil Material']
 // How far a request has come: approval first, then the delivery stage Procurement records.
 const STAGE = { 'Pending Head Approval': 0, 'Pending Approval': 10, Approved: 30, 'PO Created': 40, Ordered: 50, Processing: 60, Dispatched: 70, 'In Transit': 80, 'Reached Site': 100 }
@@ -97,16 +98,16 @@ const handovers = (nav) => {
     onSubmit: async (v) => { await api.post(`/execution/handovers/${h.ref}/review`, { decision: 'Rejected', reason: v.reason }); saved('Handover rejected') },
   })
   const cfg = {
-    title: 'Handovers', sub: (l) => { const n = l.filter((h) => h.status === 'Submitted').length; return `Project handovers received from the Sales team${n ? ` · ${n} pending` : ''}` }, path: '/execution/handovers', name: (h) => h.clientName || h.ref, empty: 'No handovers from Sales yet.',
-    tabs: [['All'], ...HO_STATUS.map(([s]) => [s === 'Submitted' ? 'Pending' : s, (h) => h.status === s])],
+    title: 'Handovers', sub: (l) => { const n = l.filter(waiting).length; return `Project handovers received from the Sales team${n ? ` · ${n} pending` : ''}` }, path: '/execution/handovers', name: (h) => h.clientName || h.ref, empty: 'No handovers from Sales yet.',
+    tabs: [['All'], ...HO_STATUS.map(([s]) => [s === 'Submitted' ? 'Pending' : s, (h) => h.status === s])].filter(([l]) => l !== 'Under Review' || connected('execution')),
     cols: ['Reference', 'Project', 'Client', 'Value', 'From (Sales)', 'Status', 'Received', 'Action'], dateOf: (h) => toISO(h.received || h.createdAt), filters: ['From', 'To'],
-    row: (h) => [{ two: h.ref, sub: h.attachments?.length ? `📎 ${h.attachments.length}` : '' }, { two: h.projectName || '—', sub: h.location }, h.clientName, inr(h.value), h.salespersonName && { av: h.salespersonName }, tag(HO_STATUS, h.status), dmyt(h.createdAt),
-      { links: [[h.status === 'Submitted' ? 'Review' : 'View', () => cfg.open(h)], ...(h.projectId ? [['Project', () => nav(`/execution/projects?open=${h.projectId}`)]] : [])] }],
+    row: (h) => [{ two: h.ref, sub: (h.attachmentCount ?? h.attachments?.length) ? `📎 ${h.attachmentCount ?? h.attachments.length}` : '' }, { two: h.projectName || '—', sub: h.location }, h.clientName, inr(h.value), h.salespersonName && { av: h.salespersonName }, tag(HO_STATUS, h.status), dmyt(h.createdAt),
+      { links: [[waiting(h) ? 'Review' : 'View', () => cfg.open(h)], ...(h.projectId ? [['Project', () => nav(`/execution/projects?open=${h.projectId}`)]] : [])] }],
     details: (h) => clean([['Reference', h.ref], ['Status', tag(HO_STATUS, h.status)], ['Received', dmyt(h.createdAt)], ['Reviewed By', h.reviewedBy && `${h.reviewedBy} · ${dmyt(h.reviewedAt)}`], ['Reason', h.rejectReason]]),
     extra: (h) => <HandoverBody h={h} comment />,
     actions: (h) => [
-      { label: 'Print / PDF', run: () => printHandover(h) }, h.status === 'Submitted' && { label: 'Reject', kind: 'danger-btn', run: () => reject(h) },
-      h.status === 'Submitted' && { label: 'Accept & create project', kind: 'pri', run: () => accept(h) },
+      { label: 'Print / PDF', run: () => printHandover(h) }, waiting(h) && { label: 'Reject', kind: 'danger-btn', run: () => reject(h) },
+      waiting(h) && { label: 'Accept & create project', kind: 'pri', run: () => accept(h) },
       h.projectId && { label: 'Open project', kind: 'pri', run: () => nav(`/execution/projects?open=${h.projectId}`) },
     ],
   }
@@ -124,7 +125,7 @@ export const materialFields = [
 const matVals = (m) => ({ ...Object.fromEntries(materialFields.map((f) => [f.k, m[f.k] ?? ''])), qty: m.qty || '', boq: m.boq || [], neededBy: toISO(m.neededBy) })
 const approveMaterial = (m) => formDialog({
   title: `Review request · ${m.ref}`, submitLabel: 'Approve & forward', module: 'execution', width: 720, message: `${m.projectName} · requested by ${m.requestedBy}. You can correct the details before approving.`,
-  fields: materialFields, values: matVals(m), onSubmit: async (v) => { await api.post(mUrl(m, 'decision'), { ...v, decision: 'Approved' }); saved('Approved and sent to Procurement') },
+  fields: materialFields, values: matVals(m), onSubmit: async (v) => { await api.post(mUrl(m, 'decision'), { ...v, decision: 'Approved', _was: matVals(m) }); saved('Approved and sent to Procurement') },
 })
 const rejectMaterial = (m) => formDialog({
   title: `Reject ${m.ref}`, submitLabel: 'Confirm reject', danger: true, message: `${m.material} · ${m.projectName}`, fields: [{ k: 'reason', label: 'Reason for rejection', type: 'textarea', placeholder: 'Why is this request rejected?', required: true, wide: true }],
@@ -235,5 +236,5 @@ const designRequests = () => {
   }
   return cfg
 }
-export const mine = (name) => name === getUser()?.name
+export const mine = (name) => name === personIn('execution')?.name
 export default { handovers, 'material-requests': materials, 'design-requests': designRequests }

@@ -7,6 +7,7 @@ import { api } from '../lib/api.js'
 import { formDialog, infoDialog } from '../lib/dialog.jsx'
 import { refreshLive, useApi } from '../live/useLive.js'
 import { useUser } from '../lib/auth.js'
+import { sessionOf } from '../lib/department.js'
 import { toast } from '../lib/toast.jsx'
 import { dmy, todayISO, uniq } from '../lib/format.js'
 import { ListState } from '../components/ListPage.jsx'
@@ -97,7 +98,7 @@ function Member({ u, me, sites, today, nav, designations }) {
 }
 
 export default function ExecutionTeam() {
-  const me = useUser(), nav = useNavigate()
+  const user = useUser(), me = sessionOf('execution')?.user || user, nav = useNavigate()
   const { data, loading, error, reload } = useApi('/team/execution')
   const sites = useApi('/execution/projects').data || []
   const reports = (useApi('/execution/daily-reports').data || []).filter((r) => r.date === todayISO())
