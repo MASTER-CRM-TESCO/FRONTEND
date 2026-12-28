@@ -1,0 +1,89 @@
+/* ============================================================
+   Form and field colours, shared by all modules.
+   Loaded last (see main.jsx) so it sets colours only: sizes and
+   layout stay in index.css and the module style sheets.
+   --f-acc is the module's own accent colour.
+   ============================================================ */
+:root { --f-acc: var(--acc); }
+.hrms-scope, .hrms-login { --f-acc: #43a047; }
+.erm-scope, .erm-login { --f-acc: #4caa17; }
+.proc-scope { --f-acc: var(--p-accent); }
+
+:root, .hrms-scope, .hrms-login, .erm-scope, .erm-login, .proc-scope {
+  --f-line: color-mix(in srgb, var(--f-acc) 60%, #fff);
+  --f-bg: #fff;
+  --f-tint: color-mix(in srgb, var(--f-acc) 12%, #fff);
+  --f-label: color-mix(in srgb, var(--f-acc) 55%, #0f172a);
+  --f-ring: color-mix(in srgb, var(--f-acc) 22%, transparent);
+  --f-ph: #5f6e86;
+}
+
+/* ---- text boxes, lists and dates ---- */
+input, select, textarea, button.sel { --line: var(--f-line); --card: var(--f-bg); }
+.field input, .field textarea, .field select, .sel.full,
+.sst-field input, .sst-field select,
+.hrms-scope .h-input, .hrms-scope .h-select, .hrms-scope .h-field input, .hrms-scope .h-field select, .hrms-scope .h-field textarea,
+.erm-scope .form-control, .erm-scope .form-group input, .erm-scope .form-group textarea, .erm-scope .al-input,
+.proc-scope input, .proc-scope select, .proc-scope textarea,
+.hrms-login .ne-input, .hrms-login .login-otp input, .erm-login .auth-input {
+  border-color: var(--f-line); background-color: var(--f-bg); color: #0f172a;
+}
+.field input::placeholder, .field textarea::placeholder, .sst-field input::placeholder,
+.hrms-scope input::placeholder, .hrms-scope textarea::placeholder,
+.erm-scope .form-control::placeholder, .erm-scope .form-group input::placeholder, .erm-scope .form-group textarea::placeholder, .erm-scope .al-input::placeholder,
+.proc-scope input::placeholder, .proc-scope textarea::placeholder,
+.tb-search input::placeholder, .ap-search input::placeholder, .auth-inp input::placeholder,
+.hrms-login .ne-input::placeholder, .erm-login .auth-input::placeholder { color: var(--f-ph); opacity: 1; }
+
+.field input:hover:not(:focus):not(:disabled), .field textarea:hover:not(:focus), .field select:hover:not(:focus):not(:disabled), .sel.full:hover { border-color: var(--f-acc); }
+.field input:focus, .field textarea:focus, .field select:focus, .sel.full:focus-visible,
+.sst-field input:focus, .sst-field select:focus,
+.hrms-scope .h-input:focus, .hrms-scope .h-select:focus, .hrms-scope .h-field input:focus, .hrms-scope .h-field select:focus, .hrms-scope .h-field textarea:focus,
+.erm-scope .form-control:focus, .erm-scope .form-group input:focus, .erm-scope .form-group textarea:focus, .erm-scope .al-input:focus,
+.proc-scope input:focus-visible, .proc-scope select:focus-visible, .proc-scope textarea:focus-visible,
+.hrms-login .ne-input:focus, .erm-login .auth-input:focus {
+  border-color: var(--f-acc); background-color: #fff; box-shadow: 0 0 0 3px var(--f-ring);
+}
+/* boxes that cannot be typed in stay visibly grey */
+.field input:disabled, .field select:disabled, .hrms-scope .h-field input:disabled, .hrms-scope .h-select:disabled,
+.erm-scope .form-control:disabled, .proc-scope input:disabled, .proc-scope select:disabled {
+  border-color: #cbd5e1; background-color: #eef1f6 !important; color: #475569;
+}
+
+/* ---- labels and help text ---- */
+.field > label:not(.chk), .sst-field label, .hrms-scope .h-field label,
+.erm-scope .form-group label, .erm-scope .al-form-group label,
+.proc-scope .fld, .proc-scope label.fld, .auth-l, .hrms-login .ne-label { color: var(--f-label); }
+.field { --mut: #475569; }
+
+/* ---- form cards and steps ---- */
+.form-card, .steps, .form-foot, .dlg, .hrms-scope .h-form-card { border-color: color-mix(in srgb, var(--f-acc) 20%, #e2e8f0); }
+.form-card { box-shadow: 0 6px 20px color-mix(in srgb, var(--f-acc) 8%, transparent); }
+.form-card > .form-sec-title:first-child {
+  margin: -22px -24px 20px; padding: 14px 24px; border-radius: 15px 15px 0 0;
+  background: var(--f-tint); border-bottom-color: color-mix(in srgb, var(--f-acc) 20%, #fff);
+}
+.form-sec-title .fs-ic { background: var(--f-acc); color: #fff; }
+.step { color: #475569; }
+.step .step-n { background: var(--f-tint); color: var(--f-acc); }
+.step.done { color: #0f172a; }
+.dlg-sec, .proc-scope .p-sec, .hrms-scope .h-form-sec { color: var(--f-label); }
+.proc-scope .p-sec { border-bottom-color: var(--f-line); }
+.form-foot .btn:not(.pri), .dlg-foot .btn:not(.pri) { border-color: #a9b6cb; }
+
+/* ---- choices, switches and file boxes ---- */
+.chip-opt, .seg, .file-ctrl { border-color: var(--f-line); background: var(--f-bg); }
+.chip-opt:hover { border-color: var(--f-acc); }
+.chip-opt.on, .seg-b.on { border-color: var(--f-acc); background: var(--f-acc); color: #fff; }
+.seg-b { color: #475569; }
+.file-btn { background: var(--f-tint); color: var(--f-label); border-right-color: var(--f-line); }
+.file-nm { color: var(--f-ph); }
+.sw:not(.on), .sst-switch:not(.on) { background: #a9b6cb; }
+
+/* ---- search boxes and filters above lists ---- */
+.search, .tb-search, .ap-search, .auth-inp, .sd-date, .fchip, .sa-mgr, .toolbar .sel, .sd-bar .sel,
+.hrms-scope .h-search, .erm-scope .al-dd-btn, .erm-scope .ps-dd-btn {
+  border-color: color-mix(in srgb, var(--f-acc) 40%, #fff); color: #475569;
+}
+.sel, .fchip, .sa-mgr { color: #0f172a; }
+.tb-search:focus-within, .ap-search:focus-within, .search:focus-within, .hrms-scope .h-search:focus-within { border-color: var(--f-acc); box-shadow: 0 0 0 3px var(--f-ring); }
