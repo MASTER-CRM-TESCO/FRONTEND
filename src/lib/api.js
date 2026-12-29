@@ -18,13 +18,17 @@ export const setToken = (t, remember = true) => {
 // lib/auth.js registers here to end the session when the backend rejects the token.
 let unauthorized = () => {}
 export const onUnauthorized = (fn) => { unauthorized = fn }
+// People who signed in with the login of a portal: the Master CRM session lasts as long as that
+// portal accepts them, so its token goes along with every request. lib/auth.js says which it is.
+let homePortal = () => undefined
+export const onHomePortal = (fn) => { homePortal = fn }
 // The original portals have a sign-in of their own. lib/portal.js registers each here: its token,
 // and what to do when the original portal no longer accepts it. That ends the sign-in to the
 // portal, not the Master CRM session. The tokens of ERM and HRMS go to their own paths only; those
 // of the departments to every path, because search, the bell and the overview read them as well.
 export const portals = {}
 const OWN_PATHS = ['erm', 'hrms']
-const portalTokens = (path) => Object.keys(portals).filter((id) => portals[id].token() && (!OWN_PATHS.includes(id) || path.startsWith(`/${id}/`))).map((id) => [id, portals[id].token()])
+const portalTokens = (path) => Object.keys(portals).filter((id) => portals[id].token() && (!OWN_PATHS.includes(id) || path.startsWith(`/${id}/`) || homePortal() === id)).map((id) => [id, portals[id].token()])
 function authHeaders(tokens) {
   const tok = getToken()
   return { ...(tok && { Authorization: `Bearer ${tok}` }), ...Object.fromEntries(tokens.map(([id, t]) => [`X-${id.toUpperCase()}-Token`, t])) }
@@ -46,7 +50,7 @@ async function req(path, { method = 'GET', body, file, blob } = {}) {
   const json = await res.json().catch(() => ({}))
   if (res.status === 401 && tok && tok === getToken() && !PASSWORD_PATHS.includes(path)) unauthorized()
   const ended = tokens.find(([id]) => json.code === `${id.toUpperCase()}_LOGIN`)
-  if (ended) portals[ended[0]].ended(ended[1])
+  if (ended && homePortal() === ended[0]) { if (tok === getToken()) unauthorized() } else if (ended) portals[ended[0]].ended(ended[1])
   if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status })
   return json
 }

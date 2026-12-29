@@ -12,7 +12,7 @@ import ProcurementLogin from '../pages/login/Procurement.jsx'
 import ExecutionLogin from '../pages/login/Execution.jsx'
 import SalesLogin from '../pages/login/Sales.jsx'
 
-const holds = (role) => getUser()?.access.some((a) => a.role === role)
+const holds = (role) => [...(getUser()?.access || []), ...(getUser()?.more || [])].some((a) => a.role === role)
 const roleFor = (id) => DEPARTMENTS[id].roles.find(holds) || DEPARTMENTS[id].roles[0]
 // Sales has a portal, with its own login page, for each role. People get the one of the role they
 // have in Master CRM, or of the one they chose when they hold several.

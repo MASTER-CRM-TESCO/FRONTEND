@@ -25,11 +25,17 @@ export function portal(id, also = [], name = id.toUpperCase()) {
       return [sessionStorage, localStorage].map((x) => JSON.parse(x.getItem(KEY))).find((s) => s?.token && s.user && s.uid === getUser()?.id && !!s.direct === direct()) || null
     } catch { return null }
   }
+  // Written over the old one, and only when it differs: other tabs see every change, and one that saw
+  // the sign-in disappear for a moment would show the login page and start over, as would this one.
+  function store(s, remember) {
+    const [at, other] = remember ? [localStorage, sessionStorage] : [sessionStorage, localStorage], text = JSON.stringify(s)
+    if (at.getItem(KEY) !== text) at.setItem(KEY, text)
+    other.removeItem(KEY)
+  }
   function keep(s, remember = !!localStorage.getItem(KEY)) {
     try {
-      [localStorage, sessionStorage].forEach((x) => x.removeItem(KEY))
-      if (s) (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s))
-      else clean()
+      if (s) store(s, remember)
+      else { [localStorage, sessionStorage].forEach((x) => x.removeItem(KEY)); clean() }
     } catch { /* storage off */ }
     session = s
     emit()
@@ -65,7 +71,12 @@ export function portal(id, also = [], name = id.toUpperCase()) {
   const get = () => session
   const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
   function end(reason = null) { endedBy = reason; keep(null) }
-  portals[id] = { token: () => (session?.direct ? undefined : session?.token), ended: (token) => { if (session?.token === token) end('expired') } }
+  // From the main login, which stores this before the user, so that both appear together.
+  function take(uid, data, remember) {
+    try { store({ uid, ...data }, remember) } catch { /* storage off */ }
+    endedBy = null
+  }
+  portals[id] = { take, token: () => (session?.direct ? undefined : session?.token), ended: (token) => { if (session?.token === token) end('expired') } }
 
   return {
     get, end, direct, retry: open, problem: () => problem, useProblem: () => useSyncExternalStore(subscribe, () => problem), endedBy: () => endedBy, use: () => useSyncExternalStore(subscribe, get),
@@ -78,6 +89,11 @@ export function portal(id, also = [], name = id.toUpperCase()) {
     },
     // A sign-in that the portal answered with by itself, as the HRMS does after a new password.
     adopt(data, remember) { endedBy = null; keep({ uid: getUser()?.id, token: data.token, user: data.user }, remember) },
+    // Someone with several roles in a portal works in one at a time: `also` holds the other sign-ins.
+    change(role) {
+      const all = [session, ...(session?.also || [])], one = all.find((s) => s?.user.role === role)
+      if (one && one !== session) keep({ uid: session.uid, token: one.token, user: one.user, also: all.filter((s) => s !== one).map(({ token, user }) => ({ token, user })) })
+    },
     // Rights can change while someone is signed in.
     async refresh() {
       const token = session?.token

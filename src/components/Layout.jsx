@@ -119,7 +119,14 @@ export default function Layout() {
               {portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Signed in to {portal.name}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span>{!portal.at.direct && <button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button>}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span>{!portal.at.direct && user.via !== moduleId && <button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button>}</div>
+                </div>
+              )}
+              {portal?.at?.also?.length > 0 && !seen && (
+                <div className="role-switch">
+                  <span className="role-lbl">Role</span>
+                  <Dropdown className="role-sel" options={[portal.at, ...portal.at.also].map(s => s.user.role).sort()} value={portal.at.user.role}
+                    onChange={r => { signIns[moduleId].change(r); nav('/' + moduleId) }} />
                 </div>
               )}
               {moduleId === 'sales' && !portal && !seen && (
@@ -183,7 +190,7 @@ export default function Layout() {
                 <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav(user.isSuperAdmin ? '/settings?tab=profile' : '/account') }}><Icon name="id" size={16} /> My Profile</button>
                 {user.isSuperAdmin && <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="gear" size={16} /> Settings</button>}
                 <div className="pmenu-sep" />
-                {moduleId === 'hrms' && hrms && !hrms.direct && <button className="pmenu-i" title={hrms.user.email} onClick={() => { setMenuOpen(false); leavePortal() }}><Icon name="logout" size={16} /> Log out of HRMS</button>}
+                {moduleId === 'hrms' && hrms && !hrms.direct && user.via !== 'hrms' && <button className="pmenu-i" title={hrms.user.email} onClick={() => { setMenuOpen(false); leavePortal() }}><Icon name="logout" size={16} /> Log out of HRMS</button>}
                 <button className="pmenu-i danger" onClick={doLogout}><Icon name="logout" size={16} /> Log out</button>
               </div>
             )}

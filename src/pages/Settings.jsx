@@ -7,12 +7,12 @@ import { useUser, refreshUser, canOpen } from '../lib/auth.js'
 import { pref, setPref } from '../lib/prefs.js'
 import { Dropdown } from '../lib/ui.jsx'
 import { MODULES, ORDER } from '../data.js'
-import UserDirectory from '../components/UserDirectory.jsx'
+import UserManagement from '../components/UserManagement.jsx'
 import ChangePassword from '../components/ChangePassword.jsx'
 
 const TABS = [
   ['General', 'gear'], ['Profile', 'id'], ['Notifications', 'bell'],
-  ['Security', 'shield'], ['Team & Roles', 'people'],
+  ['Security', 'shield'], ['User & Role Management', 'people'],
 ]
 
 // A switch saved with the account. Without `k` there is no service behind it yet, so it stays off.
@@ -126,7 +126,7 @@ export default function Settings() {
             </div>
           )}
 
-          {tab === 4 && <UserDirectory />}
+          {tab === 4 && <UserManagement />}
         </div>
       </div>
     </>

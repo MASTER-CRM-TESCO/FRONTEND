@@ -30,6 +30,14 @@ export default function AccountPage() {
         </div>
       </div>
 
+      {user.via ? (
+        <div className="panel">
+          <div className="panel-head"><div className="panel-title">Your Login</div></div>
+          <div className="panel-body">
+            <div className="page-sub">You sign in with your existing {user.viaName} login. Your name, email and password are changed there, and apply here from your next login.</div>
+          </div>
+        </div>
+      ) : <>
       <div className="panel" style={{ marginBottom: 18 }}>
         <div className="panel-head"><div className="panel-title">Profile Details</div></div>
         <div className="panel-body">
@@ -50,6 +58,7 @@ export default function AccountPage() {
           <ChangePassword />
         </div>
       </div>
+      </>}
     </>
   )
 }

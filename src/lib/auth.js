@@ -2,7 +2,7 @@
 // may open (POST /auth/login, GET /auth/me); this file only keeps that answer for the UI.
 // The backend checks the token and permissions again on every request.
 import { useSyncExternalStore } from 'react'
-import { api, getToken, setToken, onUnauthorized } from './api.js'
+import { api, getToken, setToken, onUnauthorized, onHomePortal, portals } from './api.js'
 import { onViewer, setViewed } from './viewing.js'
 
 const UKEY = 'mcrm-user'
@@ -46,6 +46,7 @@ function clear(reason) {
 }
 
 onUnauthorized(() => { if (user) clear('expired') })
+onHomePortal(() => user?.via)
 // Signing out or in from another tab applies here too.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
@@ -60,10 +61,12 @@ export const useUser = () => useSyncExternalStore(subscribe, getUser)
 export const isAuthed = () => !!user
 export const sessionEndedBy = () => endedBy
 
-export async function login(identifier, password, { remember = true, role = null } = {}) {
-  const r = await api.post('/auth/login', { email: identifier, password, ...(role ? { role } : {}) })
+export async function login(identifier, password, { remember = true } = {}) {
+  const r = await api.post('/auth/login', { email: identifier, password })
   if (!r.token || !r.user) throw new Error('The server did not return a valid login. Please try again.')
   endedBy = null
+  // The portals that accepted this login: their modules open without asking again.
+  for (const [id, session] of Object.entries(r.sessions || {})) portals[id]?.take(r.user.id, session, remember)
   setToken(r.token, remember)
   saveUser(r.user)
   return r // home: the module to open, decided by the backend
@@ -79,7 +82,10 @@ export async function refreshUser() {
   } catch { /* a 401 has already ended the session; offline keeps the current one */ }
 }
 
-export function logout() { clear('logout') }
+export function logout() {
+  if (getToken()) api.post('/auth/logout').catch(() => { /* the browser forgets the login in any case */ })
+  clear('logout')
+}
 
 export const canOpen = (moduleId, u = user) => !!u && u.modules.includes(moduleId)
 
