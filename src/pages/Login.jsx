@@ -3,6 +3,8 @@ import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { login, isAuthed, getUser, canOpen, sessionEndedBy } from '../lib/auth.js'
 import { MODULES, ORDER } from '../data.js'
+import { SALES_ROLES, DESIGN_ROLES, EXEC_ROLES, setSalesRole, setDesignRole, setExecRole } from '../lib/role.js'
+import { signIns } from '../lib/department.js'
 import { toast } from '../lib/toast.jsx'
 
 const FEATURES = [
@@ -11,9 +13,16 @@ const FEATURES = [
   'HR & Payroll', 'Enterprise Reports (ERM)',
 ]
 
+// Optional: go straight to the dashboard of one role. The backend checks that the login has it.
+const ANY_ROLE = 'My account role'
+const LOGIN_ROLES = ['Managing Director', ...SALES_ROLES, ...DESIGN_ROLES, ...EXEC_ROLES, 'HR Admin', 'ERM', 'Purchase Manager', 'Accounts Manager']
+// For people who hold several roles in one module: the chosen one is the one they work in.
+const WORK_AS = [[SALES_ROLES, (r) => { setSalesRole(r); signIns.sales.change(r) }], [DESIGN_ROLES, setDesignRole], [EXEC_ROLES, setExecRole]]
+
 export default function Login() {
   const nav = useNavigate()
   const loc = useLocation()
+  const [role, setRole] = useState(ANY_ROLE)
   const [u, setU] = useState('')
   const [p, setP] = useState('')
   const [show, setShow] = useState(false)
@@ -48,8 +57,10 @@ export default function Login() {
     setMsg('')
     setBusy(true)
     try {
-      const { unchecked, other } = await login(u.trim(), p, { remember })
-      enter(dest())
+      const chosen = role === ANY_ROLE ? undefined : role
+      const { home, unchecked, other } = await login(u.trim(), p, { remember, role: chosen })
+      WORK_AS.find(([roles]) => roles.includes(chosen))?.[1](chosen)
+      enter(chosen && home ? `/${home}` : dest())
       if (other) toast(`This password does not open ${other.join(' and ')}. To work there, log out and log in with your ${other.join(' or ')} password.`, 'info')
       if (unchecked) toast(`${unchecked.join(' and ')} could not be checked just now. If you work there, please log out and log in again in 15 minutes.`, 'info')
     } catch (err) {
@@ -93,6 +104,14 @@ export default function Login() {
             <h2 className="nx-welcome">Welcome Back <span>👋</span></h2>
             <p className="nx-card-sub">Login with the email and password of your Tesco portal.</p>
 
+            <label className="auth-l" htmlFor="login-role">Role</label>
+            <div className="auth-inp nx-role">
+              <select id="login-role" value={role} onChange={e => setRole(e.target.value)}>
+                {[ANY_ROLE, ...LOGIN_ROLES].map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <Icon name="shield" size={17} />
+            </div>
+
             <label className="auth-l">Email / Employee ID</label>
             <div className="auth-inp"><input value={u} onChange={e => setU(e.target.value)} placeholder="name@tescostructures.in" autoComplete="username" /><Icon name="org" size={17} /></div>
 
@@ -113,8 +132,6 @@ export default function Login() {
             <button className={'btn pri auth-btn' + (busy ? ' is-busy' : '')} type="submit" disabled={busy}>
               {busy ? 'Signing in…' : 'Login to Dashboard'}
             </button>
-
-            <div className="nx-privacy"><span className="link" onClick={() => policy('privacy policy')}>Privacy Policy</span></div>
           </form>
         </section>
       </div>

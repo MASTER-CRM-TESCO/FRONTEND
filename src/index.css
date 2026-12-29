@@ -344,9 +344,10 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 .auth-check{display:flex;align-items:center;gap:7px;color:var(--mut);cursor:pointer}
 .auth-btn{width:100%;height:50px;justify-content:center;font-size:15px;font-weight:700;box-shadow:0 8px 20px rgba(79,70,229,.26)}
 .auth-btn.is-busy{opacity:.8}
+.nx-role select{appearance:none;-webkit-appearance:none;border:none;background:transparent;outline:none;width:100%;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.nx-role select option{font-weight:500}
 .nx-slow{margin:-8px 0 16px;font-size:13px;color:var(--mut)}
 .auth-msg{margin:-8px 0 16px;padding:10px 14px;border:1px solid #FCA5A5;border-radius:10px;background:#FEF2F2;color:#B91C1C;font-size:13px;font-weight:600}
-.nx-privacy{text-align:center;margin-top:18px;font-size:13px;font-weight:600}
 /* footer */
 .nx-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1200px;width:100%;margin:0 auto;padding:18px 32px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint)}
 .nx-foot nav{display:flex;gap:22px}

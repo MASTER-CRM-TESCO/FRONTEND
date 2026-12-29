@@ -61,8 +61,8 @@ export const useUser = () => useSyncExternalStore(subscribe, getUser)
 export const isAuthed = () => !!user
 export const sessionEndedBy = () => endedBy
 
-export async function login(identifier, password, { remember = true } = {}) {
-  const r = await api.post('/auth/login', { email: identifier, password })
+export async function login(identifier, password, { remember = true, role } = {}) {
+  const r = await api.post('/auth/login', { email: identifier, password, ...(role ? { role } : {}) })
   if (!r.token || !r.user) throw new Error('The server did not return a valid login. Please try again.')
   endedBy = null
   // The portals that accepted this login: their modules open without asking again.
