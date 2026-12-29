@@ -1,0 +1,8 @@
+.pl-html { --bg: #f8fafc; --surface: #fff; --sunk: #f1f5f9; --line: #e2e8f0; --line-soft: #eef2f8; --fg: #1e293b; --muted: #64748b; --brand: #1e1b4b; --brand-2: #312e81; --brand-fg: #eef2ff; --brand-dim: #9fb2d4; --accent: #4f46e5; --accent-2: #6366f1; --accent-soft: #eef2ff; --accent-ink: #4338ca; --action: #4f46e5; --action-2: #4338ca; --action-fg: #fff; --ok: #16a34a; --ok-bg: #dcfce7; --warn: #d97706; --warn-bg: #fef3c7; --bad: #dc2626; --bad-bg: #fee2e2; --f-display: "Poppins","Archivo",sans-serif; --f-body: "Inter","Segoe UI",sans-serif; --f-mono: "Inter",ui-monospace,Menlo,monospace; --radius: 12px; --radius-sm: 9px; --shadow-sm: 0 1px 2px #0f21470a,0 3px 10px -5px #0f214717; --shadow: 0 10px 30px -12px #0f214742; --shadow-lg: 0 28px 60px -22px #0f21476b; --grid: #4f46e50d; --lightningcss-light: initial; --lightningcss-dark: ; color-scheme: light; }
+* { box-sizing: border-box; }
+.pl-html, .pl-body, .pl-root { height: 100%; }
+.pl-body { color: var(--fg); font: 15px/1.55 var(--f-body); background: var(--bg); -webkit-font-smoothing: antialiased; text-rendering: optimizelegibility; margin: 0px; }
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+input, select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0px; padding: 10px 12px; transition: border-color 0.15s, box-shadow 0.15s; }
+input:focus-visible, select:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

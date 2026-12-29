@@ -30,7 +30,7 @@ function authHeaders(tokens) {
   return { ...(tok && { Authorization: `Bearer ${tok}` }), ...Object.fromEntries(tokens.map(([id, t]) => [`X-${id.toUpperCase()}-Token`, t])) }
 }
 // These answer 401 for a wrong password or code, which says nothing about the session.
-const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login', '/hrms/login', '/hrms/forgot/verify', '/hrms/forgot/reset', '/sales/login', '/design/login', '/procurement/login', '/execution/login', '/handover/login']
+const PASSWORD_PATHS = ['/auth/login', '/auth/change-password', '/erm/login', '/hrms/login', '/hrms/forgot/verify', '/hrms/forgot/reset', '/sales/login', '/design/login', '/procurement/login', '/procurement/forgot/send', '/procurement/forgot/verify', '/procurement/forgot/reset', '/execution/login', '/handover/login']
 
 // `file` sends its bytes as they are; `blob` returns the answer as a file.
 async function req(path, { method = 'GET', body, file, blob } = {}) {

@@ -36,6 +36,9 @@ export default function Login() {
     return id ? `/${id}` : '/'
   }
 
+  // Home goes first, so that Back leads there from the login page of a module.
+  const enter = (to) => { nav('/', { replace: true }); if (to !== '/') nav(to) }
+
   const policy = (what) => setMsg(`The ${what} has not been added to Master CRM yet. Please contact your CRM administrator.`)
 
   async function submit(e) {
@@ -48,7 +51,7 @@ export default function Login() {
     try {
       const { home } = await login(u.trim(), p, { remember, role: chosen })
       WORK_AS.find(([roles]) => roles.includes(chosen))?.[1](chosen)
-      nav(chosen && home ? `/${home}` : dest(), { replace: true })
+      enter(chosen && home ? `/${home}` : dest())
     } catch (err) {
       setMsg(err.message || 'Could not log in. Please try again.')
       setBusy(false)

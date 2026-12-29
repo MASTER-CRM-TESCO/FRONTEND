@@ -76,6 +76,8 @@ export function portal(id, also = [], name = id.toUpperCase()) {
       endedBy = null
       keep({ uid, ...data }, remember)
     },
+    // A sign-in that the portal answered with by itself, as the HRMS does after a new password.
+    adopt(data, remember) { endedBy = null; keep({ uid: getUser()?.id, token: data.token, user: data.user }, remember) },
     // Rights can change while someone is signed in.
     async refresh() {
       const token = session?.token

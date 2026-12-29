@@ -22,6 +22,7 @@ export const SALES_MENUS = {
 }
 export const heldSalesRoles = () => heldRoles('sales', SALES_ROLES)
 export function getSalesRole() { return activeRole(K, 'sales', SALES_ROLES, 'Sales Coordinator') }
+export function savedSalesRole() { try { return localStorage.getItem(K) } catch { return null } }
 export function setSalesRole(r) { try { localStorage.setItem(K, r) } catch {} }
 
 // Design role-based menu visibility (Head / Team)
