@@ -7,11 +7,16 @@ import { formDialog } from '../lib/dialog.jsx'
 import { refreshLive } from '../live/useLive.js'
 import { getUser } from '../lib/auth.js'
 import { toast } from '../lib/toast.jsx'
+import Opening from './Opening.jsx'
 
 // The role this person has in Master CRM is chosen first.
 const roleFor = (id) => DEPARTMENTS[id].roles?.find((r) => getUser()?.access.some((a) => a.role === r)) || DEPARTMENTS[id].roles?.[0]
 
 export default function PortalLogin({ id }) {
+  return signIns[id].direct() ? <Opening portal={signIns[id]} name={DEPARTMENTS[id].name} /> : <SignIn id={id} />
+}
+
+function SignIn({ id }) {
   const { name, roles, login } = DEPARTMENTS[id], alive = useRef(true)
   const [v, setV] = useState({ role: roleFor(id), userId: '', password: '', remember: false }), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [slow, setSlow] = useState(false)
   const [error, setError] = useState(() => (signIns[id].endedBy() === 'expired' ? `Your ${name} session has ended. Please sign in again.` : ''))
@@ -55,10 +60,10 @@ const signInToSalesPortal = () => formDialog({
 })
 export function HandoverSignIn() {
   signIns.handover.use() // hides itself after signing in
-  if (!needsSignIn('handover')) return null
+  if (!needsSignIn('handover') || signIns.handover.direct()) return null
   return (
     <div className="review-note" style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-      <span>Orders are sent to Execution and Procurement through the Sales Portal. Sign in to it to send them and to see their status.</span><button type="button" className="btn sm" onClick={signInToSalesPortal}>Sign in to Sales Portal</button>
+      <span>Orders are sent to Execution, Procurement and Design through the Sales Portal. Sign in to it to send them and to see their status.</span><button type="button" className="btn sm" onClick={signInToSalesPortal}>Sign in to Sales Portal</button>
     </div>
   )
 }

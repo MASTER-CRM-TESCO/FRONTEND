@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import '../../styles/erm.css'
 import '../../styles/erm-login.css'
 import Icon from '../../lib/icons.jsx'
-import { ermLogin, useErmSession, ermEndedBy, refreshErm } from '../../lib/ermAuth.js'
+import Opening from '../../components/Opening.jsx'
+import { ermLogin, useErmSession, ermEndedBy, refreshErm, ermPortal } from '../../lib/ermAuth.js'
 
 const Eye = ({ off }) => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M3 3l18 18" />}</svg>
 const dots = () => Array.from({ length: 18 }, () => ({ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, animationDelay: `${Math.random() * 6}s`, animationDuration: `${4 + Math.random() * 4}s`, width: 3 + Math.random() * 4, height: 3 + Math.random() * 4, opacity: 0.15 + Math.random() * 0.3 }))
@@ -52,5 +53,5 @@ export function ErmLogin() {
 export function ErmGate({ children }) {
   const s = useErmSession(), token = s?.token
   useEffect(() => { if (token) refreshErm() }, [token])
-  return s ? <div className="erm-scope" key={token}>{children}</div> : <ErmLogin />
+  return s ? <div className="erm-scope" key={token}>{children}</div> : ermPortal.direct() ? <Opening portal={ermPortal} name="ERM" /> : <ErmLogin />
 }

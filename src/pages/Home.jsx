@@ -4,7 +4,7 @@ import { MODULES, ORDER } from '../data.js'
 import { StatCards, Panel, Feed } from '../lib/ui.jsx'
 import { useUser, canOpen, firstName } from '../lib/auth.js'
 import { useErmSession } from '../lib/ermAuth.js'
-import { useHrmsSession } from '../lib/hrmsAuth.js'
+import { useHrmsSession, hrmsPortal } from '../lib/hrmsAuth.js'
 import { BarChart, Donut, Legend } from '../lib/charts.jsx'
 import { useApi } from '../live/useLive.js'
 import { short, timeAgo } from '../lib/format.js'
@@ -39,7 +39,7 @@ export default function Home() {
         { grad: 'greenbrand', icon: 'wallet', val: short(c.month), label: `Orders (${c.monthLabel})`, sub: growth == null ? 'No orders last month' : `${growth >= 0 ? '+' : ''}${growth}% MoM` },
         { grad: 'blue', icon: 'trend', val: short(c.pipeline), label: 'Sales Pipeline', sub: `${c.deals} open deals` },
         { grad: 'purple', icon: 'build', val: c.sites, label: 'Active Sites', sub: `${c.delayed} delayed` },
-        { grad: 'teal', icon: 'users', val: staff ? staff[0][0] : '—', label: 'Employees', sub: staff ? `${staff[1][0]} checked in today` : 'Sign in to HRMS to see this' },
+        { grad: 'teal', icon: 'users', val: staff ? staff[0][0] : '—', label: 'Employees', sub: staff ? `${staff[1][0]} checked in today` : hrmsPortal.direct() ? 'From HRMS' : 'Sign in to HRMS to see this' },
       ]} />}
 
       <div className="sec-hd"><span className="si"><Icon name="grid" size={15} /></span>Applications</div>

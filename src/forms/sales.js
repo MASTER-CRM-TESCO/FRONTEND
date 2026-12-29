@@ -184,6 +184,17 @@ const quotation = {
 }
 
 const [client, scope, timeline, pricing, declare] = orderGroups(true)
+// Fields of the Sales Portal's handover form, for the departments that receive the order.
+const okMobile = (v) => (!v || /^(91|0)?[6-9]\d{9}$/.test(String(v).replace(/\D/g, '')) ? '' : 'Enter a valid 10-digit mobile number')
+const designed = (v) => !!(v.design2d || v.design3d)
+const clientFull = { ...client, fields: [...client.fields.map((f) => (['mobile', 'altMobile'].includes(f.k) ? { ...f, check: okMobile } : f)),
+  { k: 'mapLink', label: 'Location Map Link', wide: true, placeholder: 'Paste the Google Maps link to the site', check: (v) => (!v || /^https?:\/\/\S+$/i.test(v.trim()) ? '' : 'Paste a link that starts with https://') }] }
+const scopeFull = { ...scope, fields: [...scope.fields.slice(0, 4),
+  { k: 'length', label: 'Length', type: 'amount', money: false, placeholder: 'e.g. 40' }, { k: 'width', label: 'Width', type: 'amount', money: false, placeholder: 'e.g. 19' }, { k: 'unit', label: 'Unit', type: 'select', options: [['ft', 'Feet (ft)'], ['m', 'Metres (m)']] },
+  ...scope.fields.slice(4),
+  { k: 'designDue', label: 'Design needed by', type: 'date', show: designed, help: 'The Design Head gets a design request when 2D or 3D design is ticked.' }, { k: 'designNote', label: 'Instructions for the Design team', type: 'textarea', wide: true, show: designed, placeholder: 'e.g. Structural drawings and 3D view' }] }
+const orderFiles = { title: 'Attachments', icon: 'folder', fields: [{ k: 'attachments', label: 'Files for the departments', type: 'files', wide: true, help: 'Execution, Procurement and Design receive these files. PDF, Excel, Word, PowerPoint and pictures, up to 25 MB each.' }] }
+const priority = { title: '7. Project Priority', icon: 'flag', fields: [{ k: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High', 'Urgent'], required: true, help: 'Execution receives the project with this priority.' }] }
 const order = {
   notice: HandoverSignIn, title: 'New Project File', editTitle: 'Edit Project File', sub: 'Sales to Project Handover Form', submitLabel: 'Submit Handover',
   module: 'sales', path: '/sales/orders', back: '/sales/order-confirmation', sources: { leads: '/sales/leads', orders: '/sales/orders' },
@@ -191,11 +202,11 @@ const order = {
   stepGroups: [
     [{ ...client, fields: [
       { k: 'leadId', label: 'Lead ID', type: 'picker', required: true, wide: true, show: (v, ctx) => !ctx.rec, options: (v, ctx) => leadOptions(v, ctx).filter(([id]) => !ctx.orders.some((o) => o.leadId === id)), help: 'Choosing a lead fills in the details below.' },
-      ...client.fields] }],
-    [scope, timeline], [pricing, declare],
+      ...clientFull.fields] }],
+    [scopeFull, timeline], [pricing, orderFiles, declare, priority],
   ],
-  init(ctx) { const l = leadOf(ctx.params.get('lead'), ctx); return { dateOfOrder: todayISO(), transportClientScope: 'No', scaffoldingClientScope: 'No', paymentTerms: terms(0), ...(l ? { leadId: l.id, ...this.onChange('leadId', l.id, { paymentTerms: terms(0) }, ctx) } : {}) } },
-  fromRec: (r) => ({ ...r, orderLocation: r.location, orderType: r.type, value: String(r.value || ''), paymentTerms: r.paymentTerms?.length ? r.paymentTerms : terms(r.value) }),
+  init(ctx) { const l = leadOf(ctx.params.get('lead'), ctx); return { dateOfOrder: todayISO(), transportClientScope: 'No', scaffoldingClientScope: 'No', unit: 'ft', priority: 'Medium', attachments: [], paymentTerms: terms(0), ...(l ? { leadId: l.id, ...this.onChange('leadId', l.id, { paymentTerms: terms(0) }, ctx) } : {}) } },
+  fromRec: (r) => ({ ...r, unit: r.unit || 'ft', priority: r.priority || 'Medium', attachments: r.attachments || [], orderLocation: r.location, orderType: r.type, value: String(r.value || ''), paymentTerms: r.paymentTerms?.length ? r.paymentTerms : terms(r.value) }),
   onChange(k, v, s, ctx) {
     if (k === 'value') return { paymentTerms: reprice(s.paymentTerms, num(v)) }
     const l = k === 'leadId' && leadOf(v, ctx)
@@ -204,14 +215,14 @@ const order = {
     return {
       ...w, client: w.client || l.name, orderLocation: w.orderLocation || l.location, mobile: w.mobile || okPhone(l.phone), contact: w.contact || l.email || okPhone(l.phone), emailWhatsapp: w.emailWhatsapp || l.email,
       salesperson: w.salesperson && !/unassigned/i.test(w.salesperson) ? w.salesperson : /unassigned/i.test(l.manager || 'unassigned') ? '' : l.manager,
-      orderType: w.orderType || l.services, size: w.size || l.area, siteAddress: w.siteAddress || l.location, dateOfOrder: w.dateOfOrder || s.dateOfOrder || todayISO(),
+      design2d: w.design2d ?? /2D|Both/.test(l.designReq || ''), design3d: w.design3d ?? /3D|Both/.test(l.designReq || ''), orderType: w.orderType || l.services, size: w.size || l.area, siteAddress: w.siteAddress || l.location, dateOfOrder: w.dateOfOrder || s.dateOfOrder || todayISO(),
       value, paymentTerms: reprice(w.paymentTerms?.length ? w.paymentTerms : s.paymentTerms, num(value)),
     }
   },
   check: (v, step) => (step === 2 ? (v.paymentTerms?.length ? checkTerms(v.paymentTerms) : 'Add the payment terms.') : ''),
   toBody: (v) => ({
-    ...Object.fromEntries(['leadId', 'client', 'contact', 'billingName', 'mobile', 'altMobile', 'siteAddress', 'billingAddress', 'gst', 'emailWhatsapp', 'salesperson', 'dateOfOrder', 'proposalRef', 'size', 'design3d', 'design2d', 'transportClientScope', 'scaffoldingClientScope', 'startDate', 'completionDate', 'paymentTerms', 'siteEngineerVisit', 'declaration', 'signature'].map((k) => [k, v[k]])),
-    location: v.orderLocation, type: v.orderType, value: num(v.value),
+    ...Object.fromEntries(['leadId', 'client', 'contact', 'billingName', 'mobile', 'altMobile', 'siteAddress', 'billingAddress', 'gst', 'emailWhatsapp', 'salesperson', 'dateOfOrder', 'proposalRef', 'size', 'design3d', 'design2d', 'transportClientScope', 'scaffoldingClientScope', 'startDate', 'completionDate', 'paymentTerms', 'siteEngineerVisit', 'declaration', 'signature', 'length', 'width', 'unit', 'priority', 'attachments'].map((k) => [k, v[k]])),
+    mapLink: (v.mapLink || '').trim(), ...(designed(v) ? { designDue: v.designDue || '', designNote: v.designNote || '' } : {}), location: v.orderLocation, type: v.orderType, value: num(v.value),
   }),
   saved: (r, ctx) => (ctx.rec ? `Order ${r.id} updated` : `Order ${r.id} confirmed`),
 }

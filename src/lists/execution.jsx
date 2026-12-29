@@ -71,9 +71,9 @@ export function handoverSections(h) {
   const d = h.details || {}
   return [
     ['1. Client & Project Details', all([['Lead ID', h.leadId], ['Client Name', h.clientName], ['Project Location', h.location], ['Contact Details', d.contact], ['Billing Name', d.billingName], ['Mobile Number', d.mobile], ['Alternate Mobile', d.altMobile], ['GST Number', d.gst], ['Email / WhatsApp', d.emailWhatsapp],
-      ['Salesperson', h.salespersonName], ['Sales Manager', h.salesManager], ['Date of Order', dmy(d.dateOfOrder)], ['Proposal Ref No', d.proposalRef], ['Site Address', d.siteAddress], ['Billing Address', d.billingAddress]])],
-    ['2. Scope of Work', all([['Type of Project', d.type], ['Project Size / Area', d.size], ['Design', [d.design3d && '3D', d.design2d && '2D'].filter(Boolean).join(' + ') || 'None'], ['Transportation: Client Scope', d.transportClientScope], ['Scaffolding: Client Scope', d.scaffoldingClientScope]])],
-    ['3. Timeline & Delivery', all([['Tentative Start', dmy(d.startDate)], ['Tentative Completion', dmy(d.completionDate)], ['Lead Time Promised', d.leadTime]])],
+      ['Salesperson', h.salespersonName], ['Sales Manager', h.salesManager], ['Date of Order', dmy(d.dateOfOrder)], ['Proposal Ref No', d.proposalRef], ['Site Address', d.siteAddress], ['Billing Address', d.billingAddress], ...(d.mapLink ? [['Location Map', <a key="m" className="link" href={/^https?:/i.test(d.mapLink) ? d.mapLink : undefined} target="_blank" rel="noreferrer">Open map</a>]] : [])])],
+    ['2. Scope of Work', all([['Type of Project', d.type], ['Project Size / Area', d.size], ...(Number(d.length) ? [['Length x Width', `${d.length} x ${d.width || '-'} ${d.unit || 'ft'}`]] : []), ['Design', [d.design3d && '3D', d.design2d && '2D'].filter(Boolean).join(' + ') || 'None'], ['Transportation: Client Scope', d.transportClientScope], ['Scaffolding: Client Scope', d.scaffoldingClientScope]])],
+    ['3. Timeline & Delivery', all([['Tentative Start', dmy(d.startDate)], ['Tentative Completion', dmy(d.completionDate)], ['Lead Time Promised', d.leadTime], ...(h.priority || d.priority ? [['Priority', h.priority || d.priority]] : [])])],
     ['4. Pricing & Payment Terms', [['Quoted Price', inr(h.value)], ...(d.paymentTerms || []).map((m) => [m.term || 'Milestone', `${m.percentage || 0}% · ${inr(m.value)}`])]],
     ['5 & 6. Confirmations', all([['Site Engineer Visit', d.siteEngineerVisit ? 'Completed' : 'Not completed'], ['Salesperson Declaration', d.declaration ? 'Confirmed' : 'Not confirmed'], ['Signed By', d.signature]])],
   ]
@@ -89,7 +89,12 @@ export function HandoverBody({ h, comment }) {
   )
 }
 export const handoverDialog = (h) => infoDialog({ title: `${h.ref} · ${h.projectName || ''}`, width: 720, body: <div style={{ maxHeight: '62vh', overflow: 'auto' }}><HandoverBody h={h} /></div>, foot: <button className="btn" onClick={() => printHandover(h)}>Print / PDF</button> })
-const printHandover = (h) => printPage(`Handover ${h.ref}`, handoverSections(h).map(([t, r]) => `<h2>${esc(t)}</h2>${kv(r)}`).join(''))
+// The list of the Execution Portal leaves out the history and what Sales wrote.
+function WholeHandover({ h }) {
+  const { data } = useApi(`/execution/handovers/${encodeURIComponent(h.ref)}`)
+  return <HandoverBody h={data || h} comment />
+}
+const printHandover = (h) => printPage(`Handover ${h.ref}`, handoverSections(h).map(([t, r]) => `<h2>${esc(t)}</h2>${kv(r.map(([k, v]) => [k, v?.props ? v.props.href : v]))}`).join(''))
 
 const handovers = (nav) => {
   const accept = (h) => act(() => api.post(`/execution/handovers/${h.ref}/review`, { decision: 'Accepted' }), 'Handover accepted. Assign an engineer to the new project.').then((r) => r && nav(`/execution/projects?open=${r.projectId}`))
@@ -105,7 +110,7 @@ const handovers = (nav) => {
     row: (h) => [{ two: h.ref, sub: (h.attachmentCount ?? h.attachments?.length) ? `📎 ${h.attachmentCount ?? h.attachments.length}` : '' }, { two: h.projectName || '—', sub: h.location }, h.clientName, inr(h.value), h.salespersonName && { av: h.salespersonName }, tag(HO_STATUS, h.status), dmyt(h.createdAt),
       { links: [[waiting(h) ? 'Review' : 'View', () => cfg.open(h)], ...(h.projectId ? [['Project', () => nav(`/execution/projects?open=${h.projectId}`)]] : [])] }],
     details: (h) => clean([['Reference', h.ref], ['Status', tag(HO_STATUS, h.status)], ['Received', dmyt(h.createdAt)], ['Reviewed By', h.reviewedBy && `${h.reviewedBy} · ${dmyt(h.reviewedAt)}`], ['Reason', h.rejectReason]]),
-    extra: (h) => <HandoverBody h={h} comment />,
+    extra: (h) => <WholeHandover h={h} />,
     actions: (h) => [
       { label: 'Print / PDF', run: () => printHandover(h) }, waiting(h) && { label: 'Reject', kind: 'danger-btn', run: () => reject(h) },
       waiting(h) && { label: 'Accept & create project', kind: 'pri', run: () => accept(h) },

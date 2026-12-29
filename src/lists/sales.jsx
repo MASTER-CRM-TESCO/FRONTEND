@@ -8,6 +8,8 @@ import { getSalesRole } from '../lib/role.js'
 import { LEAD_STATUS, SOURCES, DESIGN_REQ } from '../forms/sales.js'
 import { useApi } from '../live/useLive.js'
 import { HandoverSignIn } from '../components/PortalLogin.jsx'
+import OrderDepartments, { sendHandover, sendToDesign, wantsDesign } from '../components/OrderDepartments.jsx'
+import { connected } from '../lib/department.js'
 import { Tag } from '../lib/ui.jsx'
 import { toast } from '../lib/toast.jsx'
 import { viewOnly } from '../lib/viewing.js'
@@ -257,7 +259,7 @@ const quotations = (nav) => {
 
 export function printOrder(o) {
   printPage(`Order Confirmation ${o.id}`, `<h2>Client &amp; project</h2>${kv([['Lead ID', o.leadId], ['Client', o.client], ['Location', o.location], ['Mobile', o.mobile], ['Billing name', o.billingName], ['GST', o.gst], ['Site address', o.siteAddress], ['Billing address', o.billingAddress], ['Salesperson', o.salesperson], ['Date of order', dmy(o.dateOfOrder)], ['Proposal ref', o.proposalRef], ['Site engineer visit', o.siteEngineerVisit ? 'Completed' : 'Not completed']])}
-  <h2>Scope &amp; timeline</h2>${kv([['Type of project', o.type], ['Size / area', o.size], ['3D design', o.design3d ? 'Yes' : 'No'], ['2D design', o.design2d ? 'Yes' : 'No'], ['Transport in client scope', o.transportClientScope], ['Scaffolding in client scope', o.scaffoldingClientScope], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime]])}
+  <h2>Scope &amp; timeline</h2>${kv([['Type of project', o.type], ['Size / area', o.size], ['Length x width', o.length && `${o.length} x ${o.width || '-'} ${o.unit || 'ft'}`], ['Priority', o.priority], ['3D design', o.design3d ? 'Yes' : 'No'], ['2D design', o.design2d ? 'Yes' : 'No'], ['Transport in client scope', o.transportClientScope], ['Scaffolding in client scope', o.scaffoldingClientScope], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime]])}
   <h2>Pricing</h2>${kv([['Quoted price', inr(o.value)]])}${tableHtml(['Payment term', '%', 'Amount'], (o.paymentTerms || []).map((t) => [t.term, `${t.percentage}%`, inr(t.value)]))}<p>Signature: ${String(o.signature || '').replace(/[<>&]/g, '')}</p>`)
 }
 const orders = (nav) => {
@@ -267,10 +269,11 @@ const orders = (nav) => {
     filters: ['From', 'To', pick('All Managers', (o) => o.manager || o.salesperson)], empty: 'No orders yet. Click New Handover Form to confirm one.',
     cols: ['Lead id', 'Client name', 'Project type', 'Location', 'Salesperson', 'Value', 'Actions'],
     row: (o) => [{ two: o.leadId || '—', sub: o.id }, { av: o.client || '—' }, o.type, o.location, { av: o.salesperson || '—' }, short(o.value), { acts: [['view', () => cfg.open(o)], ['edit', () => nav(cfg.editTo(o))], ['print', () => printOrder(o), 'Print / PDF'], cfg.canDelete(o) && ['delete', () => cfg.remove(o)]] }],
-    panes: (o) => [['Payment Collection', <OrderProgress key="p" o={o} />], ['Handover Form', [['Order', o.id], ...(o.handoverRef ? [['Handover to Execution', [o.handoverRef, o.handoverStatus].filter(Boolean).join(' · ')]] : []), ['Lead ID', o.leadId], ['Mobile', o.mobile], ['Site address', o.siteAddress], ['GST', o.gst], ['Salesperson', o.salesperson], ['Date of order', dmy(o.dateOfOrder)], ['Proposal ref', o.proposalRef], ['Project type', o.type], ['Size / area', o.size], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime], ['Quoted price', inr(o.value)],
+    panes: (o) => [['Payment Collection', <OrderProgress key="p" o={o} />], ...(connected('sales') ? [] : [['Departments', <OrderDepartments key="d" o={o} />]]), ['Handover Form', [['Order', o.id], ['Lead ID', o.leadId], ['Mobile', o.mobile], ['Site address', o.siteAddress], ['GST', o.gst], ['Salesperson', o.salesperson], ['Date of order', dmy(o.dateOfOrder)], ['Proposal ref', o.proposalRef], ['Project type', o.type], ['Size / area', o.size], o.length && ['Length x width', `${o.length} x ${o.width || '-'} ${o.unit || 'ft'}`], o.mapLink && ['Location map', { file: { name: 'Open map', url: o.mapLink }, open: () => window.open(o.mapLink, '_blank', 'noopener') }], ['Priority', o.priority], ['Start', dmy(o.startDate)], ['Completion', dmy(o.completionDate)], ['Lead time', o.leadTime], ['Quoted price', inr(o.value)],
       ['3D design', o.design3d ? 'Yes' : 'No'], ['2D design', o.design2d ? 'Yes' : 'No'], ['Transportation client scope', o.transportClientScope], ['Scaffolding client scope', o.scaffoldingClientScope], ['Site engineer visit', o.siteEngineerVisit ? 'Completed' : 'Not completed'], ['Billing name', o.billingName], ['Billing address', o.billingAddress],
-      ...(o.paymentTerms || []).map((t) => [t.term, `${t.percentage}% · ${inr(t.value)}`])]], ['Lead & Activity', <LeadActivity key="l" id={o.leadId} />]],
-    actions: (o) => [{ label: 'Print / PDF', run: () => printOrder(o) }, { label: 'Record payment', kind: 'ok-btn', run: () => nav(`/sales/record-payment?lead=${o.leadId}`) }],
+      ...(o.designDue ? [['Design needed by', dmy(o.designDue)]] : []), ...(o.designNote ? [['Instructions for Design', o.designNote]] : []),
+      ...(o.paymentTerms || []).map((t) => [t.term, `${t.percentage}% · ${inr(t.value)}`]), ...files(o.attachments)].filter(Boolean)], ['Lead & Activity', <LeadActivity key="l" id={o.leadId} />]],
+    actions: (o) => [{ label: 'Print / PDF', run: () => printOrder(o) }, !connected('sales') && connected('handover') && !o.handoverRef && { label: 'Send handover', run: () => sendHandover(o) }, !connected('sales') && wantsDesign(o) && !o.designId && { label: 'Send to Design', run: () => sendToDesign(o) }, { label: 'Record payment', kind: 'ok-btn', run: () => nav(`/sales/record-payment?lead=${o.leadId}`) }],
   }
   return cfg
 }

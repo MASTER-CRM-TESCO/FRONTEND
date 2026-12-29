@@ -1,6 +1,10 @@
 // Signing in to an original portal inside Master CRM. The original checks the
 // person's existing login and answers with a token; this keeps that answer. It belongs to the
 // Master CRM user who signed in, and ends with them: nothing is left for the next person.
+//
+// A Managing Director signs in to Master CRM only. The backend decides that from the account
+// (`direct` in the profile) and signs in to the portal itself, so there is no token here: only the
+// name and role that the backend answers with. The backend checks the account on every request.
 import { useSyncExternalStore } from 'react'
 import { api, portals } from './api.js'
 import { getUser, onUserChange } from './auth.js'
@@ -9,14 +13,16 @@ import { getUser, onUserChange } from './auth.js'
 export function portal(id, also = [], name = id.toUpperCase()) {
   const KEY = `mcrm-${id}`
   let session = null // { uid, token, user, … }
+  let opening = null, problem = '' // for a Managing Director: the call that opens the portal, and why it failed
   let endedBy = null // 'expired' after the original stopped accepting the token
   const subs = new Set()
   const emit = () => subs.forEach((f) => f())
+  const direct = () => !!getUser()?.direct?.includes(id)
   const clean = () => also.forEach((k) => sessionStorage.removeItem(k))
 
   function read() {
     try {
-      return [sessionStorage, localStorage].map((x) => JSON.parse(x.getItem(KEY))).find((s) => s?.token && s.user && s.uid === getUser()?.id) || null
+      return [sessionStorage, localStorage].map((x) => JSON.parse(x.getItem(KEY))).find((s) => s?.token && s.user && s.uid === getUser()?.id && !!s.direct === direct()) || null
     } catch { return null }
   }
   function keep(s, remember = !!localStorage.getItem(KEY)) {
@@ -34,17 +40,35 @@ export function portal(id, also = [], name = id.toUpperCase()) {
     if (!s) { endedBy = null; try { if (session || localStorage.getItem(KEY) || sessionStorage.getItem(KEY)) keep(null) } catch { /* storage off */ } }
     else if (s.token !== session?.token) { session = s; emit() }
   }
-  sync()
-  onUserChange(sync)
+  async function open() {
+    const uid = getUser()?.id
+    if (!direct() || session || opening?.uid === uid) return
+    const mine = opening = { uid }
+    problem = ''
+    emit()
+    let data
+    try { data = (await api.get(`/${id}/session`)).data } catch (e) { if (opening === mine) problem = e.message || 'Please try again.' }
+    if (opening !== mine) return
+    opening = null
+    if (data && direct() && getUser().id === uid) keep({ uid, direct: true, token: `direct:${uid}`, ...data }, false)
+    else emit()
+  }
+  // Every portal is opened as soon as a Managing Director has signed in, so none is waited for later.
+  function change() {
+    sync()
+    if (!direct()) { opening = null; problem = '' } else if (!problem) open()
+  }
+  onUserChange(change)
+  change()
   if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { const s = read(); if (s?.token !== session?.token) { session = s; if (!s) clean(); emit() } } })
 
   const get = () => session
   const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
   function end(reason = null) { endedBy = reason; keep(null) }
-  portals[id] = { token: () => session?.token, ended: (token) => { if (session?.token === token) end('expired') } }
+  portals[id] = { token: () => (session?.direct ? undefined : session?.token), ended: (token) => { if (session?.token === token) end('expired') } }
 
   return {
-    get, end, endedBy: () => endedBy, use: () => useSyncExternalStore(subscribe, get),
+    get, end, direct, retry: open, problem: () => problem, useProblem: () => useSyncExternalStore(subscribe, () => problem), endedBy: () => endedBy, use: () => useSyncExternalStore(subscribe, get),
     async login(body, remember) {
       const uid = getUser()?.id
       const { data } = await api.post(`/${id}/login`, body)

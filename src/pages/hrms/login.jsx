@@ -6,7 +6,8 @@ import '../../styles/hrms-login.css'
 import Icon from '../../lib/icons.jsx'
 import { api } from '../../lib/api.js'
 import { toast } from '../../lib/toast.jsx'
-import { hrmsLogin, useHrmsSession, hrmsEndedBy } from '../../lib/hrmsAuth.js'
+import Opening from '../../components/Opening.jsx'
+import { hrmsLogin, useHrmsSession, hrmsEndedBy, hrmsPortal } from '../../lib/hrmsAuth.js'
 
 const LENGTH = 6, VALID = 600, COOLDOWN = 55
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
@@ -93,5 +94,5 @@ export function HrmsLogin() {
 // The page inside is rebuilt for every sign-in, so no figures of a previous account remain.
 export function HrmsGate({ children }) {
   const s = useHrmsSession()
-  return s ? <div key={s.token} style={{ display: 'contents' }}>{children}</div> : <HrmsLogin />
+  return s ? <div key={s.token} style={{ display: 'contents' }}>{children}</div> : hrmsPortal.direct() ? <Opening portal={hrmsPortal} name="HRMS" /> : <HrmsLogin />
 }
