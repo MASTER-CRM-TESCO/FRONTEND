@@ -15,6 +15,7 @@ import { useLocationPing } from '../lib/location.js'
 import { useErmSession, ermLogout, ermPortal } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsLogout, hrmsPortal } from '../lib/hrmsAuth.js'
 import { DEPARTMENTS, signIns, connected, leaveAccount } from '../lib/department.js'
+import MdSetup from './MdSetup.jsx'
 import { useViewed } from '../lib/viewing.js'
 import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
@@ -39,6 +40,8 @@ export default function Layout() {
   const side = mod && (!portal || portal.at)
   // The login pages are those of the original portals and take the whole screen, as they do there.
   const loginPage = mod && portal && !portal.at && canOpen(moduleId, user) && !directOf(moduleId)
+  // A Managing Director whose logins are not set on the server yet: say what is missing.
+  const setup = loginPage && !new URLSearchParams(loc.search).has('signin') && user.setup?.[moduleId]
   const navItems = mod ? navFor(moduleId, mod.nav) : []
 
   // Back to the department as a whole, which is what its head sees.
@@ -84,7 +87,7 @@ export default function Layout() {
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
-  if (loginPage) return <><Outlet /><DialogHost /><Toaster /></>
+  if (loginPage && !setup) return <><Outlet /><DialogHost /><Toaster /></>
 
   return (
     <div className={'shell' + (seen ? ' view-only' : '')}>
@@ -119,7 +122,7 @@ export default function Layout() {
               {portal && !seen && (
                 <div className="role-switch">
                   <span className="role-lbl">Signed in to {portal.name}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span>{!portal.at.direct && user.via !== moduleId && <button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button>}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="u-txt" style={{ flex: 1, minWidth: 0 }}><span className="u-nm">{portal.at.user.name}</span><span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{portal.id}</span></span>{!portal.at.direct && !portal.at.main && <button className="btn sm" onClick={leavePortal}><Icon name="logout" size={13} /> Log out</button>}</div>
                 </div>
               )}
               {portal?.at?.also?.length > 0 && !seen && (
@@ -190,7 +193,7 @@ export default function Layout() {
                 <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav(user.isSuperAdmin ? '/settings?tab=profile' : '/account') }}><Icon name="id" size={16} /> My Profile</button>
                 {user.isSuperAdmin && <button className="pmenu-i" onClick={() => { setMenuOpen(false); nav('/settings') }}><Icon name="gear" size={16} /> Settings</button>}
                 <div className="pmenu-sep" />
-                {moduleId === 'hrms' && hrms && !hrms.direct && user.via !== 'hrms' && <button className="pmenu-i" title={hrms.user.email} onClick={() => { setMenuOpen(false); leavePortal() }}><Icon name="logout" size={16} /> Log out of HRMS</button>}
+                {moduleId === 'hrms' && hrms && !hrms.direct && !hrms.main && <button className="pmenu-i" title={hrms.user.email} onClick={() => { setMenuOpen(false); leavePortal() }}><Icon name="logout" size={16} /> Log out of HRMS</button>}
                 <button className="pmenu-i danger" onClick={doLogout}><Icon name="logout" size={16} /> Log out</button>
               </div>
             )}
@@ -205,7 +208,7 @@ export default function Layout() {
             <button className="btn sm" onClick={backToDepartment}><span style={{ transform: 'rotate(180deg)' }}><Icon name="chev" size={13} /></span> Back to Department Dashboard</button>
           </div>
         )}
-        <div className="content"><Outlet /></div>
+        <div className="content">{setup ? <MdSetup id={moduleId} name={portal.name} email={user.email} missing={setup} /> : <Outlet />}</div>
       </main>
       <DialogHost />
       <Toaster />

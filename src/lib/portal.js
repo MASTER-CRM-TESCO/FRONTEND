@@ -71,12 +71,12 @@ export function portal(id, also = [], name = id.toUpperCase()) {
   const get = () => session
   const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
   function end(reason = null) { endedBy = reason; keep(null) }
-  // From the main login, which stores this before the user, so that both appear together.
+  // `main`: from the main login, which stores this before the user, so that both appear together.
   function take(uid, data, remember) {
-    try { store({ uid, ...data }, remember) } catch { /* storage off */ }
+    try { store({ uid, main: true, ...data }, remember) } catch { /* storage off */ }
     endedBy = null
   }
-  portals[id] = { take, token: () => (session?.direct ? undefined : session?.token), ended: (token) => { if (session?.token === token) end('expired') } }
+  portals[id] = { take, main: () => !!session?.main, token: () => (session?.direct ? undefined : session?.token), ended: (token) => { if (session?.token === token) end('expired') } }
 
   return {
     get, end, direct, retry: open, problem: () => problem, useProblem: () => useSyncExternalStore(subscribe, () => problem), endedBy: () => endedBy, use: () => useSyncExternalStore(subscribe, get),
@@ -92,7 +92,7 @@ export function portal(id, also = [], name = id.toUpperCase()) {
     // Someone with several roles in a portal works in one at a time: `also` holds the other sign-ins.
     change(role) {
       const all = [session, ...(session?.also || [])], one = all.find((s) => s?.user.role === role)
-      if (one && one !== session) keep({ uid: session.uid, token: one.token, user: one.user, also: all.filter((s) => s !== one).map(({ token, user }) => ({ token, user })) })
+      if (one && one !== session) keep({ uid: session.uid, main: session.main, token: one.token, user: one.user, also: all.filter((s) => s !== one).map(({ token, user }) => ({ token, user })) })
     },
     // Rights can change while someone is signed in.
     async refresh() {

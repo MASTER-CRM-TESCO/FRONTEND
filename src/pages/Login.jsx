@@ -48,8 +48,9 @@ export default function Login() {
     setMsg('')
     setBusy(true)
     try {
-      const { unchecked } = await login(u.trim(), p, { remember })
+      const { unchecked, other } = await login(u.trim(), p, { remember })
       enter(dest())
+      if (other) toast(`This password does not open ${other.join(' and ')}. To work there, log out and log in with your ${other.join(' or ')} password.`, 'info')
       if (unchecked) toast(`${unchecked.join(' and ')} could not be checked just now. If you work there, please log out and log in again in 15 minutes.`, 'info')
     } catch (err) {
       setMsg(err.message || 'Could not log in. Please try again.')

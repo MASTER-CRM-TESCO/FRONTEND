@@ -50,8 +50,9 @@ async function req(path, { method = 'GET', body, file, blob } = {}) {
   const json = await res.json().catch(() => ({}))
   if (res.status === 401 && tok && tok === getToken() && !PASSWORD_PATHS.includes(path)) unauthorized()
   const ended = tokens.find(([id]) => json.code === `${id.toUpperCase()}_LOGIN`)
-  if (ended && homePortal() === ended[0]) { if (tok === getToken()) unauthorized() } else if (ended) portals[ended[0]].ended(ended[1])
-  if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status })
+  // What came with the main login is renewed there, all at once, and never on a second login page.
+  if (ended && (homePortal() === ended[0] || portals[ended[0]].main())) { if (tok === getToken()) unauthorized() } else if (ended) portals[ended[0]].ended(ended[1])
+  if (!res.ok) throw Object.assign(new Error(json.message || `${res.status} ${res.statusText}`), { status: res.status, code: json.code, conflicts: json.conflicts })
   return json
 }
 

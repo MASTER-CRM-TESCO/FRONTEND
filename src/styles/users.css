@@ -8,3 +8,17 @@
 .um-note { margin: 14px 0; }
 .um td .u-txt + .u-txt { margin-top: 6px; }
 .um-changes { font-size: 12.5px; line-height: 1.55; white-space: normal; min-width: 220px; }
+.um-told { margin: 0; line-height: 1.6; white-space: pre-line; }
+.um-conf p { margin: 0 0 12px; line-height: 1.55; }
+.um-conf section + section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.um-conf .tbl-wrap { margin-bottom: 14px; }
+.um-conf .tbl th, .um-conf .tbl td { padding: 7px 12px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.um-conf .hit td { font-weight: 700; color: #e11d48; }
+.um-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.um-opt.on { border-color: var(--acc, #2563eb); }
+.um-opt input { margin-top: 3px; }
+.um-opt small { display: block; color: var(--mut); font-size: 12.5px; }
+.um-new, .um-keep { margin: 4px 0 12px 12px; }
+.um-link { padding: 0; border: 0; background: none; color: var(--acc, #2563eb); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.um-warn { padding: 10px 12px; border-radius: 10px; background: rgba(225, 29, 72, .08); }
+.um-err { color: #e11d48; font-size: 13px; font-weight: 600; }
