@@ -1,0 +1,57 @@
+/* ============================================================
+   Home page: banner, application cards and spacing.
+   Only used by pages/Home.jsx.
+   ============================================================ */
+.home { max-width: 1440px; margin: 0 auto; }
+
+/* ---- banner ---- */
+.home-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 32px;
+  min-height: 188px; padding: 0 36px; margin-bottom: 24px; overflow: hidden;
+  border-radius: 16px; color: #fff;
+  background: linear-gradient(110deg, #0f1c38 0%, #16294f 60%, #1d3565 100%);
+}
+.hh-text { padding: 30px 0; max-width: 560px; }
+.hh-role { font-size: 12.5px; font-weight: 600; color: #8fd97b; }
+.home-hero h1 { font-size: 28px; line-height: 1.25; margin-top: 6px; color: #fff; overflow-wrap: anywhere; }
+.home-hero p { font-size: 14px; line-height: 1.6; margin-top: 8px; color: #b9c6de; }
+.hh-art { width: 400px; flex: none; align-self: flex-end; }
+.fa-floor { fill: rgba(255, 255, 255, .04); stroke: rgba(170, 195, 235, .25); }
+.fa-purlin { stroke: rgba(170, 195, 235, .38); stroke-width: 1.2; }
+.fa-frame { stroke: rgba(190, 210, 242, .62); stroke-width: 2.2; }
+.fa-front { stroke: #5cc443; stroke-width: 3.4; }
+
+/* ---- applications ---- */
+.home-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-app {
+  display: flex; flex-direction: column; text-align: left; padding: 20px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  transition: border-color .15s, box-shadow .15s;
+}
+.home-app:hover { border-color: var(--app); box-shadow: var(--shadow-lg); }
+.home-app:focus-visible { outline: 2px solid var(--app); outline-offset: 2px; }
+.ha-top { display: flex; align-items: center; gap: 12px; }
+.ha-ic { width: 42px; height: 42px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; color: var(--app); background: var(--app-soft); }
+.ha-name { flex: 1; min-width: 0; font-family: var(--font-head); font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.ha-go { color: var(--faint); transition: transform .15s, color .15s; }
+.home-app:hover .ha-go { color: var(--app); transform: translateX(3px); }
+.ha-desc { margin: 12px 0 16px; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.ha-stats, .ha-note { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line2); min-height: 57px; }
+.ha-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ha-stats b { display: block; font-family: var(--font-head); font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.ha-stats small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--mut); }
+.ha-note { display: flex; align-items: center; font-size: 12.5px; color: var(--mut); }
+
+.home-row { margin: 24px 0 18px; }
+
+@media (max-width: 1200px) { .hh-art { width: 320px; } }
+@media (min-width: 461px) and (max-width: 1200px) { .home .stat-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+@media (max-width: 1100px) { .home-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .hh-art { display: none; } .home-hero { min-height: 0; padding: 0 28px; } }
+@media (max-width: 720px) {
+  .home-apps { grid-template-columns: minmax(0, 1fr); }
+  .home-hero { padding: 0 20px; }
+  .hh-text { padding: 22px 0; }
+  .home-hero h1 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-app, .ha-go { transition: none; } }

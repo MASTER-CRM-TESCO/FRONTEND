@@ -2,37 +2,44 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../lib/icons.jsx'
 import { MODULES, ORDER } from '../data.js'
 import { StatCards, Panel, Feed } from '../lib/ui.jsx'
-import { useUser, canOpen, firstName } from '../lib/auth.js'
+import { useUser, canOpen, firstName, roleLabel } from '../lib/auth.js'
 import { useErmSession } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsPortal } from '../lib/hrmsAuth.js'
 import { BarChart, Donut, Legend } from '../lib/charts.jsx'
 import { useApi } from '../live/useLive.js'
 import { short, timeAgo } from '../lib/format.js'
 import { ListState } from '../components/ListPage.jsx'
+import '../styles/home.css'
 
 export default function Home() {
   const nav = useNavigate()
   const user = useUser()
   const md = user.isSuperAdmin // company-wide figures are for Managing Directors only
-  const { data, error, loading, reload } = useApi('/overview')
+  const overview = useApi('/overview'), { data, error, loading, reload } = overview
   // ERM and HRMS figures come from the original portals, once someone has signed in there.
   const erm = useErmSession(), hrms = useHrmsSession(), signedIn = { erm, hrms }
-  const own = { erm: useApi(erm ? '/erm/stats' : null).data, hrms: useApi(hrms ? '/hrms/stats' : null).data }, staff = own.hrms || (hrms ? [['…'], ['…']] : null)
+  const own = { erm: useApi(erm ? '/erm/stats' : null), hrms: useApi(hrms ? '/hrms/stats' : null) }, staff = own.hrms.data || (hrms ? [['…'], ['…']] : null)
   const c = data?.company
   const growth = c?.lastMonth ? Math.round(((c.month - c.lastMonth) / c.lastMonth) * 100) : null
   const activity = c ? ORDER.filter((id) => c.activity[id]).map((id) => ({ label: MODULES[id].short, value: c.activity[id], color: MODULES[id].accent })) : []
+  // A module's three figures, or the reason there are none.
+  const figures = (id) => {
+    const from = own[id] || overview, rows = own[id] ? from.data : data?.modules[id]
+    if (rows) return rows
+    if (id in own && !signedIn[id]) return 'Sign in to this module to see its figures'
+    if (from.error) return 'Figures could not be loaded'
+    return data && !own[id] ? 'Sign in to this module to see its figures' : MODULES[id].stats.map((s) => ['…', s])
+  }
   return (
-    <>
-      <div className="hero">
-        <h1>Welcome back, {firstName(user)} 👋</h1>
-        <p>Tesco Master CRM unifies Sales, Design, Execution, HRMS, ERM and Procurement into one enterprise command centre.</p>
-        {c && <div className="hero-stats">
-          <div className="hs"><b>{short(c.year)}</b><span>Orders confirmed this year</span></div>
-          <div className="hs"><b>{short(c.pipeline)}</b><span>Active pipeline</span></div>
-          <div className="hs"><b>{c.sites}</b><span>Live sites</span></div>
-          <div className="hs"><b>{staff ? staff[0][0] : '—'}</b><span>Employees</span></div>
-        </div>}
-      </div>
+    <div className="home">
+      <section className="home-hero">
+        <div className="hh-text">
+          <span className="hh-role">{roleLabel(user) || 'Tesco Master CRM'}</span>
+          <h1>Welcome back, {firstName(user)}</h1>
+          <p>Your Tesco Structures applications in one place. Choose one to continue.</p>
+        </div>
+        <SteelFrame />
+      </section>
 
       {md && !c && <div className="panel"><ListState loading={loading} error={error} onRetry={reload} text="" /></div>}
       {c && <StatCards items={[
@@ -43,27 +50,27 @@ export default function Home() {
       ]} />}
 
       <div className="sec-hd"><span className="si"><Icon name="grid" size={15} /></span>Applications</div>
-      <div className="apps-grid">
+      <div className="home-apps">
         {ORDER.filter(id => canOpen(id, user)).map(id => {
-          const a = MODULES[id]
+          const a = MODULES[id], f = figures(id)
           return (
-            <div className="app-card" key={id} onClick={() => nav('/' + id)}>
-              <div className="ac-top">
-                <div className="app-ic" style={{ background: a.accent + '1f', color: a.accent }}><Icon name={a.icon} size={28} color={a.accent} /></div>
-                <span style={{ color: 'var(--faint)' }}><Icon name="chev" size={18} /></span>
-              </div>
-              <h3>{a.name}</h3>
-              <p>{a.desc}</p>
-              <div className="ac-stats">{((id in own ? own[id] : data?.modules[id]) || a.stats.map((s) => [id in own && !signedIn[id] ? '—' : '…', s])).map((s, i) => <div className="s" key={i}><b>{s[0]}</b><span>{s[1]}</span></div>)}</div>
-              <div className="ac-open" style={{ color: a.accent }}>Open module <Icon name="chev" size={14} color={a.accent} /></div>
-            </div>
+            <button type="button" className="home-app" key={id} style={{ '--app': a.accent, '--app-soft': a.soft }} onClick={() => nav('/' + id)}>
+              <span className="ha-top">
+                <span className="ha-ic"><Icon name={a.icon} size={22} /></span>
+                <span className="ha-name">{a.name}</span>
+                <span className="ha-go"><Icon name="chev" size={16} /></span>
+              </span>
+              <span className="ha-desc">{a.desc}</span>
+              {typeof f === 'string' ? <span className="ha-note">{f}</span>
+                : <span className="ha-stats">{f.map((s, i) => <span key={i}><b>{s[0]}</b><small>{s[1]}</small></span>)}</span>}
+            </button>
           )
         })}
       </div>
 
       {c && <>
-      <div className="grid g-2-1" style={{ marginTop: 24 }}>
-        <Panel title="Confirmed orders by month" right={<span className="chip">₹ Cr</span>}>
+      <div className="grid g-2-1 home-row">
+        <Panel title="Confirmed orders by month" right={<span className="chip">₹ Cr · This year {short(c.year)}</span>}>
           <BarChart data={c.revenue} color="#43b02a" />
         </Panel>
         <Panel title="Module activity">
@@ -74,11 +81,31 @@ export default function Home() {
         </Panel>
       </div>
 
-      <div className="sec-hd"><span className="si"><Icon name="activity" size={15} /></span>Cross-module activity</div>
-      <Panel title="Recent across all modules">
+      <Panel title="Recent activity across all modules">
         {c.feed.length ? <Feed color="#43b02a" rows={c.feed.map((f) => ({ icon: MODULES[f.module]?.icon || 'bell', title: f.title, sub: `${MODULES[f.module]?.short || ''} · ${f.sub}`, time: timeAgo(f.at) }))} /> : <ListState text="Nothing has happened yet." />}
       </Panel>
       </>}
-    </>
+    </div>
+  )
+}
+
+// Line drawing of a steel building for the banner: portal frames joined by purlins.
+const BAYS = [0, 1, 2, 3, 4, 5]
+const frame = (i) => { const x = 40 + i * 44, y = 196 - i * 15; return [[x, y], [x, y - 78], [x + 78, y - 116], [x + 156, y - 78], [x + 156, y]] }
+const path = (pts) => 'M' + pts.map((p) => p.join(' ')).join('L')
+const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+function SteelFrame() {
+  const first = frame(0), last = frame(5)
+  const start = [first[1], between(first[1], first[2], 0.5), first[2], between(first[2], first[3], 0.5), first[3], between(first[4], first[3], 0.5)]
+  const end = [last[1], between(last[1], last[2], 0.5), last[2], between(last[2], last[3], 0.5), last[3], between(last[4], last[3], 0.5)]
+  const a = frame(4), b = frame(5)
+  return (
+    <svg className="hh-art" viewBox="0 0 440 214" fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d={path([first[0], first[4], last[4], last[0], first[0]])} className="fa-floor" />
+      <path d={start.map((p, i) => path([p, end[i]])).join('')} className="fa-purlin" />
+      <path d={path([a[4], b[3]]) + path([b[4], a[3]])} className="fa-purlin" />
+      {BAYS.slice(1).reverse().map((i) => <path key={i} d={path(frame(i))} className="fa-frame" />)}
+      <path d={path(first)} className="fa-front" />
+    </svg>
   )
 }
