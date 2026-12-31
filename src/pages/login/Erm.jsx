@@ -1,11 +1,12 @@
 // The login page of the original ERM (pages/Auth.jsx), copied as it is. The ERM checks the login;
 // Master CRM keeps no password. Its other screens (codes by email) cannot be reached there: only
-// HR resets a password. ErmGate shows this until someone has signed in.
+// HR resets a password. ErmGate shows this until someone has signed in, inside
+// the menu and header of Master CRM. Its font comes with styles/erm.css.
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import css from './css/erm.css?inline';
 import { erm as icons } from './icons.jsx';
-import PortalPage, { SCROLLBAR } from './PortalPage.jsx';
+import PortalPage from './PortalPage.jsx';
 import { useHere } from './useHere.js';
 import { ermLogin, useErmSession, refreshErm } from '../../lib/ermAuth.js';
 
@@ -176,7 +177,7 @@ const LoginScreen = () => {
 };
 
 export const ErmLogin = () => (
-  <PortalPage css={css} background="#F5F7FA" scrollbar={SCROLLBAR.erm} fonts="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+  <PortalPage css={css} framed>
     <div className="auth-page">
       <AuthBackground />
       <div className="auth-center">

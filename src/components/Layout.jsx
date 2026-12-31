@@ -39,6 +39,7 @@ export default function Layout() {
     || (connected(moduleId) ? { name: DEPARTMENTS[moduleId].name, at: department, id: department?.user.role, need: `${DEPARTMENTS[moduleId].name} login`, end: () => { signIns[moduleId].end(); if (moduleId === 'sales') signIns.handover.end() } } : undefined)
   const side = mod && (!portal || portal.at)
   // The login pages are those of the original portals and take the whole screen, as they do there.
+  // Only the ERM's stands inside the menu and header of Master CRM.
   const loginPage = mod && portal && !portal.at && canOpen(moduleId, user) && !directOf(moduleId)
   // A Managing Director whose logins are not set on the server yet: say what is missing.
   const setup = loginPage && moduleId !== 'erm' && !new URLSearchParams(loc.search).has('signin') && user.setup?.[moduleId]
@@ -87,7 +88,8 @@ export default function Layout() {
 
   const activeSlug = loc.pathname.split('/')[2] || 'dashboard'
 
-  if (loginPage && !setup) return <><Outlet /><DialogHost /><Toaster /></>
+  const framed = loginPage && moduleId === 'erm'
+  if (loginPage && !setup && !framed) return <><Outlet /><DialogHost /><Toaster /></>
 
   return (
     <div className={'shell' + (seen ? ' view-only' : '')}>
@@ -208,7 +210,7 @@ export default function Layout() {
             <button className="btn sm" onClick={backToDepartment}><span style={{ transform: 'rotate(180deg)' }}><Icon name="chev" size={13} /></span> Back to Department Dashboard</button>
           </div>
         )}
-        <div className="content">{setup ? <MdSetup id={moduleId} name={portal.name} email={user.email} missing={setup} /> : <Outlet />}</div>
+        <div className={'content' + (framed ? ' has-login' : '')}>{setup ? <MdSetup id={moduleId} name={portal.name} email={user.email} missing={setup} /> : <Outlet />}</div>
       </main>
       <DialogHost />
       <Toaster />
