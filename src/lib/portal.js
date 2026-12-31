@@ -2,7 +2,7 @@
 // person's existing login and answers with a token; this keeps that answer. It belongs to the
 // Master CRM user who signed in, and ends with them: nothing is left for the next person.
 //
-// A Managing Director signs in to Master CRM only. The backend decides that from the account
+// A Managing Director signs in to Master CRM, and to the ERM. For the other portals the backend decides that from the account
 // (`direct` in the profile) and signs in to the portal itself, so there is no token here: only the
 // name and role that the backend answers with. The backend checks the account on every request.
 import { useSyncExternalStore } from 'react'
@@ -17,7 +17,7 @@ export function portal(id, also = [], name = id.toUpperCase()) {
   let endedBy = null // 'expired' after the original stopped accepting the token
   const subs = new Set()
   const emit = () => subs.forEach((f) => f())
-  const direct = () => !!getUser()?.direct?.includes(id)
+  const direct = () => id !== 'erm' && !!getUser()?.direct?.includes(id)
   const clean = () => also.forEach((k) => sessionStorage.removeItem(k))
 
   function read() {

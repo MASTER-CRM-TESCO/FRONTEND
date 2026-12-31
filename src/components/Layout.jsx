@@ -12,15 +12,15 @@ import Search from './Search.jsx'
 import Bell from './Bell.jsx'
 import HrmsSidebar, { HrmsIcon } from './HrmsSidebar.jsx'
 import { useLocationPing } from '../lib/location.js'
-import { useErmSession, ermLogout, ermPortal } from '../lib/ermAuth.js'
+import { useErmSession, ermLogout } from '../lib/ermAuth.js'
 import { useHrmsSession, hrmsLogout, hrmsPortal } from '../lib/hrmsAuth.js'
 import { DEPARTMENTS, signIns, connected, leaveAccount } from '../lib/department.js'
 import MdSetup from './MdSetup.jsx'
 import { useViewed } from '../lib/viewing.js'
 import { navFor, heldSalesRoles, getSalesRole, setSalesRole, heldDesignRoles, getDesignRole, setDesignRole, heldExecRoles, getExecRole, setExecRole } from '../lib/role.js'
 
-// A Managing Director is signed in to the portals by the backend and never sees a login page.
-const directOf = (id) => ({ erm: ermPortal, hrms: hrmsPortal }[id] || signIns[id]).direct()
+// A Managing Director is signed in to the portals by the backend and sees only the ERM's login page.
+const directOf = (id) => id !== 'erm' && (id === 'hrms' ? hrmsPortal : signIns[id]).direct()
 
 export default function Layout() {
   const nav = useNavigate()
@@ -41,7 +41,7 @@ export default function Layout() {
   // The login pages are those of the original portals and take the whole screen, as they do there.
   const loginPage = mod && portal && !portal.at && canOpen(moduleId, user) && !directOf(moduleId)
   // A Managing Director whose logins are not set on the server yet: say what is missing.
-  const setup = loginPage && !new URLSearchParams(loc.search).has('signin') && user.setup?.[moduleId]
+  const setup = loginPage && moduleId !== 'erm' && !new URLSearchParams(loc.search).has('signin') && user.setup?.[moduleId]
   const navItems = mod ? navFor(moduleId, mod.nav) : []
 
   // Back to the department as a whole, which is what its head sees.

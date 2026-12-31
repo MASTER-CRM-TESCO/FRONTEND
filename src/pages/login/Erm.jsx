@@ -7,8 +7,7 @@ import css from './css/erm.css?inline';
 import { erm as icons } from './icons.jsx';
 import PortalPage, { SCROLLBAR } from './PortalPage.jsx';
 import { useHere } from './useHere.js';
-import Opening from '../../components/Opening.jsx';
-import { ermLogin, useErmSession, refreshErm, ermPortal } from '../../lib/ermAuth.js';
+import { ermLogin, useErmSession, refreshErm } from '../../lib/ermAuth.js';
 
 const { Eye, EyeOff, Mail, Lock, AlertCircle } = icons;
 
@@ -203,5 +202,5 @@ export const ErmLogin = () => (
 export function ErmGate({ children }) {
   const s = useErmSession(), token = s?.token;
   useEffect(() => { if (token) refreshErm(); }, [token]);
-  return s ? <div className="erm-scope" key={token}>{children}</div> : ermPortal.direct() ? <Opening portal={ermPortal} name="ERM" /> : <ErmLogin />;
+  return s ? <div className="erm-scope" key={token}>{children}</div> : <ErmLogin />;
 }
