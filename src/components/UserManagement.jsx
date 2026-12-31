@@ -107,13 +107,22 @@ async function toggle(u) {
   act(() => api.patch(`/users/${u.id}`, { isActive: !u.isActive }), u.isActive ? 'Access deactivated' : 'Access activated')
 }
 
+// openToAll: may people who are not in the list log in with their portal login?
+async function remove(u, openToAll) {
+  const then = openToAll
+    ? 'If they have a working portal login, they can still log in here with the role their portal gives them, because “Only employees added here can log in” is off. To keep someone out, turn that on or use Deactivate instead.'
+    : 'They cannot log in to Master CRM any more, unless you add them again.'
+  if (!(await confirmDialog({ title: `Delete ${u.name}?`, message: `The Master CRM account of ${u.name} (${u.employeeId || u.username}, ${rolesText(u)}) is deleted for good and signed out. Work records and accounts in the original portals stay as they are. ${then}`, confirmLabel: 'Delete', danger: true }))) return
+  act(() => api.del(`/users/${u.id}`), `${u.name} deleted`)
+}
+
 function Table({ head, children }) {
   return <div className="tbl-wrap"><table className="tbl"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
 }
 const Two = ({ a, b }) => <span className="u-txt"><span className="u-nm">{a}</span>{b && <span className="cell-sub">{b}</span>}</span>
 
 function Employees({ ctx, loading, error, reload }) {
-  const me = useUser()
+  const me = useUser(), entry = useApi('/users/entry')
   const [q, setQ] = useState(''), [dept, setDept] = useState('All departments'), [status, setStatus] = useState('All statuses')
   const users = ctx?.users || [], text = q.trim().toLowerCase()
   const rows = users.filter((u) => (!text || [u.name, u.email, u.username, u.employeeId, u.designation].some((x) => String(x || '').toLowerCase().includes(text)))
@@ -134,10 +143,11 @@ function Employees({ ctx, loading, error, reload }) {
               <td>{grantsOf(u).map((g) => <Two key={g.module + g.role} a={g.role} b={deptName(g.module)} />)}</td>
               <td><Two a={u.login === 'master' ? 'Master CRM password' : `${u.portalName} login`} b={u.checked ? (u.lastLoginAt ? `Last login ${dmyt(u.lastLoginAt)}` : 'Not logged in yet') : 'Checked at their next login'} /></td>
               <td><Tag text={u.isActive ? 'Active' : 'Inactive'} kind={u.isActive ? 'green' : 'gray'} /></td>
-              <td><div className="acct-acts">
+              <td className="um-do"><div className="acct-acts">
                 <button onClick={() => employeeForm(ctx, u)}><Icon name="pencil" size={13} /> Edit</button>
                 {u.id !== me.id && <button onClick={() => resetLogin(u)}><Icon name="lock" size={13} /> Reset</button>}
                 {u.id !== me.id && <button onClick={() => toggle(u)}><Icon name="logout" size={13} /> {u.isActive ? 'Deactivate' : 'Activate'}</button>}
+                {u.id !== me.id && <button className="danger" onClick={() => remove(u, !entry.data?.registeredOnly)}><Icon name="trash" size={13} /> Delete</button>}
               </div></td>
             </tr>
           ))}

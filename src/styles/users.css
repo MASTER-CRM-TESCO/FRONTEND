@@ -22,3 +22,8 @@
 .um-link { padding: 0; border: 0; background: none; color: var(--acc, #2563eb); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 .um-warn { padding: 10px 12px; border-radius: 10px; background: rgba(225, 29, 72, .08); }
 .um-err { color: #e11d48; font-size: 13px; font-weight: 600; }
+/* The buttons of a row stand two by two and stay in sight when the table is wider than the page. */
+.um .um-do { background: var(--card, #fff); }
+.um .um-do .acct-acts { display: grid; grid-template-columns: repeat(2, max-content); }
+.um tr:hover .um-do { background: var(--soft); }
+@media (min-width: 700px) { .um .um-do, .um .tbl:has(.um-do) th:last-child { position: sticky; right: 0; background: var(--card, #fff); } .um tr:hover .um-do { background: var(--soft); } }
