@@ -32,7 +32,7 @@ const now = () => new Date().toTimeString().slice(0, 5)
 function Moves({ a, n = 4 }) {
   const list = (a.rescheduleHistory || []).slice(-n)
   if (!list.length) return null
-  return <div style={{ marginTop: 14 }}><div className="dlg-sec">Reschedule history</div>{list.map((h, i) => <p key={i} className="cell-sub" style={{ margin: '6px 0' }}>{dmy(h.oldDate)} ({h.oldTime}) to {dmy(h.newDate)} ({h.newTime}): {h.reason} · {h.by}</p>)}</div>
+  return <div style={{ marginTop: 14 }}><div className="dlg-sec">Reschedule history</div>{list.map((h, i) => <p key={i} className="cell-sub" style={{ margin: '6px 0' }}>{dmy(h.oldDate)} ({h.oldTime}) to {dmy(h.newDate)} ({h.newTime}): {h.reason} · {h.by}{h.answer === 'Declined' ? ' · declined' : ''}</p>)}</div>
 }
 function reschedule(a) {
   formDialog({
@@ -71,7 +71,7 @@ function complete(a) {
     onSubmit: async (v) => { await api.post(url(a, 'complete'), v); saved(`${a.type} completed`) },
   })
 }
-const decide = (a, decision) => act(() => api.post(url(a, 'reschedule-decision'), { decision }), decision === 'accept' ? 'Reschedule accepted' : 'Reschedule declined')
+const decide = (a, decision) => act(() => api.post(url(a, 'reschedule-decision'), { decision }), decision === 'accept' ? 'Reschedule accepted' : 'Reschedule declined. The earlier date is kept.')
 async function cancel(a) {
   if (await confirmDialog({ title: `Cancel this ${a.type.toLowerCase()}?`, message: `${a.title}, ${dmy(a.date)}. It stays in the list as cancelled.`, confirmLabel: 'Yes, cancel it', danger: true })) act(() => api.post(url(a, 'cancel')), `${a.type} cancelled`)
 }
@@ -186,7 +186,7 @@ export default function SalesAppointments() {
                   <span><Icon name="phone" size={12} /> {a.phone ? <a className="link" href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}>{a.phone}</a> : '—'}</span>
                   <span><Icon name="pin" size={12} /> {a.location || '—'}</span>
                 </div>
-                {(a.rescheduleHistory || []).slice(-2).map((h, i) => <div className="sa-meta" key={i}><span>Rescheduled from {dmy(h.oldDate)} to {dmy(h.newDate)} ({h.newTime}) by {h.by}: {h.reason}</span></div>)}
+                {(a.rescheduleHistory || []).slice(-2).map((h, i) => <div className="sa-meta" key={i}><span>{h.answer === 'Declined' ? 'Declined move' : 'Rescheduled'} from {dmy(h.oldDate)} to {dmy(h.newDate)} ({h.newTime}) by {h.by}: {h.reason}</span></div>)}
                 {a.startTime && <div className="sa-meta"><span><Icon name="clock" size={12} /> Start Time: {a.startTime}</span>{a.googleLocation && a.googleLocation !== a.location && <span><Icon name="pin" size={12} /> Changed Location: {/^https:\/\//.test(a.googleLocation) ? <a className="link" href={a.googleLocation} target="_blank" rel="noreferrer">Open map</a> : a.googleLocation}</span>}</div>}
                 {a.status === 'Completed' && (a.measurement || a.outcome || a.siteImage || a.measurementImage) && <div className="sa-visit">
                   <b>{isVisit(a) ? 'Site Visit Details' : 'Appointment Details'}</b>
