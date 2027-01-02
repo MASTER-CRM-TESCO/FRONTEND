@@ -226,6 +226,7 @@ select.tag-sel option{color:#111;background:#fff;font-weight:600}
 @media(max-width:860px){.metrics{grid-template-columns:repeat(2,1fr)}.fin-grid{grid-template-columns:1fr}.kcards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:720px){.rail{width:64px}.ritem{width:52px}.ritem span{display:none}.side{left:64px}.content{padding:18px 16px 36px}.search{display:none}.apps-grid{grid-template-columns:1fr}}
 @media(max-width:460px){.metrics{grid-template-columns:1fr}.kcards{grid-template-columns:1fr}}
+@media(max-width:560px){.crumb>:not(b):has(~ b){display:none}.crumb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .hidden{display:none!important}
 
 /* ===== Phase 2: list / form / reports / settings ===== */
